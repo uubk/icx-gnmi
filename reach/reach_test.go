@@ -1,0 +1,135 @@
+package reach
+
+import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"flag"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"golang.org/x/crypto/ssh"
+)
+
+func newKey(t *testing.T) ssh.PublicKey {
+	t.Helper()
+	pub, _, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := ssh.NewPublicKey(pub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key
+}
+
+func authorizedKey(k ssh.PublicKey) string {
+	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(k)))
+}
+
+func TestHostKey(t *testing.T) {
+	a, b := newKey(t), newKey(t)
+	knownHosts := filepath.Join(t.TempDir(), "known_hosts")
+	if err := os.WriteFile(knownHosts, []byte("192.0.2.1 "+authorizedKey(a)+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name string
+		h    Hop
+		key  ssh.PublicKey
+		ok   bool
+	}{
+		{"pinned", Hop{HostKey: authorizedKey(a)}, a, true},
+		{"pinned, another key", Hop{HostKey: authorizedKey(a)}, b, false},
+		{"known hosts", Hop{KnownHosts: knownHosts}, a, true},
+		{"known hosts, another key", Hop{KnownHosts: knownHosts}, b, false},
+	}
+	addr := &net.TCPAddr{IP: net.ParseIP("192.0.2.1"), Port: 22}
+	for _, c := range cases {
+		check, err := hostKey(c.h)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if err := check("192.0.2.1:22", addr, c.key); (err == nil) != c.ok {
+			t.Errorf("%s: %v", c.name, err)
+		}
+	}
+	if _, err := hostKey(Hop{HostKey: "ssh-ed25519 nonsense"}); err == nil {
+		t.Error("a bad pinned key is taken")
+	}
+}
+
+func TestCheck(t *testing.T) {
+	const sw = "-switch 192.0.2.1 -user admin -password-secret pw -host-key k "
+	cases := []struct {
+		args string
+		// err is part of the error; empty for none.
+		err string
+	}{
+		{sw, ""},
+		{sw + "-enable-password-secret e -command-timeout 10s -ssh-ciphers aes128-ctr,aes256-ctr", ""},
+		{sw + "-jump 198.51.100.1:2222 -jump-user j -jump-password-secret f -jump-known-hosts k", ""},
+		{"-switch s -password-secret pw -host-key k", "needs -user"},
+		{"-switch s -user u -host-key k", "needs -password-secret"},
+		{"-switch s -user u -password-secret pw", "-known-hosts and -host-key"},
+		{sw + "-command-timeout 0s", "-command-timeout must be positive"},
+		{sw + "-jump-user j", "-jump-user needs -jump"},
+		{sw + "-jump j", "-jump needs -jump-user"},
+		{sw + "-jump j -jump-user j -jump-host-key k", "-jump needs -jump-password-secret"},
+	}
+	for _, c := range cases {
+		var f Flags
+		fs := flag.NewFlagSet("test", flag.ContinueOnError)
+		fs.SetOutput(io.Discard)
+		f.Register(fs, "the switch")
+		if err := fs.Parse(strings.Fields(c.args)); err != nil {
+			t.Fatal(err)
+		}
+		set := map[string]bool{}
+		fs.Visit(func(fl *flag.Flag) { set[fl.Name] = true })
+		err := f.Check(set)
+		if c.err == "" && err != nil || c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)) {
+			t.Errorf("Check(%q) = %v; want %q", c.args, err, c.err)
+		}
+	}
+}
+
+// The passwords are those the secrets of -secrets hold by the names the
+// flags give, without their last line break.
+func TestResolve(t *testing.T) {
+	dir := t.TempDir()
+	for name, value := range map[string]string{"sw": "pw-sw\n", "jump": "pw-jump", "enable": "en\r\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(value), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	key := authorizedKey(newKey(t))
+	var f Flags
+	fs := flag.NewFlagSet("test", flag.ContinueOnError)
+	f.Register(fs, "the switch")
+	f.RegisterSecrets(fs)
+	if err := fs.Parse([]string{"-secrets", dir, "-switch", "192.0.2.1", "-user", "u", "-password-secret", "sw", "-host-key", key,
+		"-jump", "[2001:db8::1]:2222", "-jump-user", "j", "-jump-password-secret", "jump", "-jump-host-key", key,
+		"-enable-password-secret", "enable", "-command-timeout", "7ns"}); err != nil {
+		t.Fatal(err)
+	}
+	target, opts, err := f.Resolve(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if target.Addr != "192.0.2.1:22" || target.Jump == nil || target.Jump.Addr != "[2001:db8::1]:2222" || opts.EnablePassword != "en" || opts.Timeout != 7 {
+		t.Errorf("target %+v, options %+v", target, opts)
+	}
+	f.EnablePassword = "missing"
+	if _, _, err := f.Resolve(t.Context()); err == nil || !strings.Contains(err.Error(), "enable password") || !strings.Contains(err.Error(), "missing") {
+		t.Errorf("Resolve: %v; want an error about the enable password", err)
+	}
+	f.Secrets = nil
+	if _, _, err := f.Resolve(t.Context()); err == nil || !strings.Contains(err.Error(), "no secrets") {
+		t.Errorf("Resolve without secrets: %v", err)
+	}
+}

@@ -1,0 +1,50 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "applycli",
+    srcs = [
+        "apply.go",
+        "flags.go",
+    ],
+    importpath = "github.com/uubk/icx-gnmi/internal/applycli",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//apply",
+        "//conf",
+        "//internal/transcript",
+        "//plan",
+        "//reach",
+        "//session",
+    ],
+)
+
+go_test(
+    name = "applycli_test",
+    srcs = [
+        "apply_test.go",
+        "serial_test.go",
+        "storm_test.go",
+    ],
+    embed = [":applycli"],
+    deps = [
+        "//conf",
+        "//fastiron",
+        "//plan",
+        "//session",
+        "//sim",
+    ] + select({
+        "@rules_go//go/platform:android": [
+            "//internal/transcript",
+        ],
+        "@rules_go//go/platform:darwin": [
+            "//internal/transcript",
+        ],
+        "@rules_go//go/platform:ios": [
+            "//internal/transcript",
+        ],
+        "@rules_go//go/platform:linux": [
+            "//internal/transcript",
+        ],
+        "//conditions:default": [],
+    }),
+)

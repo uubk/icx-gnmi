@@ -1,0 +1,37 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+go_library(
+    name = "serve_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/uubk/icx-gnmi/examples/serve",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//gateway",
+        "//gnmi",
+        "//reach",
+        "@com_github_openconfig_gnmi//proto/gnmi",
+        "@org_golang_google_grpc//:grpc",
+    ],
+)
+
+go_binary(
+    name = "serve",
+    embed = [":serve_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "serve_test",
+    srcs = ["main_test.go"],
+    embed = [":serve_lib"],
+    deps = [
+        "//fastiron",
+        "//gateway",
+        "//sim",
+        "@com_github_openconfig_gnmi//proto/gnmi",
+        "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//credentials/insecure",
+        "@org_golang_google_grpc//status",
+    ],
+)

@@ -1,0 +1,11 @@
+T=82d59m28.9: alone: standalone, D: dynamic cfg, S: static
+ID   Type          Role    Mac Address    Pri State   Comment                   
+1  S ICX6610-48    standby 02e0.5200.008c   0 remote  Ready
+2  S ICX6610-48    active  02e0.5200.004a 128 local   Ready
+
+    standby      active                                                        
+     +---+        +---+                                                        
+  2/6| 1 |2/1==2/1| 2 |2/6                                                     
+     +---+        +---+                                                       
+Standby u1 - protocols ready, can failover
+Current stack management MAC is 02e0.5200.004a

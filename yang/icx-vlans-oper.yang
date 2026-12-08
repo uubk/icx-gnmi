@@ -1,0 +1,60 @@
+module icx-vlans-oper {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-vlans-oper";
+  prefix vlans-oper;
+
+  organization "uubk";
+  description "The port VLANs of a FastIron switch and the ports in them, as the switch reports them.";
+
+  revision 2026-12-01;
+
+  container vlans-oper {
+    config false;
+    leaf total {
+      description "The VLANs the switch counts";
+      type uint32;
+    }
+    leaf maximum {
+      description "The most VLANs the switch holds";
+      type uint32;
+    }
+    list vlan {
+      key "id";
+      description "Port VLANs";
+      leaf id {
+        type uint16 { range "1..4095"; }
+      }
+      leaf name {
+        type string;
+      }
+      leaf priority {
+        type uint8 { range "0..7"; }
+      }
+      leaf spanning-tree {
+        description "A spanning tree runs in the VLAN";
+        type boolean;
+      }
+      leaf-list untagged {
+        description "Ports that carry the VLAN without a tag";
+        type string;
+      }
+      leaf-list tagged {
+        description "Ports that carry the VLAN with a tag";
+        type string;
+      }
+      leaf-list uplink {
+        type string;
+      }
+      leaf-list dual-mode {
+        description "Tagged ports that carry the VLAN without a tag";
+        type string;
+      }
+      leaf-list mac-vlan {
+        type string;
+      }
+      leaf monitoring {
+        type boolean;
+      }
+    }
+  }
+}

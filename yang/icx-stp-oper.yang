@@ -1,0 +1,110 @@
+module icx-stp-oper {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-stp-oper";
+  prefix stp-oper;
+
+  import ietf-yang-types { prefix yang; }
+
+  organization "uubk";
+  description "The spanning trees of a FastIron switch, as it reports them: an instance per VLAN that owns one, with its ports.";
+
+  revision 2026-12-01;
+
+  container stp-oper {
+    config false;
+    list vlan {
+      key "id";
+      description "Spanning tree instances by the VLAN that owns them";
+      leaf id {
+        type uint16 { range "1..4095"; }
+      }
+      leaf protocol {
+        description "802.1D, 802.1W/D3 or 802.1W";
+        type string;
+      }
+      leaf bridge-id {
+        description "Priority and address of this bridge, in hex";
+        type string;
+      }
+      leaf root-id {
+        description "Priority and address of the root bridge, in hex";
+        type string;
+      }
+      leaf root {
+        description "This bridge is the root";
+        type boolean;
+      }
+      leaf root-port {
+        description "The port towards the root; absent on the root";
+        type string;
+      }
+      leaf designated-bridge {
+        description "The bridge towards the root, in hex; of 802.1W only";
+        type string;
+      }
+      leaf topology-changes {
+        description "Of 802.1D and 802.1W/D3 only";
+        type yang:counter64;
+      }
+      leaf topology-change-epoch {
+        description "When the topology changed last, in seconds since 1970; of 802.1D and 802.1W/D3 only";
+        type uint32;
+      }
+      leaf root-cost {
+        type uint32;
+      }
+      leaf max-age {
+        type uint32;
+      }
+      leaf hello-time {
+        type uint32;
+      }
+      leaf forward-delay {
+        type uint32;
+      }
+      list port {
+        key "name";
+        description "The ports of the instance";
+        leaf name {
+          type string;
+        }
+        leaf priority {
+          type uint32;
+        }
+        leaf path-cost {
+          type uint32;
+        }
+        leaf state {
+          description "forwarding, blocking, disabled and the like, as printed in lower case";
+          type string;
+        }
+        leaf role {
+          description "root, designated, alternate, backup or disabled, as printed in lower case; of 802.1W only";
+          type string;
+        }
+        leaf forward-transitions {
+          description "Of 802.1D and 802.1W/D3 only";
+          type yang:counter64;
+        }
+        leaf designated-cost {
+          type uint32;
+        }
+        leaf designated-root {
+          description "Of 802.1D and 802.1W/D3 only";
+          type string;
+        }
+        leaf designated-bridge {
+          type string;
+        }
+        leaf point-to-point {
+          description "Of 802.1W only";
+          type boolean;
+        }
+        leaf edge {
+          description "Of 802.1W only";
+          type boolean;
+        }
+      }
+    }
+  }
+}

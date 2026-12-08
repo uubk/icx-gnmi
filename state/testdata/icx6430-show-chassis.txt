@@ -1,0 +1,14 @@
+The stack unit 1 chassis info: 
+
+Power supply present, status ok
+
+Fanless model
+
+Sensor B Temperature Readings:
+	Current temperature : 56.5 deg-C
+Sensor A Temperature Readings:
+	Current temperature : 57.5 deg-C
+	Warning level.......: 80.0 deg-C
+	Shutdown level......: 83.0 deg-C
+Boot Prom MAC : 02e0.5200.00cf
+Management MAC: 02e0.5200.00cf

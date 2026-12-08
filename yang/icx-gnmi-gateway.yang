@@ -1,0 +1,236 @@
+module icx-gnmi-gateway {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-gnmi-gateway";
+  prefix icxg;
+
+  organization "uubk";
+  description "The targets the gateway serves, and their defaults. An admin Set of the empty target rewrites gateway.json. Passwords are stored separately and read back as redacted.";
+
+  revision 2026-12-07;
+
+  container gateway {
+    container defaults {
+      leaf command-timeout {
+        description "how long one CLI command may take";
+        type string;
+      }
+      leaf host-key {
+        description "the host key of the switch, as a line of authorized_keys (\"ssh-ed25519 AAAA...\")";
+        type string;
+      }
+      leaf jump {
+        description "reach the switch through the SSH jump host at host[:port]";
+        type string;
+      }
+      leaf jump-host-key {
+        description "the host key of the jump host, as a line of authorized_keys (\"ssh-ed25519 AAAA...\")";
+        type string;
+      }
+      leaf jump-known-hosts {
+        description "known_hosts file that holds the host key of the jump host";
+        type string;
+      }
+      leaf jump-user {
+        description "user name on the jump host";
+        type string;
+      }
+      leaf known-hosts {
+        description "known_hosts file that holds the host key of the switch";
+        type string;
+      }
+      leaf poll {
+        description "with -config: how often to check the file for changes";
+        type string;
+      }
+      leaf record {
+        description "record every byte exchanged with the switch, with its timing, to numbered transcript files in this directory";
+        type string;
+      }
+      leaf reload-guard {
+        description "schedule a reload this long (whole minutes) before each Set and cancel it once the switch holds the change or is back where it was, so that a switch the gateway loses reboots into its saved configuration; 0 for none";
+        type string;
+      }
+      leaf reread {
+        description "how often to read the configuration of the switch again";
+        type string;
+      }
+      leaf save {
+        description "required with -switch: true runs \"write memory\" after each Set the switch holds; false leaves saving to the operator, and a reload then boots a configuration without the changes since the last save";
+        type boolean;
+      }
+      leaf ssh-ciphers {
+        description "SSH ciphers offered to the switch, comma-separated";
+        type string;
+      }
+      leaf ssh-host-key-algorithms {
+        description "SSH host key algorithms accepted from the switch, comma-separated";
+        type string;
+      }
+      leaf ssh-kex {
+        description "SSH key exchanges offered to the switch, comma-separated; empty offers the defaults";
+        type string;
+      }
+      leaf ssh-macs {
+        description "SSH MACs offered to the switch, comma-separated";
+        type string;
+      }
+      leaf state {
+        description "the areas of operational state to read from the switch over a session of their own, comma-separated, each with its interval where it is not to be the default, as in interfaces=30s,lldp: interfaces (every 15s), lldp (every 1m0s), mac (every 1m0s), poe (every 1m0s), hardware (every 5m0s), bgp (every 1m0s), ospf (every 1m0s), vlans (every 5m0s), stp (every 1m0s), neighbors (every 1m0s), routes (every 1m0s), system (every 1m0s), multicast (every 1m0s), loop-detection (every 1m0s); all for all of them, none for no state";
+        type string;
+      }
+      leaf state-detail-every {
+        description "read the counters of every port (\"show interfaces\") with every n-th read of the interfaces; 0 for never";
+        type string;
+      }
+      leaf state-max-macs {
+        description "the most entries of the MAC address table that are served";
+        type string;
+      }
+      leaf state-max-routes {
+        description "the most routes of one address family of one routing instance whose table is read; above it only the count is served; 0 reads no table";
+        type string;
+      }
+      leaf state-poll {
+        description "how often to read each area of state whose interval -state does not give; 0 for the area's own interval";
+        type string;
+      }
+      leaf state-timeout {
+        description "how long one show command of the state may take";
+        type string;
+      }
+      leaf syslog-sender {
+        description "with -syslog-listen: the addresses the switch sends syslog messages from, comma-separated, which no other switch sends from; empty for those of -switch";
+        type string;
+      }
+      leaf user {
+        description "user name on the switch";
+        type string;
+      }
+    }
+    list target {
+      key "name";
+      ordered-by user;
+      description "The targets the gateway serves, in the order of the targets file.";
+      leaf command-timeout {
+        description "how long one CLI command may take";
+        type string;
+      }
+      leaf config {
+        description "serve this file with the configuration as the switch prints it, read-only";
+        type string;
+      }
+      leaf host-key {
+        description "the host key of the switch, as a line of authorized_keys (\"ssh-ed25519 AAAA...\")";
+        type string;
+      }
+      leaf jump {
+        description "reach the switch through the SSH jump host at host[:port]";
+        type string;
+      }
+      leaf jump-host-key {
+        description "the host key of the jump host, as a line of authorized_keys (\"ssh-ed25519 AAAA...\")";
+        type string;
+      }
+      leaf jump-known-hosts {
+        description "known_hosts file that holds the host key of the jump host";
+        type string;
+      }
+      leaf jump-user {
+        description "user name on the jump host";
+        type string;
+      }
+      leaf known-hosts {
+        description "known_hosts file that holds the host key of the switch";
+        type string;
+      }
+      leaf name {
+        description "the name of the target";
+        type string;
+      }
+      leaf poll {
+        description "with -config: how often to check the file for changes";
+        type string;
+      }
+      leaf record {
+        description "record every byte exchanged with the switch, with its timing, to numbered transcript files in this directory";
+        type string;
+      }
+      leaf reload-guard {
+        description "schedule a reload this long (whole minutes) before each Set and cancel it once the switch holds the change or is back where it was, so that a switch the gateway loses reboots into its saved configuration; 0 for none";
+        type string;
+      }
+      leaf reread {
+        description "how often to read the configuration of the switch again";
+        type string;
+      }
+      leaf save {
+        description "required with -switch: true runs \"write memory\" after each Set the switch holds; false leaves saving to the operator, and a reload then boots a configuration without the changes since the last save";
+        type boolean;
+      }
+      leaf ssh-ciphers {
+        description "SSH ciphers offered to the switch, comma-separated";
+        type string;
+      }
+      leaf ssh-host-key-algorithms {
+        description "SSH host key algorithms accepted from the switch, comma-separated";
+        type string;
+      }
+      leaf ssh-kex {
+        description "SSH key exchanges offered to the switch, comma-separated; empty offers the defaults";
+        type string;
+      }
+      leaf ssh-macs {
+        description "SSH MACs offered to the switch, comma-separated";
+        type string;
+      }
+      leaf state {
+        description "the areas of operational state to read from the switch over a session of their own, comma-separated, each with its interval where it is not to be the default, as in interfaces=30s,lldp: interfaces (every 15s), lldp (every 1m0s), mac (every 1m0s), poe (every 1m0s), hardware (every 5m0s), bgp (every 1m0s), ospf (every 1m0s), vlans (every 5m0s), stp (every 1m0s), neighbors (every 1m0s), routes (every 1m0s), system (every 1m0s), multicast (every 1m0s), loop-detection (every 1m0s); all for all of them, none for no state";
+        type string;
+      }
+      leaf state-detail-every {
+        description "read the counters of every port (\"show interfaces\") with every n-th read of the interfaces; 0 for never";
+        type string;
+      }
+      leaf state-max-macs {
+        description "the most entries of the MAC address table that are served";
+        type string;
+      }
+      leaf state-max-routes {
+        description "the most routes of one address family of one routing instance whose table is read; above it only the count is served; 0 reads no table";
+        type string;
+      }
+      leaf state-poll {
+        description "how often to read each area of state whose interval -state does not give; 0 for the area's own interval";
+        type string;
+      }
+      leaf state-timeout {
+        description "how long one show command of the state may take";
+        type string;
+      }
+      leaf switch {
+        description "serve the switch at this host[:port] over SSH";
+        type string;
+      }
+      leaf syslog-sender {
+        description "with -syslog-listen: the addresses the switch sends syslog messages from, comma-separated, which no other switch sends from; empty for those of -switch";
+        type string;
+      }
+      leaf user {
+        description "user name on the switch";
+        type string;
+      }
+      leaf password {
+        description "Stored in the gateway secrets; redacted keeps the current value.";
+        type string;
+      }
+      leaf enable-password {
+        description "Stored in the gateway secrets; redacted keeps the current value.";
+        type string;
+      }
+      leaf jump-password {
+        description "Stored in the gateway secrets; redacted keeps the current value.";
+        type string;
+      }
+    }
+  }
+}

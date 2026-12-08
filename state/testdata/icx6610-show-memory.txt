@@ -1,0 +1,6 @@
+Stack unit 1:
+Total DRAM: 536870912 bytes
+  Dynamic memory: 450015232 bytes total, 346333184 bytes free, 23% used
+Stack unit 2:
+Total DRAM: 536870912 bytes
+  Dynamic memory: 450027520 bytes total, 350453760 bytes free, 22% used

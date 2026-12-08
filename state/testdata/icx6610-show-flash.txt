@@ -1,0 +1,10 @@
+Stack unit 1:
+  Compressed Pri Code size = 10545591, Version:08.0.30uT7f3 (ICX6610-FCX/FCXR08030u.bin)
+  Compressed Sec Code size = 5727573, Version:07.4.00eT7f1 (fcxs07400e.bin)
+  Compressed Boot-Monitor Image size = 370695, Version:10.1.00T7f5
+  Code Flash Free Space = 48365568
+Stack unit 2:
+  Compressed Pri Code size = 10545591, Version:08.0.30uT7f3 (ICX6610-FCX/FCXR08030u.bin)
+  Compressed Sec Code size = 10538092, Version:08.0.30rT7f3 (FCXR08030r.bin)
+  Compressed Boot-Monitor Image size = 370695, Version:10.1.00T7f5
+  Code Flash Free Space = 43384832

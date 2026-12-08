@@ -1,0 +1,40 @@
+  Copyright (c) 1996-2016 Brocade Communications Systems, Inc. All rights reserved.
+    UNIT 2: compiled on Apr 23 2020 at 13:17:12 labeled as FCXR08030u
+		(10545591 bytes) from Primary ICX6610-FCX/FCXR08030u.bin
+        SW: Version 08.0.30uT7f3 
+    UNIT 1: compiled on Apr 23 2020 at 13:17:12 labeled as FCXR08030u
+ 		(10545591 bytes) from Primary ICX6610-FCX/FCXR08030u.bin
+        SW: Version 08.0.30uT7f3 
+  Boot-Monitor Image size = 370695, Version:10.1.00T7f5 (grz10100)
+  HW: Stackable ICX6610-48
+==========================================================================
+UNIT 1: SL 1: ICX6610-48 48-port Management Module
+ 	 Serial  #: ABC1234D568
+ 	 License: ICX6610_ADV_ROUTER_SOFT_PACKAGE   (LID: abcDEFghIJL)
+ 	 P-ENGINE  0: type E023, rev 01
+ 	 P-ENGINE  1: type E023, rev 01
+==========================================================================
+UNIT 1: SL 2: ICX6610-QSFP 10-port 160G Module
+==========================================================================
+UNIT 1: SL 3: ICX6610-8-port Dual Mode(SFP/SFP+) Module
+==========================================================================
+UNIT 2: SL 1: ICX6610-48 48-port Management Module
+ 	 Serial  #: ABC1234D568
+ 	 License: ICX6610_ADV_ROUTER_SOFT_PACKAGE   (LID: abcDEFghIJL)
+ 	 P-ENGINE  0: type E02B, rev 01
+ 	 P-ENGINE  1: type E02B, rev 01
+==========================================================================
+UNIT 2: SL 2: ICX6610-QSFP 10-port 160G Module
+==========================================================================
+UNIT 2: SL 3: ICX6610-8-port Dual Mode(SFP/SFP+) Module
+==========================================================================
+  800 MHz Power PC processor 8544E (version 0021/0023) 400 MHz bus
+65536 KB flash memory
+  512 MB DRAM
+STACKID 2  system uptime is 82 day(s) 59 minute(s) 31 second(s) 
+STACKID 1  system uptime is 82 day(s) 59 minute(s) 39 second(s) 
+The system started at 14:05:01 GMT+00 Mon Sep 07 2026
+
+ The system : started=cold start	 
+My stack unit ID = 2, bootup role = active
+

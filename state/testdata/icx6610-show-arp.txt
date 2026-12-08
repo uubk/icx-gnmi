@@ -1,0 +1,6 @@
+Total number of ARP entries: 3
+Entries in default routing instance:
+No.   IP Address       MAC Address    Type     Age Port               Status
+1     198.51.100.1     02e0.5200.0009 Dynamic  1    2/3/3             Valid 
+2     198.51.100.72    02e0.5200.0025 Dynamic  0    2/1/37            Valid 
+3     198.51.100.90    02e0.5200.0034 Dynamic  0    2/1/25            Valid 

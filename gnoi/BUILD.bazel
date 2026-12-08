@@ -1,0 +1,47 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "gnoi",
+    srcs = [
+        "gnoi.go",
+        "os.go",
+        "ping.go",
+        "probe.go",
+        "system.go",
+        "traceroute.go",
+    ],
+    importpath = "github.com/uubk/icx-gnmi/gnoi",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//conf",
+        "//device",
+        "//session",
+        "@com_github_openconfig_gnoi//os",
+        "@com_github_openconfig_gnoi//system",
+        "@com_github_openconfig_gnoi//types",
+        "@gnxi_kit//auth",
+        "@gnxi_kit//gnoi",
+        "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//metadata",
+        "@org_golang_google_grpc//status",
+        "@org_golang_x_crypto//ssh",
+    ],
+)
+
+go_test(
+    name = "gnoi_test",
+    srcs = [
+        "ping_test.go",
+        "traceroute_test.go",
+    ],
+    embed = [":gnoi"],
+    deps = [
+        "//conf",
+        "@com_github_openconfig_gnoi//system",
+        "@com_github_openconfig_gnoi//types",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//status",
+        "@org_golang_google_protobuf//proto",
+    ],
+)

@@ -1,0 +1,9 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "sample",
+    srcs = ["sample.go"],
+    importpath = "github.com/uubk/icx-gnmi/internal/sample",
+    visibility = ["//:__subpackages__"],
+    deps = ["//conf"],
+)

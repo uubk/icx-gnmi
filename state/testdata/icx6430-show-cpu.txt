@@ -1,0 +1,8 @@
+31 percent busy, from 7302920 sec ago
+It's been more than 50 hours since last call, the CPU utilization
+data collected may have wrapped around and result in high
+utilization
+1   sec avg: 99 percent busy
+5   sec avg:  1 percent busy
+60  sec avg:  1 percent busy
+300 sec avg:  1 percent busy

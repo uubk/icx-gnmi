@@ -1,0 +1,34 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "cli",
+    srcs = [
+        "cli.go",
+        "evidence.go",
+        "script.go",
+        "uncovered.go",
+    ],
+    importpath = "github.com/uubk/icx-gnmi/internal/cli",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//conf",
+        "//fastiron",
+        "//gateway",
+        "//plan",
+        "//state",
+    ],
+)
+
+go_test(
+    name = "cli_test",
+    srcs = ["cli_test.go"],
+    data = ["//yang"],
+    embed = [":cli"],
+    deps = [
+        "//conf",
+        "//fastiron",
+        "//gateway",
+        "//plan",
+        "//state",
+    ],
+)

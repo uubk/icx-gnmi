@@ -1,0 +1,15 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+go_library(
+    name = "icx-gnmi_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/uubk/icx-gnmi/cmd/icx-gnmi",
+    visibility = ["//visibility:private"],
+    deps = ["//gateway"],
+)
+
+go_binary(
+    name = "icx-gnmi",
+    embed = [":icx-gnmi_lib"],
+    visibility = ["//visibility:public"],
+)

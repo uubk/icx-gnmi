@@ -1,0 +1,358 @@
+    Total number of BGP Neighbors: 9
+1   IP Address: 2001:db8:1:a001:1000:1000:1000:1002, AS: 64500 (EBGP), RouterID: 203.0.113.2, VRF: blue
+    State: ESTABLISHED, Time: 6d21h40m45s, KeepAliveTime: 30, HoldTime: 90
+       KeepAliveTimer Expire in 24 seconds, HoldTimer Expire in 73 seconds
+    Minimal Route Advertisement Interval: 0 seconds
+       RefreshCapability: Received
+       GracefulRestartCapability: Received
+           Restart Time 120 sec, Restart bit 0
+           afi/safi 1/1, Forwarding bit 0
+           afi/safi 1/2, Forwarding bit 0
+           afi/safi 2/1, Forwarding bit 0
+           afi/safi 2/2, Forwarding bit 0
+           afi/safi 1/128, Forwarding bit 0
+           afi/safi 2/128, Forwarding bit 0
+           afi/safi 25/65, Forwarding bit 0
+       GracefulRestartCapability: Sent
+           Restart Time 120 sec, Restart bit 0
+           afi/safi 2/1, Forwarding bit 0
+    Messages:    Open    Update  KeepAlive Notification Refresh-Req
+       Sent    : 2       69      262553    0            0          
+       Received: 2       2       259608    0            0          
+    Last Update Time: NLRI       Withdraw          NLRI       Withdraw
+                  Tx: 2d20h39m25s2d20h41m56s   Rx: ---        ---        
+    Last Connection Reset Reason:TCP Connection Closed by Remote
+    Notification Sent:     Unspecified
+    Notification Received: Unspecified
+    Neighbor NLRI Negotiation:
+      Peer Negotiated IPV6 unicast  capability
+      Peer configured for IPV6 unicast  Routes
+    Neighbor AS4 Capability Negotiation:
+    Outbound Policy Group:
+       ID: 2, Use Count: 22
+    TCP Connection state: ESTABLISHED
+     Maximum segment size: 1440
+    TTL check: value: 0
+       Byte Sent:   421217, Received: 415680
+       Local host:  2001:db8:1:a001:1000:1000:1000:1001, Local  Port: 179
+       Remote host: 2001:db8:1:a001:1000:1000:1000:1002, Remote Port: 51578
+       ISentSeq: 1969229132  SendNext: 1969650350  TotUnAck:          0
+       TotSent:      421218  ReTrans:           0  UnAckSeq: 1969650350
+       IRcvSeq:  2839647779  RcvNext:  2840063460  SendWnd:       17232
+       TotalRcv:     415681  DupliRcv:          0  RcvWnd:        16384
+       SendQue:           0  RcvQue:            0  CngstWnd:       3060
+
+2   IP Address: 2001:db8:1:a001:1000:1000:1000:1003, AS: 64500 (EBGP), RouterID: 203.0.113.3, VRF: blue
+    State: ESTABLISHED, Time: 6d21h40m41s, KeepAliveTime: 30, HoldTime: 90
+       KeepAliveTimer Expire in 20 seconds, HoldTimer Expire in 73 seconds
+    Minimal Route Advertisement Interval: 0 seconds
+       RefreshCapability: Received
+       GracefulRestartCapability: Received
+           Restart Time 120 sec, Restart bit 0
+           afi/safi 1/1, Forwarding bit 0
+           afi/safi 1/2, Forwarding bit 0
+           afi/safi 2/1, Forwarding bit 0
+           afi/safi 2/2, Forwarding bit 0
+           afi/safi 1/128, Forwarding bit 0
+           afi/safi 2/128, Forwarding bit 0
+           afi/safi 25/65, Forwarding bit 0
+       GracefulRestartCapability: Sent
+           Restart Time 120 sec, Restart bit 0
+           afi/safi 2/1, Forwarding bit 0
+    Messages:    Open    Update  KeepAlive Notification Refresh-Req
+       Sent    : 2       51      262587    0            0          
+       Received: 2       39      259607    0            0          
+    Last Update Time: NLRI       Withdraw          NLRI       Withdraw
+                  Tx: 2d20h39m25s2d20h41m56s   Rx: 6d21h40m41s---        
+    Last Connection Reset Reason:TCP Connection Closed by Remote
+    Notification Sent:     Unspecified
+    Notification Received: Unspecified
+    Neighbor NLRI Negotiation:
+      Peer Negotiated IPV6 unicast  capability
+      Peer configured for IPV6 unicast  Routes
+    Neighbor AS4 Capability Negotiation:
+    Outbound Policy Group:
+       ID: 2, Use Count: 22
+    TCP Connection state: ESTABLISHED
+     Maximum segment size: 1440
+    TTL check: value: 0
+       Byte Sent:   420959, Received: 415804
+       Local host:  2001:db8:1:a001:1000:1000:1000:1001, Local  Port: 179
+       Remote host: 2001:db8:1:a001:1000:1000:1000:1003, Remote Port: 55283
+       ISentSeq: 1970210138  SendNext: 1970631098  TotUnAck:          0
+       TotSent:      420960  ReTrans:           0  UnAckSeq: 1970631098
+       IRcvSeq:  3926295597  RcvNext:  3926711402  SendWnd:       17232
+       TotalRcv:     415805  DupliRcv:          0  RcvWnd:        16384
+       SendQue:           0  RcvQue:            0  CngstWnd:       3060
+
+3   IP Address: 2001:db8:1:a001:1000:1000:1000:1004, AS: 64503 (EBGP), RouterID: 203.0.113.4, VRF: blue
+    State: ESTABLISHED, Time: 6d21h40m33s, KeepAliveTime: 30, HoldTime: 90
+       KeepAliveTimer Expire in 6 seconds, HoldTimer Expire in 86 seconds
+    Minimal Route Advertisement Interval: 0 seconds
+       RefreshCapability: Received
+       GracefulRestartCapability: Received
+           Restart Time 120 sec, Restart bit 0
+           afi/safi 1/1, Forwarding bit 0
+           afi/safi 1/2, Forwarding bit 0
+           afi/safi 2/1, Forwarding bit 0
+           afi/safi 2/2, Forwarding bit 0
+           afi/safi 1/128, Forwarding bit 0
+           afi/safi 2/128, Forwarding bit 0
+           afi/safi 25/65, Forwarding bit 0
+       GracefulRestartCapability: Sent
+           Restart Time 120 sec, Restart bit 0
+           afi/safi 2/1, Forwarding bit 0
+    Messages:    Open    Update  KeepAlive Notification Refresh-Req
+       Sent    : 2       67      262610    0            0          
+       Received: 2       37      259607    0            0          
+    Last Update Time: NLRI       Withdraw          NLRI       Withdraw
+                  Tx: 2d20h39m25s2d20h41m56s   Rx: 6d21h40m33s---        
+    Last Connection Reset Reason:TCP Connection Closed by Remote
+    Notification Sent:     Unspecified
+    Notification Received: Unspecified
+    Neighbor NLRI Negotiation:
+      Peer Negotiated IPV6 unicast  capability
+      Peer configured for IPV6 unicast  Routes
+    Neighbor AS4 Capability Negotiation:
+    Outbound Policy Group:
+       ID: 2, Use Count: 22
+    TCP Connection state: ESTABLISHED
+     Maximum segment size: 1440
+    TTL check: value: 0
+       Byte Sent:   420894, Received: 415803
+       Local host:  2001:db8:1:a001:1000:1000:1000:1001, Local  Port: 179
+       Remote host: 2001:db8:1:a001:1000:1000:1000:1004, Remote Port: 59470
+       ISentSeq: 1972214313  SendNext: 1972635208  TotUnAck:          0
+       TotSent:      420895  ReTrans:           0  UnAckSeq: 1972635208
+       IRcvSeq:  3742598205  RcvNext:  3743014009  SendWnd:       17232
+       TotalRcv:     415804  DupliRcv:          0  RcvWnd:        16384
+       SendQue:           0  RcvQue:            0  CngstWnd:       1440
+
+4   IP Address: 2001:db8:1:a001:1000:1000:1000:1013, AS: 64506 (EBGP), RouterID: 192.0.2.103, VRF: blue
+    State: ESTABLISHED, Time: 2d20h39m27s, KeepAliveTime: 30, HoldTime: 90
+       KeepAliveTimer Expire in 8 seconds, HoldTimer Expire in 61 seconds
+    Minimal Route Advertisement Interval: 0 seconds
+       RefreshCapability: Received
+       GracefulRestartCapability: Received
+           Restart Time 120 sec, Restart bit 1
+           afi/safi 1/1, Forwarding bit 1
+           afi/safi 2/1, Forwarding bit 1
+       GracefulRestartCapability: Sent
+           Restart Time 120 sec, Restart bit 0
+           afi/safi 2/1, Forwarding bit 0
+    Messages:    Open    Update  KeepAlive Notification Refresh-Req
+       Sent    : 10      121     262402    0            0          
+       Received: 10      36      236071    1            0          
+    Last Update Time: NLRI       Withdraw          NLRI       Withdraw
+                  Tx: 2d20h39m27s2d20h39m25s   Rx: 2d20h39m26s---        
+    Last Connection Reset Reason:TCP Connection Closed by Remote
+    Notification Sent:     Unspecified
+    Notification Received: Cease/Peer Unconfigured
+    Neighbor NLRI Negotiation:
+      Peer Negotiated IPV6 unicast  capability
+      Peer configured for IPV6 unicast  Routes
+    Neighbor AS4 Capability Negotiation:
+    Outbound Policy Group:
+       ID: 2, Use Count: 22
+    TCP Connection state: ESTABLISHED
+     Maximum segment size: 1440
+    TTL check: value: 0
+       Byte Sent:   174346, Received: 156779
+       Local host:  2001:db8:1:a001:1000:1000:1000:1001, Local  Port: 179
+       Remote host: 2001:db8:1:a001:1000:1000:1000:1013, Remote Port: 50443
+       ISentSeq: 2236366048  SendNext: 2236540395  TotUnAck:          0
+       TotSent:      174347  ReTrans:           0  UnAckSeq: 2236540395
+       IRcvSeq:  2077630251  RcvNext:  2077787031  SendWnd:       63600
+       TotalRcv:     156780  DupliRcv:          0  RcvWnd:        16384
+       SendQue:           0  RcvQue:            0  CngstWnd:       3060
+
+5   IP Address: 2001:db8:1:a001:1000:1000:1000:1021, AS: 64506 (EBGP), RouterID: 192.0.2.111, VRF: blue
+    State: ESTABLISHED, Time: 2d22h17m6s, KeepAliveTime: 30, HoldTime: 90
+       KeepAliveTimer Expire in 9 seconds, HoldTimer Expire in 82 seconds
+    Minimal Route Advertisement Interval: 0 seconds
+       RefreshCapability: Received
+       GracefulRestartCapability: Received
+           Restart Time 120 sec, Restart bit 1
+           afi/safi 1/1, Forwarding bit 1
+           afi/safi 2/1, Forwarding bit 1
+       GracefulRestartCapability: Sent
+           Restart Time 120 sec, Restart bit 0
+           afi/safi 2/1, Forwarding bit 0
+    Messages:    Open    Update  KeepAlive Notification Refresh-Req
+       Sent    : 10      118     262464    0            0          
+       Received: 10      36      236070    1            0          
+    Last Update Time: NLRI       Withdraw          NLRI       Withdraw
+                  Tx: 2d20h39m25s2d20h41m56s   Rx: 2d22h17m5s ---        
+    Last Connection Reset Reason:TCP Connection Closed by Remote
+    Notification Sent:     Unspecified
+    Notification Received: Cease/Peer Unconfigured
+    Neighbor NLRI Negotiation:
+      Peer Negotiated IPV6 unicast  capability
+      Peer configured for IPV6 unicast  Routes
+    Neighbor AS4 Capability Negotiation:
+    Outbound Policy Group:
+       ID: 2, Use Count: 22
+    TCP Connection state: ESTABLISHED
+     Maximum segment size: 1440
+    TTL check: value: 0
+       Byte Sent:   179559, Received: 160504
+       Local host:  2001:db8:1:a001:1000:1000:1000:1001, Local  Port: 179
+       Remote host: 2001:db8:1:a001:1000:1000:1000:1021, Remote Port: 47695
+       ISentSeq:  791118662  SendNext:  791298222  TotUnAck:          0
+       TotSent:      179560  ReTrans:           0  UnAckSeq:  791298222
+       IRcvSeq:  2419021789  RcvNext:  2419182294  SendWnd:       63600
+       TotalRcv:     160505  DupliRcv:          0  RcvWnd:        16384
+       SendQue:           0  RcvQue:            0  CngstWnd:       1440
+
+6   IP Address: 2001:db8:1:a001:1000:1000:1000:1022, AS: 64506 (EBGP), RouterID: 192.0.2.112, VRF: blue
+    State: ESTABLISHED, Time: 2d21h8m51s, KeepAliveTime: 30, HoldTime: 90
+       KeepAliveTimer Expire in 9 seconds, HoldTimer Expire in 67 seconds
+    Minimal Route Advertisement Interval: 0 seconds
+       RefreshCapability: Received
+       GracefulRestartCapability: Received
+           Restart Time 120 sec, Restart bit 1
+           afi/safi 1/1, Forwarding bit 1
+           afi/safi 2/1, Forwarding bit 1
+       GracefulRestartCapability: Sent
+           Restart Time 120 sec, Restart bit 0
+           afi/safi 2/1, Forwarding bit 0
+    Messages:    Open    Update  KeepAlive Notification Refresh-Req
+       Sent    : 12      130     262429    1            0          
+       Received: 12      44      236061    1            0          
+    Last Update Time: NLRI       Withdraw          NLRI       Withdraw
+                  Tx: 2d20h39m25s2d20h41m56s   Rx: 2d21h8m50s ---        
+    Last Connection Reset Reason:TCP Connection Closed by Remote
+    Notification Sent:     Hold Timer Expired
+    Notification Received: Cease/Peer Unconfigured
+    Neighbor NLRI Negotiation:
+      Peer Negotiated IPV6 unicast  capability
+      Peer configured for IPV6 unicast  Routes
+    Neighbor AS4 Capability Negotiation:
+    Outbound Policy Group:
+       ID: 2, Use Count: 22
+    TCP Connection state: ESTABLISHED
+     Maximum segment size: 1440
+    TTL check: value: 0
+       Byte Sent:   176085, Received: 157901
+       Local host:  2001:db8:1:a001:1000:1000:1000:1001, Local  Port: 179
+       Remote host: 2001:db8:1:a001:1000:1000:1000:1022, Remote Port: 53677
+       ISentSeq: 1801383545  SendNext: 1801559631  TotUnAck:          0
+       TotSent:      176086  ReTrans:           0  UnAckSeq: 1801559631
+       IRcvSeq:   635887370  RcvNext:   636045272  SendWnd:       63600
+       TotalRcv:     157902  DupliRcv:          0  RcvWnd:        16384
+       SendQue:           0  RcvQue:            0  CngstWnd:       3060
+
+7   IP Address: 2001:db8:1:a001:1000:1000:1000:10a3, AS: 64506 (EBGP), RouterID: 192.0.2.203, VRF: blue
+    State: ESTABLISHED, Time: 2d3h59m58s, KeepAliveTime: 30, HoldTime: 90
+       KeepAliveTimer Expire in 1 seconds, HoldTimer Expire in 60 seconds
+    Minimal Route Advertisement Interval: 0 seconds
+       RefreshCapability: Received
+       GracefulRestartCapability: Received
+           Restart Time 120 sec, Restart bit 1
+           afi/safi 1/1, Forwarding bit 1
+           afi/safi 2/1, Forwarding bit 1
+       GracefulRestartCapability: Sent
+           Restart Time 118 sec, Restart bit 0
+           afi/safi 2/1, Forwarding bit 0
+    Messages:    Open    Update  KeepAlive Notification Refresh-Req
+       Sent    : 10      121     262470    0            0          
+       Received: 10      35      236084    1            0          
+    Last Update Time: NLRI       Withdraw          NLRI       Withdraw
+                  Tx: 2d3h59m58s ---           Rx: 2d3h59m57s ---        
+    Last Connection Reset Reason:TCP Connection Closed by Remote
+    Notification Sent:     Unspecified
+    Notification Received: Cease/Peer Unconfigured
+    Neighbor NLRI Negotiation:
+      Peer Negotiated IPV6 unicast  capability
+      Peer configured for IPV6 unicast  Routes
+    Neighbor AS4 Capability Negotiation:
+    Outbound Policy Group:
+       ID: 2, Use Count: 22
+    TCP Connection state: ESTABLISHED
+     Maximum segment size: 1440
+    TTL check: value: 0
+       Byte Sent:   132276, Received: 118803
+       Local host:  2001:db8:1:a001:1000:1000:1000:1001, Local  Port: 179
+       Remote host: 2001:db8:1:a001:1000:1000:1000:10a3, Remote Port: 48035
+       ISentSeq: 4145224227  SendNext: 4145356504  TotUnAck:          0
+       TotSent:      132277  ReTrans:           0  UnAckSeq: 4145356504
+       IRcvSeq:  1237090951  RcvNext:  1237209755  SendWnd:       63600
+       TotalRcv:     118804  DupliRcv:          0  RcvWnd:        16384
+       SendQue:           0  RcvQue:            0  CngstWnd:       1459
+
+8   IP Address: 2001:db8:1:a001:1000:1000:1000:10a4, AS: 64506 (EBGP), RouterID: 192.0.2.204, VRF: blue
+    State: ESTABLISHED, Time: 2d4h53m29s, KeepAliveTime: 30, HoldTime: 90
+       KeepAliveTimer Expire in 13 seconds, HoldTimer Expire in 89 seconds
+    Minimal Route Advertisement Interval: 0 seconds
+       RefreshCapability: Received
+       GracefulRestartCapability: Received
+           Restart Time 120 sec, Restart bit 1
+           afi/safi 1/1, Forwarding bit 1
+           afi/safi 2/1, Forwarding bit 1
+       GracefulRestartCapability: Sent
+           Restart Time 118 sec, Restart bit 0
+           afi/safi 2/1, Forwarding bit 0
+    Messages:    Open    Update  KeepAlive Notification Refresh-Req
+       Sent    : 10      122     262438    0            0          
+       Received: 10      36      236085    1            0          
+    Last Update Time: NLRI       Withdraw          NLRI       Withdraw
+                  Tx: 2d4h53m29s ---           Rx: 2d4h53m28s ---        
+    Last Connection Reset Reason:TCP Connection Closed by Remote
+    Notification Sent:     Unspecified
+    Notification Received: Cease/Peer Unconfigured
+    Neighbor NLRI Negotiation:
+      Peer Negotiated IPV6 unicast  capability
+      Peer configured for IPV6 unicast  Routes
+    Neighbor AS4 Capability Negotiation:
+    Outbound Policy Group:
+       ID: 2, Use Count: 22
+    TCP Connection state: ESTABLISHED
+     Maximum segment size: 1440
+    TTL check: value: 0
+       Byte Sent:   134442, Received: 120855
+       Local host:  2001:db8:1:a001:1000:1000:1000:1001, Local  Port: 179
+       Remote host: 2001:db8:1:a001:1000:1000:1000:10a4, Remote Port: 41845
+       ISentSeq: 3352960210  SendNext: 3353094653  TotUnAck:          0
+       TotSent:      134443  ReTrans:           0  UnAckSeq: 3353094653
+       IRcvSeq:  4029245641  RcvNext:  4029366497  SendWnd:       63600
+       TotalRcv:     120856  DupliRcv:          0  RcvWnd:        16384
+       SendQue:           0  RcvQue:            0  CngstWnd:       1440
+
+9   IP Address: 2001:db8:1:a001:1000:1000:1000:10a5, AS: 64506 (EBGP), RouterID: 192.0.2.205, VRF: blue
+    State: ESTABLISHED, Time: 2d5h24m18s, KeepAliveTime: 30, HoldTime: 90
+       KeepAliveTimer Expire in 3 seconds, HoldTimer Expire in 70 seconds
+    Minimal Route Advertisement Interval: 0 seconds
+       RefreshCapability: Received
+       GracefulRestartCapability: Received
+           Restart Time 120 sec, Restart bit 1
+           afi/safi 1/1, Forwarding bit 1
+           afi/safi 2/1, Forwarding bit 1
+       GracefulRestartCapability: Sent
+           Restart Time 118 sec, Restart bit 0
+           afi/safi 2/1, Forwarding bit 0
+    Messages:    Open    Update  KeepAlive Notification Refresh-Req
+       Sent    : 10      122     262432    0            0          
+       Received: 10      36      236084    1            0          
+    Last Update Time: NLRI       Withdraw          NLRI       Withdraw
+                  Tx: 2d5h24m18s ---           Rx: 2d5h24m16s ---        
+    Last Connection Reset Reason:TCP Connection Closed by Remote
+    Notification Sent:     Unspecified
+    Notification Received: Cease/Peer Unconfigured
+    Neighbor NLRI Negotiation:
+      Peer Negotiated IPV6 unicast  capability
+      Peer configured for IPV6 unicast  Routes
+    Neighbor AS4 Capability Negotiation:
+    Outbound Policy Group:
+       ID: 2, Use Count: 22
+    TCP Connection state: ESTABLISHED
+     Maximum segment size: 1440
+    TTL check: value: 0
+       Byte Sent:   135810, Received: 122014
+       Local host:  2001:db8:1:a001:1000:1000:1000:1001, Local  Port: 179
+       Remote host: 2001:db8:1:a001:1000:1000:1000:10a5, Remote Port: 53727
+       ISentSeq: 2896953551  SendNext: 2897089362  TotUnAck:          0
+       TotSent:      135811  ReTrans:           0  UnAckSeq: 2897089362
+       IRcvSeq:   606866512  RcvNext:   606988527  SendWnd:       63600
+       TotalRcv:     122015  DupliRcv:          0  RcvWnd:        16384
+       SendQue:           0  RcvQue:            0  CngstWnd:       1440
+

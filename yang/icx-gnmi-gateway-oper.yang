@@ -1,0 +1,92 @@
+module icx-gnmi-gateway-oper {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-gnmi-gateway-oper";
+  prefix icxgs;
+
+  import ietf-yang-types { prefix yang; }
+
+  organization "uubk";
+  description "How an icx-gnmi gateway stands with each target it serves: what it holds of it and how its reads go. The gateway serves the module as the empty target, beside icx-gnmi-gateway, and updates it within a second; it asks no switch for it.";
+
+  revision 2026-12-07;
+
+  container gateway-oper {
+    config false;
+    list target {
+      key "name";
+      description "The targets the gateway serves, in the order of gateway.json.";
+      leaf name {
+        description "The name a request gives as its target.";
+        type string;
+      }
+      leaf reachable {
+        description "Whether the last read of the target's configuration worked.";
+        type boolean;
+      }
+      leaf since {
+        description "When reachable last changed; absent before the first read ends.";
+        type yang:date-and-time;
+      }
+      leaf error {
+        description "Why the last read failed; absent while reachable.";
+        type string;
+      }
+      leaf software-version {
+        description "The software the device reports; absent until known.";
+        type string;
+      }
+      leaf config-time {
+        description "When the configuration served was read; absent until one is read.";
+        type yang:date-and-time;
+      }
+      leaf read-failures {
+        description "How many periodic configuration reads failed since the target started.";
+        type uint64;
+      }
+      leaf kind {
+        description "Whether the target is a switch or a configuration file.";
+        type enumeration { enum switch; enum file; }
+      }
+      leaf stale {
+        description "A switch: whether it was said to have changed since the configuration served was read.";
+        type boolean;
+      }
+      leaf session {
+        description "A switch: whether a session on it is open.";
+        type boolean;
+      }
+      leaf guard {
+        description "A switch: the status of its reload guard, which /gateway/reload/guard of the switch tells in full.";
+        type enumeration { enum none; enum armed; enum pending; enum scheduled; enum requested; }
+      }
+      leaf saved-differs {
+        description "A switch: whether its saved configuration differs from the running one; absent until both are read.";
+        type boolean;
+      }
+      list area {
+        key "name";
+        description "A switch: the areas of operational state the gateway reads.";
+        leaf name {
+          description "The name of the area, as the state flag names it.";
+          type string;
+        }
+        leaf status {
+          description "Whether the area is served; unconfigured where the switch does not run it, unsupported where it has no command for it, unread where no data is held: none read yet, or withdrawn after failed reads.";
+          type enumeration { enum unread; enum served; enum unconfigured; enum unsupported; }
+        }
+        leaf read-time {
+          description "When the area was last read without a failure; absent before that.";
+          type yang:date-and-time;
+        }
+        leaf read-failures {
+          description "How many reads of the area failed since the target started.";
+          type yang:counter64;
+        }
+        leaf skipped {
+          description "How many kinds of output the last read left out as not fitting the model.";
+          type uint32;
+        }
+      }
+    }
+  }
+}

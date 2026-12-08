@@ -1,0 +1,79 @@
+Local port: 1/1/48
+  Neighbor: 02e0.5200.000b, TTL 109 seconds
+    + Chassis ID (MAC address): 02e0.5200.0003
+    + Port ID (MAC address): 02e0.5200.0005
+    + Time to live: 120 seconds
+    + System name         : "srv2.example.net"
+    + System description  : "Debian GNU/Linux 12 (bookworm) Linux 6.1.0-00-amd\
+                             64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.000-0 (2026-\
+                             01-01) x86_64"
+    + System capabilities : bridge, WLAN access point, router, station only
+      Enabled capabilities: station only
+    + Management address (IPv4): 203.0.113.200
+    + Management address (IPv6): fe80::e0:52ff:fe00:1
+    + Port description    : "eth3"
+    + VLAN name (VLAN 1242): "vlan1242"
+    + VLAN name (VLAN 1243): "vlan1243"
+    + Link aggregation: aggregated (aggregated port ifIndex: 5)
+    + 802.3 MAC/PHY          : auto-negotiation enabled
+      Advertised capabilities: other, 10BaseT-HD, 10BaseT-FD, 100BaseTX-HD,
+                               100BaseTX-FD, fdxPause, fdxAPause, 1000BaseT-HD,
+                               1000BaseT-FD
+      Operational MAU type   : 1000BaseT-FD
+
+Local port: 1/3/4
+  Neighbor: 02e0.5200.00e0, TTL 112 seconds
+    + Chassis ID (MAC address): 02e0.5200.00e1
+    + Port ID (interface name): "TenGigabitEthernet 0/42"
+    + Time to live: 120 seconds
+    + System name         : "sw-exampleCo-a1"
+    + Management address (IPv4): 198.51.100.91
+    + Unknown Organizationally-Specific TLV: OUI 00005E, subtype 1
+      Value: (binary) "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\
+                       0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+
+Local port: 2/1/48
+  Neighbor: 02e0.5200.000a, TTL 109 seconds
+    + Chassis ID (MAC address): 02e0.5200.0003
+    + Port ID (MAC address): 02e0.5200.0004
+    + Time to live: 120 seconds
+    + System name         : "srv2.example.net"
+    + System description  : "Debian GNU/Linux 12 (bookworm) Linux 6.1.0-00-amd\
+                             64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.000-0 (2026-\
+                             01-01) x86_64"
+    + System capabilities : bridge, WLAN access point, router, station only
+      Enabled capabilities: station only
+    + Management address (IPv4): 203.0.113.200
+    + Management address (IPv6): fe80::e0:52ff:fe00:1
+    + Port description    : "eth2"
+    + VLAN name (VLAN 1242): "vlan1242"
+    + VLAN name (VLAN 1243): "vlan1243"
+    + Link aggregation: aggregated (aggregated port ifIndex: 5)
+    + 802.3 MAC/PHY          : auto-negotiation enabled
+      Advertised capabilities: other, 10BaseT-HD, 10BaseT-FD, 100BaseTX-HD,
+                               100BaseTX-FD, fdxPause, fdxAPause, 1000BaseT-HD,
+                               1000BaseT-FD
+      Operational MAU type   : 1000BaseT-FD
+
+Local port: 2/3/4
+  Neighbor: 02e0.5200.00e0, TTL 112 seconds
+    + Chassis ID (MAC address): 02e0.5200.00e1
+    + Port ID (interface name): "TenGigabitEthernet 0/41"
+    + Time to live: 120 seconds
+    + System name         : "sw-exampleCo-a1"
+    + Management address (IPv4): 198.51.100.91
+    + Unknown Organizationally-Specific TLV: OUI 00005E, subtype 1
+      Value: (binary) "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\
+                       0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+
+Local port: 2/3/5
+  Neighbor: 02e0.5200.00e2, TTL 106 seconds
+    + Chassis ID (MAC address): 02e0.5200.00e3
+    + Port ID (interface name): "TenGigabitEthernet 0/42"
+    + Time to live: 120 seconds
+    + System name         : "sw-exampleCo-a2"
+    + Management address (IPv4): 198.51.100.92
+    + Unknown Organizationally-Specific TLV: OUI 00005E, subtype 1
+      Value: (binary) "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\
+                       0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+

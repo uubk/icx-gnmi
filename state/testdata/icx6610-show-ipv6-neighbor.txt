@@ -1,0 +1,4 @@
+Neighbor Entries in VRF: default-vrf
+ IPv6 Address                            LinkLayer-Addr State   Age Port               vlan  IsR  
+
+Total number of entries: 0

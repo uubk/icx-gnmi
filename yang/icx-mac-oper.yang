@@ -1,0 +1,44 @@
+module icx-mac-oper {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-mac-oper";
+  prefix mac-oper;
+
+  organization "uubk";
+  description "The MAC address table of a FastIron switch, as it reports it.";
+
+  revision 2026-12-01;
+
+  typedef mac-address {
+    type string { pattern '[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}'; }
+  }
+
+  container mac-oper {
+    config false;
+    leaf total-entries {
+      description "The entries the switch counts";
+      type uint32;
+    }
+    leaf truncated {
+      description "The table holds more entries than are served";
+      type boolean;
+    }
+    list entry {
+      key "vlan mac";
+      description "Addresses per VLAN";
+      leaf vlan {
+        type uint16 { range "1..4095"; }
+      }
+      leaf mac {
+        type mac-address;
+      }
+      leaf-list port {
+        description "The port the address is on, or the ports of its LAG";
+        type string;
+      }
+      leaf type {
+        description "dynamic or static, as printed in lower case";
+        type string;
+      }
+    }
+  }
+}

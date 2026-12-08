@@ -1,0 +1,19 @@
+
+Port       Link    State   Dupl Speed Trunk Tag Pvid Pri MAC             Name
+1/1/1      Up      Forward Full 100M  None  Yes 7    0   0000.5e00.532c  "AP"           
+1/1/2      Up      Forward Full 1G    None  No  2    0   0000.5e00.532d  "AP-2"         
+1/1/3      Up      Forward Full 1G    None  No  5    0   0000.5e00.532e  "Voice"        
+1/1/4      Down    None    None None  None  No  5    0   0000.5e00.532f  "Voice-2"      
+1/1/5      Down    None    None None  None  No  3    0   0000.5e00.5330  "Media"        
+1/1/6      Down    None    None None  None  No  3    0   0000.5e00.5331  "Media-2"      
+1/1/7      Up      Forward Full 100M  None  No  5    0   0000.5e00.5332  "Desk"         
+1/1/8      Up      Forward Full 100M  None  No  5    0   0000.5e00.5333  "Desk-2"       
+1/1/9      Down    None    None None  None  No  4    0   0000.5e00.5334  "Video"        
+1/1/10     Down    None    None None  None  No  3    0   0000.5e00.5335  "Video-2"      
+1/1/11     Down    None    None None  None  No  8    0   0000.5e00.5336  "Access1"      
+1/1/12     Up      Forward Full 1G    None  No  8    0   0000.5e00.5337  "Access2"      
+1/2/1      Down    None    None None  None  No  1    0   0000.5e00.5339  "Uplink 1"     
+1/2/2      Down    None    None None  None  No  1    0   0000.5e00.533a  "Uplink 2"     
+1/3/1      Up      Forward Full 1G    None  Yes 1    0   0000.5e00.533b  "Uplink 3"     
+1/3/2      Down    None    None None  None  Yes 1    0   0000.5e00.533c  "Uplink 4"     
+mgmt1      Down    None    None None  None  No  None 0   0000.5e00.532c                 

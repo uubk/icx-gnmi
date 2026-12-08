@@ -1,0 +1,24 @@
+  Copyright (c) 1996-2016 Brocade Communications Systems, Inc. All rights reserved.
+    UNIT 1: compiled on Apr 23 2020 at 10:57:26 labeled as ICX64S08030u
+		(8563580 bytes) from Primary ICX64S08030u.bin
+        SW: Version 08.0.30uT311 
+  Boot-Monitor Image size = 512, Version:10.1.05T310 (u-boot-fox_98dx)
+  HW: Stackable ICX6430-C12
+==========================================================================
+UNIT 1: SL 1: ICX6430C 12-port Management Module
+ 	 Serial  #: ABC1234D567
+ 	 License: BASE_SOFT_PACKAGE   (LID: abcDEFghIJK)
+ 	 P-ENGINE  0: type E7EE, rev 01
+==========================================================================
+UNIT 1: SL 2: ICX6430C-Copper 2port 2G Module
+==========================================================================
+UNIT 1: SL 3: ICX6430C-Fiber 2port 2G Module
+==========================================================================
+  500 MHz ARM processor ARMv5TE, 400 MHz bus
+32768 KB flash memory
+  256 MB DRAM
+STACKID 1  system uptime is 83 day(s) 16 hour(s) 12 minute(s) 59 second(s) 
+The system started at 01:07:31 GMT+00 Sat Sep 05 2026
+
+ The system : started=cold start	 
+

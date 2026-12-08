@@ -1,0 +1,9 @@
+# The YANG modules, for the tests that compare them with what generates them.
+filegroup(
+    name = "yang",
+    srcs = glob(["*.yang"]) + glob(
+        ["revisions.txt"],
+        allow_empty = True,
+    ),
+    visibility = ["//:__subpackages__"],
+)

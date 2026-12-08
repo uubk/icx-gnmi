@@ -1,0 +1,7 @@
+bin/
+.superpowers/
+.idea/
+.password
+bazel-*
+.bazelrc.user
+/.amp/in/

@@ -1,0 +1,14 @@
+Index    Lic Mode        Lic Name               Lid/Serial No  Lic Type    Status     Lic Period    Lic Capacity      
+Stack unit 1:
+1        Node Lock       ICX6610-10G-LIC-POD    abcDEFghIJK    Normal      Invalid    Unlimited 	8 
+2        Node Lock       ICX-MACSEC-LIC         abcDEFghIJK    Normal      Invalid    Unlimited 	1 
+3        Node Lock       ICX6610-10G-LIC-POD    abcDEFghIJL    Normal      Active     Unlimited 	8 
+4        Node Lock       ICX-MACSEC-LIC         abcDEFghIJL    Normal      Active     Unlimited 	1 
+5        Node Lock       ICX6610-ADV-LIC-SW     abcDEFghIJL    Normal      Active     Unlimited 	1 
+Stack unit 2:
+1        Node Lock       ICX6610-10G-LIC-POD    abcDEFghIJM    Normal      Invalid    Unlimited 	8 
+2        Node Lock       ICX6610-PREM-LIC-SW    abcDEFghIJM    Normal      Invalid    Unlimited 	1 
+3        Node Lock       ICX-MACSEC-LIC         abcDEFghIJM    Normal      Invalid    Unlimited 	1 
+4        Node Lock       ICX6610-10G-LIC-POD    abcDEFghIJL    Normal      Active     Unlimited 	8 
+5        Node Lock       ICX6610-ADV-LIC-SW     abcDEFghIJL    Normal      Active     Unlimited 	1 
+6        Node Lock       ICX-MACSEC-LIC         abcDEFghIJL    Normal      Active     Unlimited 	1 

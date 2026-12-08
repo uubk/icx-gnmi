@@ -1,0 +1,69 @@
+Total PORT-VLAN entries: 9
+Maximum PORT-VLAN entries: 64
+
+Legend: [Stk=Stack-Id, S=Slot]
+
+PORT-VLAN 1, Name DEFAULT-VLAN, Priority level0, Spanning tree On
+ Untagged Ports: (U1/M2)   1   2 
+   Tagged Ports: None
+   Uplink Ports: None
+ DualMode Ports: (U1/M3)   1   2 
+ Mac-Vlan Ports: None
+     Monitoring: Disabled
+PORT-VLAN 2, Name [None], Priority level0, Spanning tree On
+ Untagged Ports: (U1/M1)   2 
+   Tagged Ports: (U1/M1)   1 
+   Tagged Ports: (U1/M3)   1   2 
+   Uplink Ports: None
+ DualMode Ports: None
+ Mac-Vlan Ports: None
+     Monitoring: Disabled
+PORT-VLAN 3, Name [None], Priority level0, Spanning tree On
+ Untagged Ports: (U1/M1)   5   6  10 
+   Tagged Ports: (U1/M3)   1   2 
+   Uplink Ports: None
+ DualMode Ports: None
+ Mac-Vlan Ports: None
+     Monitoring: Disabled
+PORT-VLAN 4, Name [None], Priority level0, Spanning tree On
+ Untagged Ports: (U1/M1)   9 
+   Tagged Ports: (U1/M3)   1   2 
+   Uplink Ports: None
+ DualMode Ports: None
+ Mac-Vlan Ports: None
+     Monitoring: Disabled
+PORT-VLAN 5, Name [None], Priority level0, Spanning tree On
+ Untagged Ports: (U1/M1)   3   4   7   8 
+   Tagged Ports: (U1/M3)   1   2 
+   Uplink Ports: None
+ DualMode Ports: None
+ Mac-Vlan Ports: None
+     Monitoring: Disabled
+PORT-VLAN 6, Name [None], Priority level0, Spanning tree On
+ Untagged Ports: None
+   Tagged Ports: (U1/M3)   1   2 
+   Uplink Ports: None
+ DualMode Ports: None
+ Mac-Vlan Ports: None
+     Monitoring: Disabled
+PORT-VLAN 7, Name [None], Priority level0, Spanning tree On
+ Untagged Ports: None
+   Tagged Ports: (U1/M3)   1   2 
+   Uplink Ports: None
+ DualMode Ports: (U1/M1)   1 
+ Mac-Vlan Ports: None
+     Monitoring: Disabled
+PORT-VLAN 8, Name [None], Priority level0, Spanning tree On
+ Untagged Ports: (U1/M1)  11  12 
+   Tagged Ports: (U1/M3)   1   2 
+   Uplink Ports: None
+ DualMode Ports: None
+ Mac-Vlan Ports: None
+     Monitoring: Disabled
+PORT-VLAN 4080, Name [None], Priority level0, Spanning tree On
+ Untagged Ports: None
+   Tagged Ports: (U1/M3)   1   2 
+   Uplink Ports: None
+ DualMode Ports: None
+ Mac-Vlan Ports: None
+     Monitoring: Disabled

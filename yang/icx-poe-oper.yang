@@ -1,0 +1,68 @@
+module icx-poe-oper {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-poe-oper";
+  prefix poe-oper;
+
+  organization "uubk";
+  description "Power over Ethernet of a FastIron switch, as it reports it.";
+
+  revision 2026-12-01;
+
+  container poe-oper {
+    config false;
+    leaf capacity {
+      description "The power the switch can supply, in milliwatts; the sum over the units of a stack";
+      type uint32;
+    }
+    leaf free {
+      description "The power not allocated, in milliwatts";
+      type uint32;
+    }
+    list port {
+      key "name";
+      description "Ports that can supply power";
+      leaf name {
+        type string;
+      }
+      leaf admin-state {
+        description "on or off";
+        type string;
+      }
+      leaf oper-state {
+        description "on, off, or another state as printed in lower case";
+        type string;
+      }
+      leaf consumed {
+        description "Milliwatts";
+        type uint32;
+      }
+      leaf allocated {
+        description "Milliwatts";
+        type uint32;
+      }
+      leaf pd-type {
+        type string;
+      }
+      leaf pd-class {
+        type string;
+      }
+      leaf priority {
+        type uint32;
+      }
+      leaf fault {
+        type string;
+      }
+    }
+    list unit {
+      key "id";
+      description "Units with a PoE controller";
+      leaf id {
+        type string;
+      }
+      leaf firmware-version {
+        description "The version of the firmware of the PoE controller, as printed; with its build as the file of the firmware names it, 02.3.9.b036 for 02.3.9 Build 036";
+        type string;
+      }
+    }
+  }
+}

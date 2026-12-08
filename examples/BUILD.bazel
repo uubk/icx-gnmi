@@ -1,0 +1,29 @@
+load("@rules_go//go:def.bzl", "go_test")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+go_test(
+    name = "examples_test",
+    srcs = ["imports_test.go"],
+    data = [
+        "@source_tree//:go",
+        "@source_tree//:go.mod",
+    ],
+    env = {"ICX_SOURCE_TREE": "$(rlocationpath @source_tree//:go.mod)"},
+    deps = ["//internal/runfiles"],
+)
+
+# What the recovery tool links of the gateway, in Bazel's graph: gRPC, the
+# openconfig modules and the packages of this module beside those that reach
+# a switch and plan a change. The test wants none.
+genquery(
+    name = "recovery_gateway_deps",
+    expression = "filter('^@@[^/]*(google_grpc|google_protobuf|openconfig)|^//(internal|auth|device|gateway|gnmi|gnoi|sim|state)[/:]', deps(//examples/recovery))",
+    scope = ["//examples/recovery"],
+)
+
+sh_test(
+    name = "recovery_links_no_gateway_test",
+    srcs = ["//bazel:empty_test.sh"],
+    args = ["$(rootpath :recovery_gateway_deps)"],
+    data = [":recovery_gateway_deps"],
+)

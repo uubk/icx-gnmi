@@ -1,0 +1,45 @@
+Total PORT-VLAN entries: 3
+Maximum PORT-VLAN entries: 64
+
+Legend: [Stk=Stack-Id, S=Slot]
+
+PORT-VLAN 1, Name DEFAULT-VLAN, Priority level0, Spanning tree On
+ Untagged Ports: (U1/M2)   7   8   9  10 
+ Untagged Ports: (U1/M3)   6   7 
+ Untagged Ports: (U2/M2)   7   8   9  10 
+ Untagged Ports: (U2/M3)   6   7   8 
+   Tagged Ports: None
+   Uplink Ports: None
+ DualMode Ports: None
+ Mac-Vlan Ports: None
+     Monitoring: Disabled
+
+PORT-VLAN 1242, Name [None], Priority level0, Spanning tree On
+ Untagged Ports: None
+   Tagged Ports: (U1/M1)   2  48 
+   Tagged Ports: (U1/M3)   1   2   3   4   5   8 
+   Tagged Ports: (U2/M1)   2  48 
+   Tagged Ports: (U2/M3)   1   2   3   4   5 
+   Uplink Ports: None
+ DualMode Ports: None
+ Mac-Vlan Ports: None
+     Monitoring: Disabled
+
+PORT-VLAN 1243, Name [None], Priority level0, Spanning tree On
+ Untagged Ports: (U1/M1)   1   3   4   5   6   7   8   9  10  11  12  13 
+ Untagged Ports: (U1/M1)  14  15  16  17  18  19  20  21  22  23  24  25 
+ Untagged Ports: (U1/M1)  26  27  28  29  30  31  32  33  34  35  36  37 
+ Untagged Ports: (U1/M1)  38  39  40  41  42  43  44  45  46  47 
+ Untagged Ports: (U2/M1)   1   3   4   5   6   7   8   9  10  11  12  13 
+ Untagged Ports: (U2/M1)  14  15  16  17  18  19  20  21  22  23  24  25 
+ Untagged Ports: (U2/M1)  26  27  28  29  30  31  32  33  34  35  36  37 
+ Untagged Ports: (U2/M1)  38  39  40  41  42  43  44  45  46  47 
+   Tagged Ports: (U1/M1)   2  48 
+   Tagged Ports: (U1/M3)   1   2   3   4   5   8 
+   Tagged Ports: (U2/M1)   2  48 
+   Tagged Ports: (U2/M3)   1   2   3   4   5 
+   Uplink Ports: None
+ DualMode Ports: None
+ Mac-Vlan Ports: None
+     Monitoring: Disabled
+

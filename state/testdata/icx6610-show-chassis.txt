@@ -1,0 +1,76 @@
+
+The stack unit 1 chassis info: 
+
+Power supply 1 present, status failed
+Power supply 1 Fan is bad 
+Power supply 2 (AC - Regular) present, status ok
+ 	Model Number:	23-0000143-02
+	Serial Number:	0AA      
+	Firmware Ver: 	 A
+Power supply 2 Fan Air Flow Direction:  Back to Front
+
+Fan 1 ok, speed (auto): [[1]]<->2
+Fan 2 not present
+
+Fan controlled temperature: 59.5 deg-C
+
+Fan speed switching temperature thresholds:
+		Speed 1: NM<----->85       deg-C
+		Speed 2:       83<-----> 96 deg-C (shutdown)
+
+Fan 1 Air Flow Direction:Back to Front
+MAC 1 Temperature Readings:
+	Current temperature : 46.0 deg-C
+MAC 2 Temperature Readings:
+	Current temperature : 50.5 deg-C
+CPU Temperature Readings:
+	Current temperature : 48.5 deg-C
+sensor A Temperature Readings:
+	Current temperature : 54.0 deg-C
+sensor B Temperature Readings:
+	Current temperature : 41.0 deg-C
+sensor C Temperature Readings:
+	Current temperature : 37.0 deg-C
+stacking card Temperature Readings:
+	Current temperature : 59.5 deg-C
+	Warning level.......: 93.0 deg-C
+	Shutdown level......: 96.0 deg-C
+Boot Prom MAC : 02e0.5200.008c
+The stack unit 2 chassis info: 
+
+Power supply 1 present, status failed
+Power Supply 1 Fan has failed
+Power supply 2 (AC - Regular) present, status ok
+ 	Model Number:	23-0000143-02
+	Serial Number:	0AB      
+	Firmware Ver: 	 A
+Power supply 2 Fan Air Flow Direction:  Back to Front
+
+Fan 1 ok, speed (auto): [[1]]<->2
+Fan 2 not present
+
+Fan controlled temperature: 61.5 deg-C
+
+Fan speed switching temperature thresholds:
+		Speed 1: NM<----->85       deg-C
+		Speed 2:       83<-----> 96 deg-C (shutdown)
+
+Fan 1 Air Flow Direction:  Back to Front 
+MAC 1 Temperature Readings:
+	Current temperature : 50.5 deg-C
+MAC 2 Temperature Readings:
+	Current temperature : 54.0 deg-C
+CPU Temperature Readings:
+	Current temperature : 52.5 deg-C
+sensor A Temperature Readings:
+	Current temperature : 58.0 deg-C
+sensor B Temperature Readings:
+	Current temperature : 45.5 deg-C
+sensor C Temperature Readings:
+	Current temperature : 36.0 deg-C
+stacking card Temperature Readings:
+	Current temperature : 61.5 deg-C
+	Warning level.......: 93.0 deg-C
+	Shutdown level......: 96.0 deg-C
+Boot Prom MAC : 02e0.5200.004a
+Management MAC: 02e0.5200.004a

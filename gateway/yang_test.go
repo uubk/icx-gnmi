@@ -1,0 +1,41 @@
+package gateway
+
+import (
+	"os"
+	"os/exec"
+	"testing"
+
+	"github.com/uubk/icx-gnmi/conf"
+)
+
+// The committed YANG modules of the gateway's own models are what their
+// grammars generate, and valid.
+func TestOwnYANGCurrent(t *testing.T) {
+	yanglint, lintErr := exec.LookPath("yanglint")
+	for _, m := range []struct {
+		module conf.Module
+		text   string
+	}{
+		{OwnModule(), conf.DataYANG(OwnModule(), OwnGrammar())},
+		{StatusModule(), conf.StateYANG(StatusModule(), StatusGrammar())},
+	} {
+		file := "../yang/" + m.module.Name + ".yang"
+		want, err := os.ReadFile(file)
+		if err != nil {
+			t.Errorf("%v; run bazel run //:generate", err)
+			continue
+		}
+		if m.text != string(want) {
+			t.Errorf("%s is not what its grammar generates; run bazel run //:generate", file)
+		}
+		if lintErr != nil {
+			continue
+		}
+		if out, err := exec.Command(yanglint, file).CombinedOutput(); err != nil || len(out) > 0 {
+			t.Errorf("yanglint %s: %v\n%s", file, err, out)
+		}
+	}
+	if lintErr != nil {
+		t.Skip("yanglint is not installed")
+	}
+}

@@ -1,0 +1,49 @@
+load("@gazelle//:def.bzl", "gazelle")
+load("//bazel:release.bzl", "RELEASE_PLATFORMS", "release_binary")
+
+# gazelle:prefix github.com/uubk/icx-gnmi
+# gazelle:resolve go github.com/uubk/gnxi-kit/access @gnxi_kit//access
+# gazelle:resolve go github.com/uubk/gnxi-kit/auth @gnxi_kit//auth
+# gazelle:resolve go github.com/uubk/gnxi-kit/gnmi @gnxi_kit//gnmi
+# gazelle:resolve go github.com/uubk/gnxi-kit/gnmitest @gnxi_kit//gnmitest
+# gazelle:resolve go github.com/uubk/gnxi-kit/gnoi @gnxi_kit//gnoi
+# gazelle:resolve go github.com/uubk/gnxi-kit/gnsi @gnxi_kit//gnsi
+# gazelle:resolve go github.com/uubk/gnxi-kit/metrics @gnxi_kit//metrics
+# gazelle:resolve go github.com/uubk/gnxi-kit/rpcguard @gnxi_kit//rpcguard
+# gazelle:resolve go github.com/uubk/gnxi-kit/schema @gnxi_kit//schema
+# gazelle:resolve go github.com/uubk/gnxi-kit/store @gnxi_kit//store
+# gazelle:resolve go github.com/uubk/gnxi-kit/target @gnxi_kit//target
+# gazelle:resolve go github.com/uubk/gnxi-kit/tree @gnxi_kit//tree
+gazelle(name = "gazelle")
+
+# bazel run //:generate rewrites the generated YANG modules under yang/.
+alias(
+    name = "generate",
+    actual = "//tools/generate",
+)
+
+# The gateway, one program that serves many switches, as built for this
+# machine.
+alias(
+    name = "icx-gnmi",
+    actual = "//cmd/icx-gnmi",
+)
+
+# The programs for the Linux platforms, static and stamped, as
+# <program>_linux_<arch>/<program>.
+[release_binary(
+    name = program + "_" + platform,
+    binary = "//cmd/" + program,
+    platform = platform,
+    program = program,
+) for program in [
+    "icx-apply",
+    "icx-conformance",
+    "icx-gnmi",
+    "icxconf",
+] for platform in RELEASE_PLATFORMS]
+
+exports_files(
+    ["KNOWN_ISSUES.md"],
+    visibility = ["//:__subpackages__"],
+)

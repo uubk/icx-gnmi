@@ -1,0 +1,169 @@
+module icx-routes-oper {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-routes-oper";
+  prefix routes-oper;
+
+  organization "uubk";
+  description "The routing tables of a FastIron router image, as it reports them: the default routing instance at the top, every VRF below vrf.";
+
+  revision 2026-12-01;
+
+  container routes-oper {
+    config false;
+    list family {
+      key "name";
+      description "Address families: inet, inet6";
+      leaf name {
+        type string;
+      }
+      leaf routes-total {
+        type uint32;
+      }
+      leaf table-omitted {
+        description "The table has more routes than are read, or none is read: only the counts are served";
+        type boolean;
+      }
+      list summary {
+        key "type";
+        description "Numbers of routes by where they come from; of the default instance only";
+        leaf type {
+          type string;
+        }
+        leaf rib {
+          type uint32;
+        }
+      }
+      list route {
+        key "prefix";
+        description "Prefixes; absent when table-omitted is set";
+        leaf prefix {
+          type string;
+        }
+        list entry {
+          key "protocol";
+          description "The route to the prefix by its protocol: bgp, connected, ospf, rip, static, isis, local";
+          leaf protocol {
+            type string;
+          }
+          leaf code {
+            description "The type as printed, like Be for a route of eBGP";
+            type string;
+          }
+          leaf distance {
+            type uint32;
+          }
+          leaf metric {
+            type uint32;
+          }
+          leaf vrf-name {
+            type string;
+          }
+          leaf uptime {
+            description "How long the route is there, as printed";
+            type string;
+          }
+          list next-hop {
+            key "index";
+            description "Next hops by their position in the switch's list, from 0";
+            leaf index {
+              type uint32;
+            }
+            leaf ip {
+              type string;
+            }
+            leaf interface-name {
+              type string;
+            }
+            leaf directly-connected {
+              type boolean;
+            }
+            leaf blackhole {
+              type boolean;
+            }
+          }
+        }
+      }
+    }
+    list vrf {
+      key "name";
+      description "VRFs";
+      leaf name {
+        type string;
+      }
+      list family {
+        key "name";
+        description "Address families: inet, inet6";
+        leaf name {
+          type string;
+        }
+        leaf routes-total {
+          type uint32;
+        }
+        leaf table-omitted {
+          description "The table has more routes than are read, or none is read: only the counts are served";
+          type boolean;
+        }
+        list summary {
+          key "type";
+          description "Numbers of routes by where they come from; of the default instance only";
+          leaf type {
+            type string;
+          }
+          leaf rib {
+            type uint32;
+          }
+        }
+        list route {
+          key "prefix";
+          description "Prefixes; absent when table-omitted is set";
+          leaf prefix {
+            type string;
+          }
+          list entry {
+            key "protocol";
+            description "The route to the prefix by its protocol: bgp, connected, ospf, rip, static, isis, local";
+            leaf protocol {
+              type string;
+            }
+            leaf code {
+              description "The type as printed, like Be for a route of eBGP";
+              type string;
+            }
+            leaf distance {
+              type uint32;
+            }
+            leaf metric {
+              type uint32;
+            }
+            leaf vrf-name {
+              type string;
+            }
+            leaf uptime {
+              description "How long the route is there, as printed";
+              type string;
+            }
+            list next-hop {
+              key "index";
+              description "Next hops by their position in the switch's list, from 0";
+              leaf index {
+                type uint32;
+              }
+              leaf ip {
+                type string;
+              }
+              leaf interface-name {
+                type string;
+              }
+              leaf directly-connected {
+                type boolean;
+              }
+              leaf blackhole {
+                type boolean;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

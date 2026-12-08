@@ -1,0 +1,103 @@
+module icx-ospf-oper {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-ospf-oper";
+  prefix ospf-oper;
+
+  import ietf-yang-types { prefix yang; }
+
+  organization "uubk";
+  description "OSPFv2 neighbours of a FastIron switch, as it reports them: the default routing instance at the top, every VRF below vrf.";
+
+  revision 2026-12-01;
+
+  container ospf-oper {
+    config false;
+    list neighbor {
+      key "interface address";
+      description "OSPF neighbours by the interface they are on and their address";
+      leaf interface {
+        description "The interface as the switch prints it, like v10 or 1/1/8";
+        type string;
+      }
+      leaf address {
+        description "The address of the neighbour";
+        type string;
+      }
+      leaf local-address {
+        type string;
+      }
+      leaf router-id {
+        type string;
+      }
+      leaf state {
+        description "The state of the adjacency, like FULL";
+        type string;
+      }
+      leaf role {
+        description "DR, BDR or OTHER, where the link elects";
+        type string;
+      }
+      leaf priority {
+        type uint32;
+      }
+      leaf events {
+        description "Changes of the state of the neighbour";
+        type yang:counter64;
+      }
+      leaf options {
+        type uint32;
+      }
+      leaf queue-count {
+        description "Entries of the lists of the database exchange";
+        type uint32;
+      }
+    }
+    list vrf {
+      key "name";
+      description "VRFs that run OSPF";
+      leaf name {
+        type string;
+      }
+      list neighbor {
+        key "interface address";
+        description "OSPF neighbours by the interface they are on and their address";
+        leaf interface {
+          description "The interface as the switch prints it, like v10 or 1/1/8";
+          type string;
+        }
+        leaf address {
+          description "The address of the neighbour";
+          type string;
+        }
+        leaf local-address {
+          type string;
+        }
+        leaf router-id {
+          type string;
+        }
+        leaf state {
+          description "The state of the adjacency, like FULL";
+          type string;
+        }
+        leaf role {
+          description "DR, BDR or OTHER, where the link elects";
+          type string;
+        }
+        leaf priority {
+          type uint32;
+        }
+        leaf events {
+          description "Changes of the state of the neighbour";
+          type yang:counter64;
+        }
+        leaf options {
+          type uint32;
+        }
+        leaf queue-count {
+          description "Entries of the lists of the database exchange";
+          type uint32;
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+No BGP neighbors are configured

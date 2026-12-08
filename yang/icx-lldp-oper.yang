@@ -1,0 +1,66 @@
+module icx-lldp-oper {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-lldp-oper";
+  prefix lldp-oper;
+
+  organization "uubk";
+  description "LLDP neighbours of a FastIron switch, as it reports them.";
+
+  revision 2026-12-01;
+
+  container lldp-oper {
+    config false;
+    list interface {
+      key "name";
+      description "Ports that have LLDP neighbours";
+      leaf name {
+        type string;
+      }
+      list neighbor {
+        key "name";
+        description "Neighbours, named by their system name; without one by their chassis id";
+        leaf name {
+          type string;
+        }
+        list capability {
+          key "type";
+          description "System capabilities, named as lldpd names them where it knows them";
+          leaf type {
+            type string;
+          }
+          leaf enabled {
+            type boolean;
+          }
+        }
+        leaf chassis-descr {
+          description "The system description";
+          type string;
+        }
+        leaf chassis-id {
+          type string;
+        }
+        leaf chassis-id-type {
+          description "mac, ifname, ip, local, or the subtype as the switch prints it";
+          type string;
+        }
+        leaf-list mgmt-ip {
+          type string;
+        }
+        leaf port-descr {
+          type string;
+        }
+        leaf port-id {
+          type string;
+        }
+        leaf port-id-type {
+          description "mac, ifname, ip, local, or the subtype as the switch prints it";
+          type string;
+        }
+        leaf port-ttl {
+          description "The time to live the neighbour advertises, in seconds";
+          type string;
+        }
+      }
+    }
+  }
+}

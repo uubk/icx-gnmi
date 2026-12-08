@@ -1,0 +1,5 @@
+Stack unit 1:
+  Compressed Pri Code size = 8563580, Version:08.0.30uT311 (ICX64S08030u.bin)
+  Compressed Sec Code size = 8556328, Version:08.0.30rT311 (ICX64S08030r.bin)
+  Compressed Boot-Monitor Image size = 512, Version:10.1.05T310
+  Code Flash Free Space = 6828032

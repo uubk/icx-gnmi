@@ -1,0 +1,18 @@
+p-:physical, ST:static, QR:querier, EX:exclude, IN:include, Y:yes, N:no
+VL3 : 2 groups, 2 group-port
+      group            p-port      ST     QR     life  mode    source    
+1     224.0.1.187      e1/3/1      no     yes    40    EX      0         
+2     239.255.255.250  e1/3/1      no     yes    180   EX      0         
+VL5 : 1 groups, 1 group-port
+      group            p-port      ST     QR     life  mode    source    
+3     239.255.255.250  e1/1/3      no     yes    180   EX      0         
+VL6 : 2 groups, 2 group-port
+      group            p-port      ST     QR     life  mode    source    
+4     233.252.0.1      e1/3/1      no     yes    180   EX      0         
+5     233.252.0.2      e1/3/1      no     yes    180   EX      0         
+VL7 : 1 groups, 1 group-port
+      group            p-port      ST     QR     life  mode    source    
+6     224.0.1.75       e1/3/1      no     yes    180   EX      0         
+VL8 : 1 groups, 1 group-port
+      group            p-port      ST     QR     life  mode    source    
+7     239.255.255.250  e1/3/1      no     yes    180   EX      0         

@@ -1,0 +1,72 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "sim",
+    srcs = [
+        "acl.go",
+        "boot.go",
+        "config.go",
+        "console.go",
+        "deviate.go",
+        "firmware.go",
+        "flash.go",
+        "keys.go",
+        "notice.go",
+        "oper.go",
+        "oper_hardware.go",
+        "oper_l2.go",
+        "oper_l3.go",
+        "oper_routing.go",
+        "oper_system.go",
+        "pipe.go",
+        "pty.go",
+        "pty_darwin.go",
+        "pty_linux.go",
+        "reload.go",
+        "sim.go",
+        "ssh.go",
+        "term.go",
+        "uart.go",
+    ],
+    importpath = "github.com/uubk/icx-gnmi/sim",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//conf",
+        "@org_golang_x_crypto//ssh",
+    ] + select({
+        "@rules_go//go/platform:android": [
+            "@org_golang_x_sys//unix",
+        ],
+        "@rules_go//go/platform:darwin": [
+            "@org_golang_x_sys//unix",
+        ],
+        "@rules_go//go/platform:ios": [
+            "@org_golang_x_sys//unix",
+        ],
+        "@rules_go//go/platform:linux": [
+            "@org_golang_x_sys//unix",
+        ],
+        "//conditions:default": [],
+    }),
+)
+
+go_test(
+    name = "sim_test",
+    srcs = [
+        "apply_test.go",
+        "boot_test.go",
+        "deviate_test.go",
+        "flash_test.go",
+        "icx6430_test.go",
+        "reload_test.go",
+        "sim_test.go",
+    ],
+    embed = [":sim"],
+    deps = [
+        "//conf",
+        "//fastiron",
+        "//session",
+        "//state",
+        "@org_golang_x_crypto//ssh",
+    ],
+)

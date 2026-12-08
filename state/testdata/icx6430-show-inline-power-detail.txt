@@ -1,0 +1,48 @@
+
+
+Power Supply Data On stack 1:
+++++++++++++++++++
+
+
+
+Power Supply Data:
+++++++++++++++++++
+
+Power Supply #1:
+	Max Curr:  	1.2 Amps
+	Voltage:   	54.0 Volts
+	Capacity:  	68 Watts
+
+
+POE Details Info. On Stack 1 : 
+
+
+General PoE Data:
++++++++++++++++++
+
+Firmware
+Version
+----------------
+02.3.9 Build 036
+
+
+
+Cumulative Port State Data:
++++++++++++++++++++++++++++
+
+#Ports    #Ports     #Ports   #Ports    #Ports       #Ports     #Ports
+Admin-On  Admin-Off  Oper-On  Oper-Off  Off-Denied   Off-No-PD  Off-Fault
+-------------------------------------------------------------------------
+3         1          2        2         0            1          0        
+
+
+
+Cumulative Port Power Data:
++++++++++++++++++++++++++++
+
+#Ports  #Ports  #Ports        Power       Power
+Pri: 1  Pri: 2  Pri: 3  Consumption  Allocation
+-----------------------------------------------
+0       0       3           8.400 W    37.0   W
+
+

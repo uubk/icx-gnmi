@@ -1,0 +1,41 @@
+module icx-loop-detection-oper {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-loop-detection-oper";
+  prefix loop-detection-oper;
+
+  import ietf-yang-types { prefix yang; }
+
+  organization "uubk";
+  description "Loop detection of a FastIron switch, as it reports it.";
+
+  revision 2026-12-01;
+
+  container loop-detection-oper {
+    config false;
+    leaf interval {
+      description "Milliseconds between two packets";
+      type uint32;
+    }
+    list entry {
+      key "name";
+      description "The ports and VLANs loop detection runs on";
+      leaf name {
+        type string;
+      }
+      leaf status {
+        description "As printed, like untag, FORWARDING";
+        type string;
+      }
+      leaf error-disables {
+        description "How often the port was disabled for a loop";
+        type yang:counter64;
+      }
+      leaf sent-packets {
+        type yang:counter64;
+      }
+      leaf received-packets {
+        type yang:counter64;
+      }
+    }
+  }
+}

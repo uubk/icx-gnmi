@@ -1,0 +1,6 @@
+
+IEEE 802-1w is not configured on port-vlan 1
+
+IEEE 802-1w is not configured on port-vlan 1242
+
+IEEE 802-1w is not configured on port-vlan 1243

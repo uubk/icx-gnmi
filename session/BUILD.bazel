@@ -1,0 +1,84 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "session",
+    srcs = [
+        "commands.go",
+        "console.go",
+        "continued.go",
+        "echo.go",
+        "logged.go",
+        "prompt.go",
+        "quiet.go",
+        "rename.go",
+        "scp.go",
+        "serial.go",
+        "serial_darwin.go",
+        "serial_linux.go",
+        "serial_other.go",
+        "serial_unix.go",
+        "session.go",
+        "show.go",
+        "ssh.go",
+        "text.go",
+    ],
+    importpath = "github.com/uubk/icx-gnmi/session",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@org_golang_x_crypto//ssh",
+    ] + select({
+        "@rules_go//go/platform:android": [
+            "@org_golang_x_sys//unix",
+        ],
+        "@rules_go//go/platform:darwin": [
+            "@org_golang_x_sys//unix",
+        ],
+        "@rules_go//go/platform:ios": [
+            "@org_golang_x_sys//unix",
+        ],
+        "@rules_go//go/platform:linux": [
+            "@org_golang_x_sys//unix",
+        ],
+        "//conditions:default": [],
+    }),
+)
+
+go_test(
+    name = "session_test",
+    srcs = [
+        "boot_test.go",
+        "console_test.go",
+        "continued_test.go",
+        "late_test.go",
+        "logged_test.go",
+        "login_test.go",
+        "notice_test.go",
+        "prompt_test.go",
+        "rename_test.go",
+        "replay_test.go",
+        "scp_test.go",
+        "serial_test.go",
+        "session_test.go",
+        "show_test.go",
+        "ssh_test.go",
+        "storm_test.go",
+        "text_test.go",
+    ],
+    data = glob(["testdata/**"]) + [
+        "//fastiron:testdata",
+    ],
+    embed = [":session"],
+    deps = [
+        "//fastiron",
+        "//internal/transcript",
+        "//sim",
+        "@org_golang_x_crypto//ssh",
+    ],
+)
+
+# The captures, for the tests of other packages that read them.
+filegroup(
+    name = "testdata",
+    srcs = glob(["testdata/**"]),
+    visibility = ["//:__subpackages__"],
+)

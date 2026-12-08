@@ -1,0 +1,397 @@
+package gateway
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	gpb "github.com/openconfig/gnmi/proto/gnmi"
+	spb "github.com/openconfig/gnoi/system"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/uubk/gnxi-kit/gnmitest"
+	"github.com/uubk/icx-gnmi/sim"
+)
+
+// subscribed opens a subscription of mode to the hostname of target, and
+// reads its first answer up to the sync.
+func subscribed(t *testing.T, ctx context.Context, c gpb.GNMIClient, target string, mode gpb.SubscriptionList_Mode) gpb.GNMI_SubscribeClient {
+	t.Helper()
+	stream, err := c.Subscribe(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := &gpb.SubscriptionList{Prefix: to(target), Mode: mode, Subscription: []*gpb.Subscription{{Path: gnmitest.Path("/fastiron/hostname")}}}
+	if err := stream.Send(&gpb.SubscribeRequest{Request: &gpb.SubscribeRequest_Subscribe{Subscribe: list}}); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		resp, err := stream.Recv()
+		if err != nil {
+			t.Fatalf("subscription to %s: %v", target, err)
+		}
+		if resp.GetSyncResponse() {
+			return stream
+		}
+	}
+}
+
+// ended reads what stream sends until it ends, and returns why.
+func ended(stream gpb.GNMI_SubscribeClient) error {
+	for {
+		if _, err := stream.Recv(); err != nil {
+			return err
+		}
+	}
+}
+
+func ownJSON(t *testing.T, value string) *gpb.TypedValue {
+	t.Helper()
+	return &gpb.TypedValue{Value: &gpb.TypedValue_JsonIetfVal{JsonIetfVal: []byte(value)}}
+}
+
+func TestGatewayPasswords(t *testing.T) {
+	const passA, passB = "switch-pw-1", "switch-pw-2"
+	target := func(name, password string) object {
+		s := listen(t, fake(name), sim.SSHOptions{User: "admin", Password: password})
+		return object{"name": name, "switch": s.Addr(), "host-key": authorizedKey(s.HostKey())}
+	}
+	file := targetsFile(t, nil, target("a", passA), target("b", passB))
+	f := serveTargets(t, file, false, slog.New(slog.DiscardHandler))
+	const b = "/gateway/target[name=b]"
+	set := func(updates ...*gpb.Update) {
+		t.Helper()
+		if _, err := f.c.Set(t.Context(), &gpb.SetRequest{Update: updates}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	update := func(path, value string) *gpb.Update {
+		return &gpb.Update{Path: gnmitest.Path(path), Val: ownJSON(t, value)}
+	}
+	for _, member := range []string{"password", "enable-password", "jump-password"} {
+		u := update("/gateway/defaults/"+member, `"invalid"`)
+		if _, err := f.c.Set(t.Context(), &gpb.SetRequest{Update: []*gpb.Update{u}}); status.Code(err) != codes.InvalidArgument && status.Code(err) != codes.NotFound {
+			t.Fatalf("default %s: %v", member, err)
+		}
+	}
+	const a = "/gateway/target[name=a]/password"
+	set(update(a, `"`+passA+`"`), update(b, `{"password":"`+passB+`","enable-password":"privileged","jump-password":"bastion"}`))
+	for _, name := range []string{"a", "b"} {
+		if got := f.hostname(t, name); got != `"`+name+`"` {
+			t.Fatalf("%s hostname: %s", name, got)
+		}
+	}
+	for _, p := range []string{a, b + "/password", b + "/enable-password", b + "/jump-password"} {
+		if got := get(t, f.c, p); got != `"redacted"` {
+			t.Fatalf("%s not redacted", p)
+		}
+		set(update(p, `"redacted"`))
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "password") {
+		t.Fatal("password member in gateway.json")
+	}
+	keys := map[string]string{"password.a": passA, "password.b": passB, "enable-password.b": "privileged", "jump-password.b": "bastion"}
+	secrets := filepath.Join(filepath.Dir(filepath.Dir(file)), "secrets")
+	for k, want := range keys {
+		got, err := os.ReadFile(filepath.Join(secrets, k))
+		if err != nil || string(got) != want {
+			t.Fatalf("%s not preserved: %v", k, err)
+		}
+	}
+	if _, err := f.c.Set(t.Context(), &gpb.SetRequest{Delete: []*gpb.Path{gnmitest.Path(b)}}); err != nil {
+		t.Fatal(err)
+	}
+	for k := range keys {
+		_, err := os.Stat(filepath.Join(secrets, k))
+		if k == "password.a" && err != nil || k != "password.a" && !os.IsNotExist(err) {
+			t.Fatalf("after removing b, %s: %v", k, err)
+		}
+	}
+}
+
+// A Set of the empty target adds, changes and removes targets, rewrites the
+// targets file, and ends the subscriptions of those it changes or removes;
+// those it keeps go on.
+func TestSetTheGateway(t *testing.T) {
+	c := fake("sw-c")
+	srvC := listen(t, c, sim.SSHOptions{User: "admin", Password: "pw"})
+	objB := simTarget(t, "b", fake("sw-b"), nil)
+	// The defaults hold the host key of c, so that a Set may name it.
+	g := serveOperated(t, true, object{"host-key": authorizedKey(srvC.HostKey())}, simTarget(t, "a", fake("sw-a"), nil), objB)
+	admin, writer := by(t.Context(), tokenAdmin), by(t.Context(), tokenWrite)
+	file := g.file
+	for _, target := range []string{"a", "b"} {
+		until(t, "no configuration of "+target, func() bool {
+			_, err := g.gnmi.Get(admin, &gpb.GetRequest{Prefix: to(target), Path: []*gpb.Path{gnmitest.Path("/fastiron/hostname")}})
+			return err == nil
+		})
+	}
+	set := func(ctx context.Context, req *gpb.SetRequest) error {
+		req.Prefix = to("")
+		_, err := g.gnmi.Set(ctx, req)
+		return err
+	}
+	update := func(path, value string) *gpb.SetRequest {
+		return &gpb.SetRequest{Update: []*gpb.Update{{Path: gnmitest.Path(path), Val: ownJSON(t, value)}}}
+	}
+	// The name of the added target sorts before a: the file keeps the
+	// order of the list.
+	const added = "0c"
+	pathC := "/gateway/target[name=" + added + "]"
+	for _, tc := range []struct {
+		req     *gpb.SetRequest
+		missing string
+	}{
+		{update(pathC, `{"switch":"`+srvC.Addr()+`"}`), "password." + added},
+		{&gpb.SetRequest{Delete: []*gpb.Path{gnmitest.Path("/gateway/target[name=a]/password")}}, "password.a"},
+	} {
+		if err := set(admin, tc.req); status.Code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), tc.missing) {
+			t.Fatalf("Set without %s: %v", tc.missing, err)
+		}
+	}
+	addC := update(pathC, `{"name": "`+added+`", "switch": "`+srvC.Addr()+`", "password":"pw"}`)
+	keyB, _ := json.Marshal(objB["host-key"])
+
+	before, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused := []struct {
+		name string
+		ctx  context.Context
+		req  *gpb.SetRequest
+		code codes.Code
+	}{
+		{"by a caller of the role read-write", writer, addC, codes.PermissionDenied},
+		{"by a caller limited to a switch", by(t.Context(), tokenOfA), addC, codes.PermissionDenied},
+		{"that leaves no target", admin, &gpb.SetRequest{Delete: []*gpb.Path{gnmitest.Path("/")}}, codes.InvalidArgument},
+		{"that names a secret the targets file does not", admin,
+			update("/gateway/target[name="+added+"]", `{"name": "`+added+`", "switch": "`+srvC.Addr()+`", "password-secret": "credentials"}`), codes.InvalidArgument},
+		{"that names a host key the targets file does not", admin,
+			update("/gateway/target[name=a]/host-key", `"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFvQkqsDhvLVdDVBeFUYVjFlPRgWzZRvpDCT0kYtKQCq"`), codes.InvalidArgument},
+		{"that gives a the host key the file states for b", admin, update("/gateway/target[name=a]/host-key", string(keyB)), codes.InvalidArgument},
+		{"that names a record directory the targets file does not", admin, update("/gateway/target[name=a]/record", `"`+t.TempDir()+`"`), codes.InvalidArgument},
+		{"whose target fails the checks of its flags", admin, update("/gateway/target[name=a]/reread", `"0s"`), codes.InvalidArgument},
+	}
+	for _, r := range refused {
+		if err := set(r.ctx, r.req); status.Code(err) != r.code {
+			t.Errorf("a Set of the gateway %s: %v; want %v", r.name, err, r.code)
+		}
+	}
+	if after, _ := os.ReadFile(file); string(after) != string(before) {
+		t.Fatalf("a refused Set rewrote the targets file:\n%s", after)
+	}
+
+	// What a Get tells, host keys with their blanks included, a Replace
+	// takes back, and changes nothing.
+	streamA := subscribed(t, admin, g.gnmi, "a", gpb.SubscriptionList_STREAM)
+	resp, err := g.gnmi.Get(admin, &gpb.GetRequest{Prefix: to(""), Path: []*gpb.Path{gnmitest.Path("/gateway")}, Encoding: gpb.Encoding_JSON_IETF})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := set(admin, &gpb.SetRequest{Replace: []*gpb.Update{{Path: gnmitest.Path("/gateway"), Val: resp.GetNotification()[0].GetUpdate()[0].GetVal()}}}); err != nil {
+		t.Fatalf("a Replace with what a Get tells: %v", err)
+	}
+	if after, _ := os.ReadFile(file); string(after) != string(before) {
+		t.Errorf("a Set that changes nothing rewrote the targets file:\n%s", after)
+	}
+
+	// A switch with a reload that may be pending is not changed.
+	if _, err := g.system.Reboot(on(admin, "a"), &spb.RebootRequest{Method: spb.RebootMethod_COLD, Delay: uint64(time.Hour), Force: true}); err != nil {
+		t.Fatal(err)
+	}
+	before, _ = os.ReadFile(file)
+	if err := set(admin, update("/gateway/target[name=a]/save", `true`)); status.Code(err) != codes.FailedPrecondition {
+		t.Errorf("changing a with a reload pending: %v; want FailedPrecondition", err)
+	}
+	if after, _ := os.ReadFile(file); string(after) != string(before) {
+		t.Errorf("a Set refused for a busy switch rewrote the targets file:\n%s", after)
+	}
+	if _, err := g.system.CancelReboot(on(admin, "a"), &spb.CancelRebootRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	// Nor is a file another hand changed.
+	if err := os.WriteFile(file, append(before, '\n'), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := set(admin, addC); status.Code(err) != codes.FailedPrecondition {
+		t.Errorf("a Set of a targets file changed by hand: %v; want FailedPrecondition", err)
+	}
+	if err := os.WriteFile(file, before, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	pollB := subscribed(t, admin, g.gnmi, "b", gpb.SubscriptionList_POLL)
+	if err := set(admin, addC); err != nil {
+		t.Fatalf("adding %s: %v", added, err)
+	}
+	if want := `msg="a Set of the gateway changes its targets" by=root auth=token started=[` + added + `] stopped=[]`; !strings.Contains(g.log.String(), want) {
+		t.Errorf("the log lacks %q:\n%s", want, g.log.String())
+	}
+	until(t, "no configuration of "+added, func() bool {
+		resp, err := g.gnmi.Get(admin, &gpb.GetRequest{Prefix: to(added), Path: []*gpb.Path{gnmitest.Path("/fastiron/hostname")}, Encoding: gpb.Encoding_JSON_IETF})
+		return err == nil && string(resp.GetNotification()[0].GetUpdate()[0].GetVal().GetJsonIetfVal()) == `"sw-c"`
+	})
+	streamC := subscribed(t, admin, g.gnmi, added, gpb.SubscriptionList_STREAM)
+	if err := set(admin, &gpb.SetRequest{Delete: []*gpb.Path{gnmitest.Path("/gateway/target[name=b]")}}); err != nil {
+		t.Fatalf("removing b: %v", err)
+	}
+	if err := ended(pollB); status.Code(err) != codes.Unavailable {
+		t.Errorf("the POLL subscription of the removed b: %v; want Unavailable", err)
+	}
+	if _, err := g.gnmi.Get(admin, &gpb.GetRequest{Prefix: to("b"), Path: []*gpb.Path{gnmitest.Path("/fastiron/hostname")}}); status.Code(err) != codes.NotFound {
+		t.Errorf("Get of the removed b: %v; want NotFound", err)
+	}
+	if resp, err := http.Get("http://" + g.metrics + "/readyz?target=b"); err != nil || resp.StatusCode != http.StatusNotFound {
+		t.Errorf("/readyz of the removed b: %v, %v; want 404", resp, err)
+	} else {
+		resp.Body.Close()
+	}
+	if err := set(admin, update("/gateway/target[name=a]/save", `true`)); err != nil {
+		t.Fatalf("changing a: %v", err)
+	}
+	if err := ended(streamA); status.Code(err) != codes.Unavailable {
+		t.Errorf("the STREAM subscription of the changed a: %v; want Unavailable", err)
+	}
+	// The subscription of the target the Sets kept goes on.
+	if _, err := g.gnmi.Set(admin, rename(added, "sw-renamed")); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		resp, err := streamC.Recv()
+		if err != nil {
+			t.Fatalf("the subscription of the kept %s: %v", added, err)
+		}
+		if u := resp.GetUpdate().GetUpdate(); len(u) > 0 && strings.Contains(u[0].GetVal().String(), "sw-renamed") {
+			break
+		}
+	}
+
+	var fileDoc struct {
+		Gateway struct {
+			Defaults map[string]any   `json:"defaults"`
+			Targets  []map[string]any `json:"target"`
+		} `json:"gateway"`
+	}
+	data, err := os.ReadFile(file)
+	if err == nil {
+		err = json.Unmarshal(data, &fileDoc)
+	}
+	if err != nil {
+		t.Fatalf("the targets file: %v", err)
+	}
+	var names []string
+	doc := fileDoc.Gateway
+	for _, e := range doc.Targets {
+		names = append(names, e["name"].(string))
+	}
+	switch {
+	case strings.Join(names, ",") != "a,"+added:
+		t.Errorf("the targets file lists %v; want a, %s", names, added)
+	case doc.Targets[0]["save"] != true || doc.Defaults["reread"] != "1h" || doc.Defaults["save"] != false:
+		t.Errorf("the targets file holds %s", data)
+	}
+	// The gateway serves what it wrote.
+	resp, err = g.gnmi.Get(admin, &gpb.GetRequest{Prefix: to(""), Path: []*gpb.Path{gnmitest.Path("/gateway/target[name=" + added + "]/switch")}, Encoding: gpb.Encoding_JSON_IETF})
+	if err != nil || string(resp.GetNotification()[0].GetUpdate()[0].GetVal().GetJsonIetfVal()) != `"`+srvC.Addr()+`"` {
+		t.Errorf("Get of the switch of %s: %v, %v", added, resp, err)
+	}
+}
+
+// A Set that gives a switch the syslog sender of another is refused, as the
+// start refuses the file, wherever the two stand in the list.
+func TestSetTheGatewaySenders(t *testing.T) {
+	f := serveTargets(t, targetsFile(t, nil, simTarget(t, "a", fake("sw-a"), nil),
+		simTarget(t, "b", fake("sw-b"), object{"syslog-sender": "192.0.2.7"})), true, slog.New(slog.DiscardHandler))
+	_, err := f.c.Set(t.Context(), &gpb.SetRequest{Prefix: to(""), Update: []*gpb.Update{{
+		Path: gnmitest.Path("/gateway/target[name=a]/syslog-sender"), Val: ownJSON(t, `"192.0.2.7"`)}}})
+	if status.Code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "192.0.2.7") {
+		t.Errorf("giving a the syslog sender of b: %v; want InvalidArgument", err)
+	}
+}
+
+// The status model at the empty target tells how each target stands, as
+// soon as a Set removes one too.
+func TestGatewayStatus(t *testing.T) {
+	down := deadTarget(t, "down")
+	down["state"] = "interfaces=1h,loop-detection=1h"
+	up := routerSwitch(t)
+	up.Version = versionICX6430
+	f := serveTargets(t, targetsFile(t, nil, simTarget(t, "up", up, object{"state": "interfaces=1h,loop-detection=1h"}), down,
+		object{"name": "file", "config": captureFile}), false, slog.New(slog.DiscardHandler))
+	statusOf := func() map[string]map[string]any {
+		resp, err := f.c.Get(t.Context(), &gpb.GetRequest{Prefix: to(""), Path: []*gpb.Path{gnmitest.Path("/gateway-oper")}, Encoding: gpb.Encoding_JSON_IETF})
+		if err != nil {
+			t.Fatalf("Get of the status: %v", err)
+		}
+		var top map[string][]map[string]any
+		if err := json.Unmarshal(resp.GetNotification()[0].GetUpdate()[0].GetVal().GetJsonIetfVal(), &top); err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]map[string]any{}
+		for _, e := range top[StatusModule().Name+":"+ownTarget] {
+			out[e["name"].(string)] = e
+		}
+		return out
+	}
+	// areas are the areas of an entry by name.
+	areas := func(e map[string]any) map[string]map[string]any {
+		out := map[string]map[string]any{}
+		list, _ := e["area"].([]any)
+		for _, a := range list {
+			if a, ok := a.(map[string]any); ok {
+				out[fmt.Sprint(a["name"])] = a
+			}
+		}
+		return out
+	}
+	until(t, "the status of up and down", func() bool {
+		st := statusOf()
+		read := areas(st["up"])
+		return st["up"]["config-time"] != nil && read["interfaces"]["read-time"] != nil && read["loop-detection"]["read-time"] != nil &&
+			st["down"]["error"] != nil && st["file"]["reachable"] == true
+	})
+	st := statusOf()
+	switch up, down := st["up"], st["down"]; {
+	case up["kind"] != "switch" || up["session"] != true || up["reachable"] != true || up["since"] == nil || up["error"] != nil ||
+		up["software-version"] == nil || up["read-failures"] != "0":
+		t.Errorf("the status of the switch that answers: %v", up)
+	case down["config-time"] != nil || down["session"] != false || down["reachable"] != false || down["since"] == nil || down["read-failures"] == "0":
+		t.Errorf("the status of the switch that does not: %v", down)
+	case st["file"]["kind"] != "file" || st["file"]["config-time"] == nil || st["file"]["since"] == nil || st["file"]["read-failures"] != "0":
+		t.Errorf("the status of the file: %v", st["file"])
+	}
+	// Each area has its own status: one the switch serves and one it does
+	// not run.
+	for name, want := range map[string]string{"interfaces": "served", "loop-detection": "unconfigured"} {
+		up, down := areas(st["up"])[name], areas(st["down"])[name]
+		if up["status"] != want || up["read-failures"] != "0" || up["skipped"] != float64(0) {
+			t.Errorf("the area %s of the switch that answers: %v; want it %s", name, up, want)
+		}
+		if down["status"] != "unread" || down["read-time"] != nil {
+			t.Errorf("the area %s of the switch that does not answer: %v", name, down)
+		}
+	}
+	if n := len(areas(st["up"])); n != 2 {
+		t.Errorf("%d areas; want 2", n)
+	}
+	_, err := f.c.Set(t.Context(), &gpb.SetRequest{Prefix: to(""), Delete: []*gpb.Path{gnmitest.Path("/gateway/target[name=down]")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st := statusOf(); len(st) != 2 || st["up"] == nil || st["file"] == nil {
+		t.Errorf("the status after down is removed: %v", st)
+	}
+}

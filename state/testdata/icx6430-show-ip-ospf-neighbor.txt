@@ -1,0 +1,2 @@
+Invalid input -> ospf neighbor
+Type ? for a list

@@ -1,0 +1,64 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "state",
+    srcs = [
+        "bgp.go",
+        "conn.go",
+        "hardware.go",
+        "hardware_parts.go",
+        "interfaces.go",
+        "lldp.go",
+        "loopdetect.go",
+        "mac.go",
+        "multicast.go",
+        "neighbors.go",
+        "ospf.go",
+        "poe.go",
+        "poller.go",
+        "routes.go",
+        "state.go",
+        "stats.go",
+        "stp.go",
+        "system.go",
+        "vlans.go",
+        "vrf.go",
+    ],
+    importpath = "github.com/uubk/icx-gnmi/state",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//conf",
+        "//fastiron",
+        "//gnmi",
+        "//session",
+        "@gnxi_kit//schema",
+    ],
+)
+
+go_test(
+    name = "state_test",
+    srcs = [
+        "areas_test.go",
+        "helpers_test.go",
+        "l2_test.go",
+        "l3_test.go",
+        "poller_test.go",
+        "sim_test.go",
+        "system_test.go",
+        "yang_test.go",
+    ],
+    data = glob(["testdata/**"]) + [
+        "//fastiron:testdata",
+        "//yang",
+    ],
+    embed = [":state"],
+    # yanglint, where it is installed.
+    env_inherit = ["PATH"],
+    deps = [
+        "//conf",
+        "//fastiron",
+        "//session",
+        "//sim",
+        "@gnxi_kit//tree",
+    ],
+)

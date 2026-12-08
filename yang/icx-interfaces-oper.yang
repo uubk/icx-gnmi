@@ -1,0 +1,183 @@
+module icx-interfaces-oper {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-interfaces-oper";
+  prefix interfaces-oper;
+
+  import ietf-yang-types { prefix yang; }
+
+  organization "uubk";
+  description "Status and counters of the interfaces of a FastIron switch, and its LAGs, as it reports them.";
+
+  revision 2026-12-01;
+
+  typedef mac-address {
+    type string { pattern '[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}'; }
+  }
+
+  container interfaces-oper {
+    config false;
+    list interface {
+      key "name";
+      description "Ports as the switch names them (1/1/1), the management port (mgmt1) and virtual interfaces (ve10)";
+      leaf name {
+        type string;
+      }
+      leaf type {
+        type enumeration { enum ethernet; enum management; enum ve; enum other; }
+      }
+      leaf admin-state {
+        description "down for a disabled port, else up";
+        type string;
+      }
+      leaf oper-state {
+        description "up or down; another state of the link as the switch prints it, in lower case";
+        type string;
+      }
+      leaf description {
+        description "The port name";
+        type string;
+      }
+      leaf mac {
+        type mac-address;
+      }
+      leaf mtu {
+        type uint32;
+      }
+      leaf speed {
+        description "The speed of the link as printed, like 1G or 100M";
+        type string;
+      }
+      leaf duplex {
+        description "full or half";
+        type string;
+      }
+      leaf stp-state {
+        description "The spanning tree state as printed, in lower case";
+        type string;
+      }
+      leaf lag-id {
+        description "The trunk the port is in";
+        type uint32;
+      }
+      leaf tagged {
+        description "The port is tagged in a VLAN";
+        type boolean;
+      }
+      leaf pvid {
+        description "The VLAN of untagged traffic";
+        type uint16 { range "1..4095"; }
+      }
+      leaf priority {
+        type uint32;
+      }
+      leaf vlan-mode {
+        description "untagged, tagged, dual or stacking";
+        type string;
+      }
+      leaf media-type {
+        type string;
+      }
+      container counters {
+        leaf rx-bytes {
+          type yang:counter64;
+        }
+        leaf rx-packets {
+          type yang:counter64;
+        }
+        leaf rx-broadcast-packets {
+          type yang:counter64;
+        }
+        leaf rx-multicast-packets {
+          type yang:counter64;
+        }
+        leaf rx-unicast-packets {
+          type yang:counter64;
+        }
+        leaf rx-errors {
+          type yang:counter64;
+        }
+        leaf rx-crc-errors {
+          type yang:counter64;
+        }
+        leaf rx-frame-errors {
+          type yang:counter64;
+        }
+        leaf rx-ignored {
+          type yang:counter64;
+        }
+        leaf rx-runts {
+          type yang:counter64;
+        }
+        leaf rx-giants {
+          type yang:counter64;
+        }
+        leaf rx-no-buffer {
+          type yang:counter64;
+        }
+        leaf tx-bytes {
+          type yang:counter64;
+        }
+        leaf tx-packets {
+          type yang:counter64;
+        }
+        leaf tx-broadcast-packets {
+          type yang:counter64;
+        }
+        leaf tx-multicast-packets {
+          type yang:counter64;
+        }
+        leaf tx-unicast-packets {
+          type yang:counter64;
+        }
+        leaf tx-errors {
+          type yang:counter64;
+        }
+        leaf tx-collisions {
+          type yang:counter64;
+        }
+        leaf tx-underruns {
+          type yang:counter64;
+        }
+      }
+      container rates {
+        description "Averages over the interval the switch prints them for, 300 seconds unless configured";
+        leaf rx-bits-per-second {
+          type uint64;
+        }
+        leaf rx-packets-per-second {
+          type uint64;
+        }
+        leaf tx-bits-per-second {
+          type uint64;
+        }
+        leaf tx-packets-per-second {
+          type uint64;
+        }
+      }
+    }
+    list lag {
+      key "name";
+      description "Link aggregation groups";
+      leaf name {
+        type string;
+      }
+      leaf type {
+        description "dynamic, static or keep-alive";
+        type string;
+      }
+      leaf deployed {
+        type boolean;
+      }
+      leaf lag-id {
+        description "The trunk of a deployed LAG";
+        type uint32;
+      }
+      leaf primary-port {
+        type string;
+      }
+      leaf-list port {
+        type string;
+      }
+    }
+  }
+}

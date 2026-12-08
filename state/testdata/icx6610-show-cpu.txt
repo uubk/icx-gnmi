@@ -1,0 +1,5 @@
+1 percent busy, from 64 sec ago
+1   sec avg:  1 percent busy
+5   sec avg:  1 percent busy
+60  sec avg:  1 percent busy
+300 sec avg:  1 percent busy

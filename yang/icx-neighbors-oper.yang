@@ -1,0 +1,107 @@
+module icx-neighbors-oper {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-neighbors-oper";
+  prefix neighbors-oper;
+
+  organization "uubk";
+  description "ARP and IPv6 neighbours of a FastIron switch, as it reports them: the default routing instance at the top, every VRF below vrf.";
+
+  revision 2026-12-01;
+
+  typedef mac-address {
+    type string { pattern '[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}'; }
+  }
+
+  container neighbors-oper {
+    config false;
+    list interface {
+      key "name";
+      description "Ports that have neighbours; a LAG by the first of its ports";
+      leaf name {
+        type string;
+      }
+      list neighbor {
+        key "address";
+        description "Neighbours by their IP address";
+        leaf address {
+          type string;
+        }
+        leaf family {
+          description "inet or inet6";
+          type string;
+        }
+        leaf lladdr {
+          type mac-address;
+        }
+        leaf router {
+          description "The neighbour says that it is a router; of IPv6 only";
+          type boolean;
+        }
+        leaf-list state {
+          description "Of IPv6 the state of neighbour discovery: REACHABLE, STALE, DELAY, PROBE, INCOMPLETE. Of ARP the status as printed in upper case, like VALID";
+          type string;
+        }
+        leaf type {
+          description "dynamic or static, as printed in lower case; of ARP only";
+          type string;
+        }
+        leaf vlan {
+          description "Of IPv6, and of ARP on a switch image";
+          type uint16 { range "1..4095"; }
+        }
+        leaf-list port {
+          description "The port the neighbour is on, or the ports of its LAG";
+          type string;
+        }
+      }
+    }
+    list vrf {
+      key "name";
+      description "VRFs that have neighbours";
+      leaf name {
+        type string;
+      }
+      list interface {
+        key "name";
+        description "Ports that have neighbours; a LAG by the first of its ports";
+        leaf name {
+          type string;
+        }
+        list neighbor {
+          key "address";
+          description "Neighbours by their IP address";
+          leaf address {
+            type string;
+          }
+          leaf family {
+            description "inet or inet6";
+            type string;
+          }
+          leaf lladdr {
+            type mac-address;
+          }
+          leaf router {
+            description "The neighbour says that it is a router; of IPv6 only";
+            type boolean;
+          }
+          leaf-list state {
+            description "Of IPv6 the state of neighbour discovery: REACHABLE, STALE, DELAY, PROBE, INCOMPLETE. Of ARP the status as printed in upper case, like VALID";
+            type string;
+          }
+          leaf type {
+            description "dynamic or static, as printed in lower case; of ARP only";
+            type string;
+          }
+          leaf vlan {
+            description "Of IPv6, and of ARP on a switch image";
+            type uint16 { range "1..4095"; }
+          }
+          leaf-list port {
+            description "The port the neighbour is on, or the ports of its LAG";
+            type string;
+          }
+        }
+      }
+    }
+  }
+}

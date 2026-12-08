@@ -1,0 +1,5 @@
+IP Routing Table - 2 entries:
+  1 connected, 1 static, 0 RIP, 0 OSPF, 0 BGP
+  Number of prefixes:
+  /0: 1 /24: 1 
+Nexthop Table Entry - 2 entries

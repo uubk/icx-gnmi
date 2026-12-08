@@ -1,0 +1,3164 @@
+module icx-fastiron {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-fastiron";
+  prefix icx;
+
+  import ietf-inet-types { prefix inet; }
+
+  organization "uubk";
+  description "Configuration of Brocade/Ruckus ICX switches running FastIron 08.0.30, shaped like its CLI.";
+
+  revision 2026-11-29;
+
+  extension cli {
+    argument template;
+    description
+      "The command line that sets the node. {name} takes the value of a leaf, {} the value of the node itself, {name*} and {*} the rest of the line, and [ ] encloses an optional part.";
+  }
+
+  extension evidence {
+    argument level;
+    description
+      "How the command line of the node is known: captured, printed, typed. captured: seen in a configuration a switch printed; printed: printed by a switch in a vendor manual; typed: typed in a vendor manual only, so how the switch prints it is a guess. A node without the statement has the level of its parent.";
+  }
+
+  extension quoted {
+    description
+      "The switch holds the text of the leaf with the pair of double quotes it was typed in, as part of the text. The value is the text without one such pair around it: text the switch holds in quotes and the same text held without read alike. A value that reads as the one held changes nothing, so the switch keeps its quotes; another is typed without quotes. A value that begins and ends with a double quote is refused, unless it is the value read.";
+  }
+
+  feature switch-image {
+    description
+      "The switch runs the switch image of the software, which does not route and has a management address of its own; nodes only that image has depend on the feature.";
+  }
+
+  feature router-image {
+    description
+      "The switch runs the router image of the software, which routes; nodes only that image has depend on the feature.";
+  }
+
+  typedef hex-digest {
+    type string { pattern '[0-9a-fA-F]+'; }
+  }
+
+  typedef hostname {
+    type string { pattern '[^#>()?\s]+'; }
+  }
+
+  typedef interface-ref {
+    type string { pattern '(ethernet [0-9]{1,3}/[0-9]{1,3}/[0-9]{1,3})|((loopback|management|tunnel|ve) [0-9]+)'; }
+  }
+
+  typedef ipv4-interface-address {
+    type string { pattern '[0-9.]+/[0-9]+'; }
+  }
+
+  typedef ipv6-interface-address {
+    type string { pattern '[0-9a-fA-F:.]+/[0-9]+'; }
+  }
+
+  typedef key-string {
+    type string { pattern '\S+|[0-9] \S+'; }
+  }
+
+  typedef mac-address {
+    type string { pattern '[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}'; }
+  }
+
+  typedef next-hop {
+    type union { type inet:ip-address-no-zone; type enumeration { enum null0; } }
+  }
+
+  typedef ospf-area {
+    type string { pattern '[0-9]+|[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'; }
+  }
+
+  typedef port {
+    type string { pattern '[0-9]{1,3}/[0-9]{1,3}/[0-9]{1,3}'; }
+  }
+
+  typedef quoted-word {
+    type string { pattern '"[^" ]*"'; }
+  }
+
+  container fastiron {
+    icx:evidence captured;
+    leaf version {
+      icx:cli "ver {}";
+      type string;
+    }
+    container stack {
+      list unit {
+        icx:cli "stack unit {id}";
+        key "id";
+        ordered-by user;
+        leaf id {
+          type uint8 { range "1..12"; }
+        }
+        list module {
+          icx:cli "module {id} {type}";
+          key "id";
+          ordered-by user;
+          leaf id {
+            type uint8 { range "1..255"; }
+          }
+          leaf type {
+            type string;
+          }
+        }
+        leaf priority {
+          icx:cli "priority {}";
+          type uint8 { range "0..255"; }
+        }
+        container stack-trunk {
+          icx:cli "stack-trunk {from} to {to}";
+          presence "The command is configured.";
+          leaf from {
+            type port;
+          }
+          leaf to {
+            type port;
+          }
+        }
+        leaf-list stack-port {
+          icx:cli "stack-port {*}";
+          type port;
+          ordered-by user;
+        }
+      }
+      leaf enable {
+        icx:cli "stack enable";
+        type empty;
+      }
+      leaf mac {
+        icx:cli "stack mac {}";
+        type mac-address;
+      }
+    }
+    leaf global-stp {
+      icx:cli "global-stp";
+      type empty;
+    }
+    container spanning-tree {
+      icx:evidence typed;
+      leaf single {
+        icx:cli "spanning-tree single";
+        type empty;
+      }
+      leaf single-rstp {
+        icx:cli "spanning-tree single rstp";
+        type empty;
+      }
+      leaf single-802-1w {
+        icx:cli "spanning-tree single 802-1w";
+        type empty;
+      }
+      leaf single-priority {
+        icx:cli "spanning-tree single priority {}";
+        type uint16 { range "0..65535"; }
+      }
+      leaf single-802-1w-priority {
+        icx:cli "spanning-tree single 802-1w priority {}";
+        type uint16 { range "0..65535"; }
+      }
+    }
+    list lag {
+      icx:cli "lag {name} {type} id {id}";
+      key "name";
+      ordered-by user;
+      leaf name {
+        type string;
+      }
+      leaf type {
+        type enumeration { enum dynamic; enum static; }
+      }
+      leaf id {
+        type uint16 { range "1..256"; }
+      }
+      leaf-list ports {
+        icx:cli "ports {*}";
+        type port;
+      }
+      leaf primary-port {
+        icx:cli "primary-port {}";
+        type port;
+      }
+      leaf lacp-timeout {
+        icx:cli "lacp-timeout {}";
+        type enumeration { enum short; enum long; }
+      }
+      leaf deploy {
+        icx:cli "deploy";
+        type empty;
+      }
+      leaf trunk-threshold {
+        icx:cli "trunk-threshold {}";
+        icx:evidence typed;
+        type uint8 { range "1..8"; }
+      }
+      list port-name {
+        icx:evidence typed;
+        key "port";
+        ordered-by user;
+        leaf port {
+          type port;
+        }
+        leaf name {
+          icx:cli "port-name {} ethernet {port}";
+          type string;
+        }
+      }
+      leaf-list disable {
+        icx:cli "disable {*}";
+        icx:evidence typed;
+        type port;
+      }
+    }
+    list vlan {
+      icx:cli "vlan {id} [name {name}] by port";
+      key "id";
+      leaf id {
+        type uint16 { range "1..4094"; }
+      }
+      leaf name {
+        type string;
+      }
+      leaf-list tagged {
+        icx:cli "tagged {*}";
+        type port;
+      }
+      leaf-list untagged {
+        icx:cli "untagged {*}";
+        type port;
+      }
+      leaf router-interface {
+        icx:cli "router-interface ve {}";
+        if-feature router-image;
+        type uint16 { range "1..4095"; }
+      }
+      container spanning-tree {
+        leaf enable {
+          icx:cli "spanning-tree";
+          if-feature router-image;
+          type empty;
+        }
+        leaf rstp {
+          icx:cli "spanning-tree rstp";
+          type empty;
+        }
+        leaf ieee-802-1w {
+          icx:cli "spanning-tree 802-1w";
+          type empty;
+        }
+        leaf priority {
+          icx:cli "spanning-tree priority {}";
+          type uint16 { range "0..65535"; }
+        }
+        leaf ieee-802-1w-priority {
+          icx:cli "spanning-tree 802-1w priority {}";
+          type uint16 { range "0..65535"; }
+        }
+        list ieee-802-1w-port {
+          icx:cli "spanning-tree 802-1w ethe {port} [path-cost {path-cost}] [priority {priority}] [admin-edge-port {admin-edge-port}] [admin-pt2pt-mac {admin-pt2pt-mac}]";
+          key "port";
+          leaf port {
+            type port;
+          }
+          leaf admin-edge-port {
+            type empty;
+          }
+          leaf admin-pt2pt-mac {
+            type empty;
+          }
+          leaf path-cost {
+            type uint32 { range "0..4294967295"; }
+          }
+          leaf priority {
+            type uint8 { range "0..240"; }
+          }
+        }
+      }
+      container webauth {
+        icx:cli "webauth";
+        presence "The command is configured.";
+        leaf enable {
+          icx:cli "enable";
+          type empty;
+        }
+        container auth-mode {
+          container username-password {
+            icx:cli "auth-mode username-password auth-methods {auth-methods*}";
+            presence "The command is configured.";
+            leaf-list auth-methods {
+              type enumeration { enum local; enum radius; }
+              ordered-by user;
+            }
+          }
+        }
+      }
+      leaf management-vlan {
+        icx:cli "management-vlan";
+        if-feature switch-image;
+        type empty;
+      }
+      list default-gateway {
+        icx:cli "default-gateway  {address} {metric}";
+        if-feature switch-image;
+        key "address";
+        ordered-by user;
+        leaf address {
+          type inet:ipv4-address-no-zone;
+        }
+        leaf metric {
+          type uint8 { range "1..5"; }
+        }
+      }
+      container multicast {
+        leaf version {
+          icx:cli "multicast version {}";
+          type uint8 { range "2..3"; }
+        }
+        leaf tracking {
+          icx:cli "multicast tracking";
+          type empty;
+        }
+        leaf fast-leave-v2 {
+          icx:cli "multicast fast-leave-v2";
+          type empty;
+        }
+        leaf-list router-port {
+          icx:cli "multicast router-port {*}";
+          type port;
+        }
+      }
+      leaf loop-detection {
+        icx:cli "loop-detection";
+        type empty;
+      }
+    }
+    leaf loop-detection-interval {
+      icx:cli "loop-detection-interval {}";
+      type uint8 { range "1..100"; }
+    }
+    container errdisable {
+      icx:evidence printed;
+      leaf-list recovery-cause {
+        icx:cli "errdisable recovery cause {}";
+        icx:evidence captured;
+        type enumeration { enum all; enum bpduguard; enum loam-critical-event; enum loop-detection; enum packet-inerror-detect; enum pvstplus-protect; }
+        ordered-by user;
+      }
+      leaf recovery-interval {
+        icx:cli "errdisable recovery interval {}";
+        icx:evidence captured;
+        type uint16 { range "10..65535"; }
+      }
+    }
+    container mstp {
+      icx:evidence typed;
+      leaf scope {
+        icx:cli "mstp scope {}";
+        type enumeration { enum all; enum pvst; }
+      }
+      leaf name {
+        icx:cli "mstp name {}";
+        type string;
+      }
+      leaf revision {
+        icx:cli "mstp revision {}";
+        type uint16 { range "0..65535"; }
+      }
+      leaf force-version {
+        icx:cli "mstp force-version {}";
+        type uint8 { range "0..3"; }
+      }
+      leaf forward-delay {
+        icx:cli "mstp forward-delay {}";
+        type uint8 { range "4..30"; }
+      }
+      leaf hello-time {
+        icx:cli "mstp hello-time {}";
+        type uint8 { range "1..10"; }
+      }
+      leaf max-age {
+        icx:cli "mstp max-age {}";
+        type uint8 { range "6..40"; }
+      }
+      leaf max-hops {
+        icx:cli "mstp max-hops {}";
+        type uint8 { range "1..40"; }
+      }
+      list instance {
+        key "id";
+        ordered-by user;
+        leaf id {
+          type uint16 { range "0..4094"; }
+        }
+        leaf-list vlan {
+          icx:cli "mstp instance {id} vlan {}";
+          type uint16 { range "1..4094"; }
+          ordered-by user;
+        }
+        leaf priority {
+          icx:cli "mstp instance {id} priority {}";
+          type uint16 { range "0..65535"; }
+        }
+      }
+      leaf-list admin-edge-port {
+        icx:cli "mstp admin-edge-port {*}";
+        type port;
+      }
+      leaf-list admin-pt2pt-mac {
+        icx:cli "mstp admin-pt2pt-mac {*}";
+        type port;
+      }
+      leaf-list disable {
+        icx:cli "mstp disable {*}";
+        type port;
+      }
+      leaf edge-port-auto-detect {
+        icx:cli "mstp edge-port-auto-detect";
+        type empty;
+      }
+      leaf start {
+        icx:cli "mstp start";
+        type empty;
+      }
+    }
+    container authentication {
+      icx:cli "authentication";
+      presence "The command is configured.";
+      leaf critical-vlan {
+        icx:cli "critical-vlan {}";
+        type uint16 { range "1..4094"; }
+      }
+      leaf auth-default-vlan {
+        icx:cli "auth-default-vlan {}";
+        type uint16 { range "1..4094"; }
+      }
+      leaf restricted-vlan {
+        icx:cli "restricted-vlan {}";
+        type uint16 { range "1..4094"; }
+      }
+      leaf auth-fail-action {
+        icx:cli "auth-fail-action restricted-vlan";
+        type empty;
+      }
+      leaf auth-order {
+        icx:cli "auth-order {}";
+        type enumeration { enum "dot1x mac-auth"; enum "mac-auth dot1x"; }
+        default "dot1x mac-auth";
+      }
+      container auth-vlan-mode {
+        leaf multiple-untagged {
+          icx:cli "auth-vlan-mode multiple-untagged";
+          type empty;
+        }
+      }
+      leaf re-authentication {
+        icx:cli "re-authentication";
+        type empty;
+      }
+      leaf reauth-period {
+        icx:cli "reauth-period {}";
+        type uint32 { range "0..4294967295"; }
+      }
+      leaf max-hw-age {
+        icx:cli "max-hw-age {}";
+        type uint16 { range "1..65535"; }
+        default "70";
+      }
+      leaf max-sw-age {
+        icx:cli "max-sw-age {}";
+        type uint16 { range "1..65535"; }
+        default "120";
+      }
+      container disable-aging {
+        leaf all {
+          icx:cli "disable-aging";
+          type empty;
+        }
+        leaf permitted-mac-only {
+          icx:cli "disable-aging permitted-mac-only";
+          type empty;
+        }
+        leaf denied-mac-only {
+          icx:cli "disable-aging denied-mac-only";
+          type empty;
+        }
+      }
+      container dot1x {
+        leaf enable {
+          icx:cli "dot1x enable";
+          type empty;
+        }
+        leaf-list ports {
+          icx:cli "dot1x enable {*}";
+          type port;
+        }
+        leaf max-req {
+          icx:cli "dot1x max-req {}";
+          type uint8 { range "1..10"; }
+        }
+        leaf max-reauth-req {
+          icx:cli "dot1x max-reauth-req {}";
+          type uint8 { range "1..10"; }
+        }
+        container timeout {
+          leaf quiet-period {
+            icx:cli "dot1x timeout quiet-period {}";
+            type uint16 { range "1..65535"; }
+          }
+          leaf supplicant {
+            icx:cli "dot1x timeout supplicant {}";
+            type uint16 { range "1..65535"; }
+          }
+          leaf tx-period {
+            icx:cli "dot1x timeout tx-period {}";
+            type uint16 { range "1..65535"; }
+          }
+        }
+      }
+      container mac-authentication {
+        leaf enable {
+          icx:cli "mac-authentication enable";
+          type empty;
+        }
+        leaf-list ports {
+          icx:cli "mac-authentication enable {*}";
+          type port;
+        }
+        leaf dot1x-override {
+          icx:cli "mac-authentication dot1x-override";
+          type empty;
+        }
+        leaf password-override {
+          icx:cli "mac-authentication password-override {}";
+          type key-string;
+        }
+        container password-format {
+          icx:cli "mac-authentication password-format {format} [upper-case {upper-case}]";
+          presence "The command is configured.";
+          leaf format {
+            type enumeration { enum xx-xx-xx-xx-xx-xx; enum xxxx.xxxx.xxxx; enum xxxxxxxxxxxx; }
+          }
+          leaf upper-case {
+            type empty;
+          }
+        }
+      }
+      leaf filter-strict-security {
+        icx:cli "filter-strict-security enable";
+        type boolean;
+        default true;
+      }
+      leaf-list pass-through {
+        icx:cli "pass-through {}";
+        type enumeration { enum cdp; enum fdp; enum lldp; }
+        ordered-by user;
+      }
+    }
+    list system-max {
+      icx:cli "system-max {name} {value}";
+      if-feature router-image;
+      key "name";
+      ordered-by user;
+      leaf name {
+        type string;
+      }
+      leaf value {
+        type uint32 { range "0..4294967295"; }
+      }
+    }
+    list vrf {
+      icx:cli "vrf {name}";
+      if-feature router-image;
+      key "name";
+      ordered-by user;
+      leaf name {
+        type string;
+      }
+      leaf rd {
+        icx:cli "rd {}";
+        type string;
+      }
+      container ip {
+        leaf router-id {
+          icx:cli "ip router-id {}";
+          type inet:ipv4-address-no-zone;
+        }
+      }
+      list address-family {
+        icx:cli "address-family {afi} [max-route {max-route}]";
+        key "afi";
+        ordered-by user;
+        leaf afi {
+          type enumeration { enum ipv4; enum ipv6; }
+        }
+        leaf max-route {
+          type uint32 { range "0..4294967295"; }
+        }
+        container ip {
+          list route {
+            icx:cli "ip route {prefix} {next-hop} [{distance}]";
+            key "prefix next-hop";
+            ordered-by user;
+            leaf prefix {
+              type inet:ip-prefix;
+            }
+            leaf next-hop {
+              type union { type next-hop; type interface-ref; }
+            }
+            leaf distance {
+              type uint8 { range "1..255"; }
+            }
+          }
+        }
+      }
+    }
+    container aaa {
+      list authentication {
+        icx:cli "aaa authentication {service} {list} [{method*}]";
+        key "service list";
+        ordered-by user;
+        leaf service {
+          type string;
+        }
+        leaf list {
+          type enumeration { enum default; enum implicit-user; }
+        }
+        leaf-list method {
+          type string;
+          ordered-by user;
+        }
+      }
+      leaf login-privilege-mode {
+        icx:cli "aaa authentication login privilege-mode";
+        type empty;
+      }
+      list authorization {
+        icx:cli "aaa authorization {service} [{level}] default {method*}";
+        icx:evidence printed;
+        key "service";
+        ordered-by user;
+        leaf service {
+          type enumeration { enum commands; enum exec; }
+        }
+        leaf level {
+          type uint8 { range "0..5"; }
+        }
+        leaf-list method {
+          type string;
+          ordered-by user;
+        }
+      }
+      list accounting {
+        icx:cli "aaa accounting {service} [{level}] default start-stop {method*}";
+        icx:evidence printed;
+        key "service";
+        ordered-by user;
+        leaf service {
+          type enumeration { enum commands; enum dot1x; enum exec; enum system; }
+        }
+        leaf level {
+          type uint8 { range "0..5"; }
+        }
+        leaf-list method {
+          type string;
+          ordered-by user;
+        }
+      }
+    }
+    leaf console-timeout {
+      icx:cli "console timeout {}";
+      type uint8 { range "0..240"; }
+    }
+    leaf jumbo {
+      icx:cli "jumbo";
+      type empty;
+    }
+    list access-list {
+      key "id";
+      leaf id {
+        type uint8 { range "1..199"; }
+      }
+      leaf-list rule {
+        icx:cli "access-list {id} {}";
+        type string { pattern '(permit|deny|remark)( +\S+)*'; }
+        ordered-by user;
+      }
+    }
+    container enable {
+      leaf aaa-console {
+        icx:cli "enable aaa console";
+        type empty;
+      }
+      leaf acl-per-port-per-vlan {
+        icx:cli "enable acl-per-port-per-vlan";
+        type empty;
+      }
+      leaf super-user-password {
+        icx:cli "enable super-user-password {}";
+        icx:evidence typed;
+        type key-string;
+      }
+      leaf port-config-password {
+        icx:cli "enable port-config-password {}";
+        icx:evidence typed;
+        type key-string;
+      }
+      leaf read-only-password {
+        icx:cli "enable read-only-password {}";
+        icx:evidence typed;
+        type key-string;
+      }
+    }
+    leaf hostname {
+      icx:cli "hostname {}";
+      type hostname;
+    }
+    container ip {
+      container arp-inspection {
+        icx:evidence typed;
+        leaf-list vlan {
+          icx:cli "ip arp inspection vlan {}";
+          icx:evidence captured;
+          type uint16 { range "1..4094"; }
+          ordered-by user;
+        }
+        leaf syslog-disable {
+          icx:cli "ip arp inspection syslog disable";
+          icx:evidence captured;
+          type empty;
+        }
+      }
+      container dhcp-snooping {
+        leaf-list vlan {
+          icx:cli "ip dhcp snooping vlan {}";
+          type uint16 { range "1..4094"; }
+          ordered-by user;
+        }
+      }
+      leaf address {
+        icx:cli "ip address {}";
+        if-feature switch-image;
+        type ipv4-interface-address;
+      }
+      leaf default-gateway {
+        icx:cli "ip default-gateway {}";
+        icx:evidence printed;
+        if-feature switch-image;
+        type inet:ipv4-address-no-zone;
+      }
+      container dhcp-client {
+        if-feature router-image;
+        leaf disable {
+          icx:cli "ip dhcp-client disable";
+          type empty;
+        }
+      }
+      container dhcp-server {
+        leaf enable {
+          icx:cli "ip dhcp-server enable";
+          type empty;
+        }
+        leaf relay-agent-echo {
+          icx:cli "ip dhcp-server relay-agent-echo enable";
+          type empty;
+        }
+        list pool {
+          icx:cli "ip dhcp-server pool {name}";
+          key "name";
+          ordered-by user;
+          leaf name {
+            type string;
+          }
+          leaf bootfile {
+            icx:cli "bootfile {}";
+            type string;
+          }
+          leaf-list dhcp-default-router {
+            icx:cli "dhcp-default-router {*}";
+            type inet:ipv4-address-no-zone;
+            ordered-by user;
+          }
+          leaf-list dns-server {
+            icx:cli "dns-server {*}";
+            type inet:ipv4-address-no-zone;
+            ordered-by user;
+          }
+          leaf domain-name {
+            icx:cli "domain-name {}";
+            type string;
+          }
+          list excluded-address {
+            icx:cli "excluded-address {low} [{high}]";
+            key "low";
+            ordered-by user;
+            leaf low {
+              type inet:ipv4-address-no-zone;
+            }
+            leaf high {
+              type inet:ipv4-address-no-zone;
+            }
+          }
+          container lease {
+            icx:cli "lease {days} {hours} {minutes}";
+            presence "The command is configured.";
+            leaf days {
+              type uint16 { range "0..365"; }
+            }
+            leaf hours {
+              type uint8 { range "0..23"; }
+            }
+            leaf minutes {
+              type uint8 { range "0..59"; }
+            }
+          }
+          leaf-list netbios-name-server {
+            icx:cli "netbios-name-server {*}";
+            type inet:ipv4-address-no-zone;
+            ordered-by user;
+          }
+          leaf network {
+            icx:cli "network {}";
+            type ipv4-interface-address;
+          }
+          leaf next-bootstrap-server {
+            icx:cli "next-bootstrap-server {}";
+            type inet:ipv4-address-no-zone;
+          }
+          leaf deploy {
+            icx:cli "deploy";
+            icx:evidence typed;
+            type empty;
+          }
+        }
+      }
+      container dns {
+        leaf-list domain-list {
+          icx:cli "ip dns domain-list {}";
+          type string;
+          ordered-by user;
+        }
+        leaf-list server-address {
+          icx:cli "ip dns server-address {*}";
+          type inet:ip-address-no-zone;
+          ordered-by user;
+        }
+      }
+      leaf dhcp-client-enable {
+        icx:cli "ip dhcp-client enable";
+        if-feature switch-image;
+        type boolean;
+        default true;
+      }
+      container multicast {
+        leaf mode {
+          icx:cli "ip multicast {}";
+          type enumeration { enum active; enum passive; }
+        }
+        leaf query-interval {
+          icx:cli "ip multicast query-interval {}";
+          type uint16 { range "10..3600"; }
+        }
+        leaf version {
+          icx:cli "ip multicast version {}";
+          type uint8 { range "2..3"; }
+          default "2";
+        }
+        leaf leave-wait-time {
+          icx:cli "ip multicast leave-wait-time {}";
+          type uint8 { range "1..5"; }
+        }
+        leaf age-interval {
+          icx:cli "ip multicast age-interval {}";
+          type uint16 { range "20..26000"; }
+        }
+      }
+      leaf radius-source-interface {
+        icx:cli "ip radius source-interface {}";
+        icx:evidence typed;
+        if-feature router-image;
+        type interface-ref;
+      }
+      list route {
+        icx:cli "ip route {prefix} {next-hop} [{distance}]";
+        if-feature router-image;
+        key "prefix next-hop";
+        ordered-by user;
+        leaf prefix {
+          type inet:ip-prefix;
+        }
+        leaf next-hop {
+          type union { type next-hop; type interface-ref; }
+        }
+        leaf distance {
+          type uint8 { range "1..255"; }
+        }
+      }
+      leaf router-id {
+        icx:cli "ip router-id {}";
+        icx:evidence typed;
+        if-feature router-image;
+        type inet:ipv4-address-no-zone;
+      }
+      container ssh {
+        icx:evidence typed;
+        leaf authentication-retries {
+          icx:cli "ip ssh authentication-retries {}";
+          type uint8 { range "1..5"; }
+        }
+        leaf idle-time {
+          icx:cli "ip ssh idle-time {}";
+          type uint16 { range "1..65535"; }
+        }
+        leaf key-authentication {
+          icx:cli "ip ssh key-authentication {}";
+          type enumeration { enum yes; enum no; }
+        }
+        leaf password-authentication {
+          icx:cli "ip ssh password-authentication {}";
+          type enumeration { enum yes; enum no; }
+        }
+        leaf permit-empty-password {
+          icx:cli "ip ssh permit-empty-password {}";
+          type enumeration { enum yes; enum no; }
+        }
+        leaf port {
+          icx:cli "ip ssh port {}";
+          type uint16 { range "1..65535"; }
+        }
+        leaf scp {
+          icx:cli "ip ssh scp {}";
+          type enumeration { enum enable; enum disable; }
+        }
+        leaf timeout {
+          icx:cli "ip ssh timeout {}";
+          type uint16 { range "1..65535"; }
+        }
+      }
+      leaf syslog-source-interface {
+        icx:cli "ip syslog source-interface {}";
+        icx:evidence typed;
+        if-feature router-image;
+        type interface-ref;
+      }
+      leaf tacacs-source-interface {
+        icx:cli "ip tacacs source-interface {}";
+        icx:evidence typed;
+        if-feature router-image;
+        type interface-ref;
+      }
+      list access-list {
+        icx:cli "ip access-list {type} {name}";
+        key "name";
+        leaf type {
+          type enumeration { enum standard; enum extended; }
+        }
+        leaf name {
+          type string;
+        }
+        leaf-list rule {
+          icx:cli "{}";
+          type string { pattern '(permit|deny|remark)( +\S+)*'; }
+          ordered-by user;
+        }
+      }
+    }
+    container ipv6 {
+      leaf unicast-routing {
+        icx:cli "ipv6 unicast-routing";
+        if-feature router-image;
+        type empty;
+      }
+      container raguard {
+        list policy {
+          icx:cli "ipv6 raguard policy {name}";
+          key "name";
+          ordered-by user;
+          leaf name {
+            type string;
+          }
+          leaf logging {
+            icx:cli "logging";
+            type empty;
+          }
+          leaf maximum-preference {
+            icx:cli "maximum-preference {}";
+            type enumeration { enum high; enum low; enum medium; }
+            default "high";
+          }
+          leaf prefix-list {
+            icx:cli "prefix-list {}";
+            icx:evidence typed;
+            if-feature router-image;
+            type string;
+          }
+        }
+        list vlan {
+          icx:cli "ipv6 raguard vlan {vlan} policy {policy}";
+          key "vlan";
+          leaf vlan {
+            type uint16 { range "1..4094"; }
+          }
+          leaf policy {
+            type string;
+          }
+        }
+      }
+      list access-list {
+        icx:cli "ipv6 access-list {name}";
+        key "name";
+        ordered-by user;
+        leaf name {
+          type string;
+        }
+        leaf-list rule {
+          icx:cli "{}";
+          type string { pattern '(permit|deny|remark)( +\S+)*'; }
+          ordered-by user;
+        }
+      }
+    }
+    container logging {
+      icx:evidence typed;
+      leaf buffered {
+        icx:cli "logging buffered {}";
+        icx:evidence captured;
+        type uint16 { range "1..1000"; }
+      }
+      leaf-list buffered-off {
+        icx:cli "no logging buffered {}";
+        icx:evidence captured;
+        type enumeration { enum alerts; enum critical; enum emergencies; enum errors; enum informational; enum notifications; enum warnings; }
+        ordered-by user;
+      }
+      leaf facility {
+        icx:cli "logging facility {}";
+        icx:evidence captured;
+        type string;
+      }
+      list host {
+        icx:cli "logging host {address} [  udp-port {udp-port}]";
+        icx:evidence captured;
+        key "address udp-port";
+        leaf address {
+          type inet:ipv4-address-no-zone;
+        }
+        leaf udp-port {
+          type uint16 { range "1..65535"; }
+        }
+      }
+      leaf console {
+        icx:cli "logging console";
+        icx:evidence captured;
+        type empty;
+      }
+      leaf on {
+        icx:cli "logging on";
+        icx:evidence captured;
+        type boolean;
+        default true;
+      }
+      leaf cli-command {
+        icx:cli "logging cli-command";
+        icx:evidence captured;
+        type empty;
+      }
+      leaf persistence {
+        icx:cli "logging persistence";
+        icx:evidence captured;
+        type empty;
+      }
+    }
+    leaf mac-age-time {
+      icx:cli "mac-age {}";
+      type uint32 { range "0..86400"; }
+    }
+    leaf management-vrf {
+      icx:cli "management-vrf {}";
+      icx:evidence typed;
+      if-feature router-image;
+      type string;
+    }
+    container port-security {
+      icx:cli "port security";
+      icx:evidence typed;
+      presence "The command is configured.";
+      leaf enable {
+        icx:cli "enable";
+        type empty;
+      }
+      container age {
+        icx:cli "age {minutes} [absolute {absolute}]";
+        presence "The command is configured.";
+        leaf minutes {
+          type uint16 { range "0..1440"; }
+        }
+        leaf absolute {
+          type empty;
+        }
+      }
+      leaf autosave {
+        icx:cli "autosave {}";
+        type uint16 { range "15..1440"; }
+      }
+    }
+    container telnet {
+      leaf server {
+        icx:cli "telnet server";
+        type boolean;
+        default true;
+      }
+    }
+    list username {
+      icx:cli "username {name} [privilege {privilege}] password {password}";
+      key "name";
+      ordered-by user;
+      leaf name {
+        type string;
+      }
+      leaf privilege {
+        type enumeration { enum 0; enum 4; enum 5; }
+        default "0";
+      }
+      leaf password {
+        type key-string;
+      }
+    }
+    container radius-server {
+      icx:evidence printed;
+      list host {
+        icx:cli "radius-server host {address} [auth-port {auth-port} [acct-port {acct-port} [{usage} [key {key} [dot1x {dot1x}]]]]]";
+        icx:evidence captured;
+        key "address";
+        ordered-by user;
+        leaf address {
+          type inet:ip-address-no-zone;
+        }
+        leaf auth-port {
+          type uint16 { range "1..65535"; }
+        }
+        leaf acct-port {
+          type uint16 { range "1..65535"; }
+        }
+        leaf usage {
+          icx:evidence typed;
+          type enumeration { enum default; enum authentication-only; enum accounting-only; }
+        }
+        leaf key {
+          type key-string;
+        }
+        leaf dot1x {
+          type empty;
+        }
+      }
+      leaf key {
+        icx:cli "radius-server key {}";
+        icx:evidence captured;
+        type key-string;
+      }
+      leaf retransmit {
+        icx:cli "radius-server retransmit {}";
+        icx:evidence captured;
+        type uint8 { range "1..5"; }
+        default "3";
+      }
+      leaf timeout {
+        icx:cli "radius-server timeout {}";
+        icx:evidence captured;
+        type uint8 { range "1..60"; }
+      }
+    }
+    container tacacs-server {
+      icx:evidence printed;
+      list host {
+        icx:cli "tacacs-server host {address} [auth-port {auth-port} [{usage} [key {key}]]]";
+        icx:evidence captured;
+        key "address";
+        ordered-by user;
+        leaf address {
+          type inet:ip-address-no-zone;
+        }
+        leaf auth-port {
+          type uint16 { range "1..65535"; }
+        }
+        leaf usage {
+          icx:evidence typed;
+          type enumeration { enum default; enum authentication-only; enum authorization-only; enum accounting-only; }
+        }
+        leaf key {
+          type key-string;
+        }
+      }
+      leaf key {
+        icx:cli "tacacs-server key {}";
+        icx:evidence captured;
+        type key-string;
+      }
+    }
+    leaf cdp-run {
+      icx:cli "cdp run";
+      type empty;
+    }
+    leaf fdp-run {
+      icx:cli "fdp run";
+      type empty;
+    }
+    container snmp-server {
+      icx:evidence typed;
+      list view {
+        icx:cli "snmp-server view {name} {subtree}  {type}";
+        icx:evidence captured;
+        key "name subtree";
+        ordered-by user;
+        leaf name {
+          type string;
+        }
+        leaf subtree {
+          type string;
+        }
+        leaf type {
+          type enumeration { enum included; enum excluded; }
+        }
+      }
+      list community {
+        icx:cli "snmp-server community {name} {access} [view {view}] [{acl}]";
+        icx:evidence captured;
+        key "name";
+        ordered-by user;
+        leaf name {
+          type key-string;
+        }
+        leaf access {
+          type enumeration { enum ro; enum rw; }
+        }
+        leaf view {
+          type string;
+        }
+        leaf acl {
+          type quoted-word;
+        }
+      }
+      leaf contact {
+        icx:cli "snmp-server contact {}";
+        icx:evidence captured;
+        icx:quoted;
+        type string { pattern '\S+( +\S+)*'; }
+      }
+      container enable-traps {
+        icx:evidence captured;
+        leaf holddown-time {
+          icx:cli "snmp-server enable traps holddown-time {}";
+          type uint16 { range "1..600"; }
+        }
+        leaf mac-notification {
+          icx:cli "snmp-server enable traps mac-notification";
+          icx:evidence typed;
+          type empty;
+        }
+        leaf-list off {
+          icx:cli "no snmp-server enable traps {}";
+          type enumeration { enum authentication; enum cold-start; enum fan-failure; enum fan-speed-change; enum link-down; enum link-oam; enum link-up; enum mac-authentication; enum metro-ring; enum module-inserted; enum module-removed; enum new-root; enum nlp-phy-40g; enum power-supply-failure; enum redundant-module; enum temperature; enum topology-change; enum udld; enum vsrp; }
+          ordered-by user;
+        }
+      }
+      leaf enable-vlan {
+        icx:cli "snmp-server enable vlan {}";
+        icx:evidence captured;
+        type uint16 { range "1..4094"; }
+      }
+      leaf location {
+        icx:cli "snmp-server location {}";
+        icx:evidence captured;
+        icx:quoted;
+        type string { pattern '\S+( +\S+)*'; }
+      }
+      list host {
+        icx:cli "snmp-server host {address} [version {version} [{security-level} {user}] [{community}] [port {port}]]";
+        icx:evidence captured;
+        key "address version";
+        leaf address {
+          type inet:ipv4-address-no-zone;
+        }
+        leaf version {
+          type enumeration { enum v1; enum v2c; enum v3; }
+        }
+        leaf security-level {
+          type enumeration { enum auth; enum noauth; enum priv; }
+        }
+        leaf user {
+          type string;
+        }
+        leaf community {
+          type key-string;
+        }
+        leaf port {
+          icx:evidence typed;
+          type uint16 { range "1..65535"; }
+        }
+      }
+      list group {
+        icx:cli "snmp-server group {name} {version} [{security-level}] [access {access}] [read {read}] [write {write}] [notify {notify}]";
+        icx:evidence captured;
+        key "name version security-level";
+        leaf name {
+          type string;
+        }
+        leaf version {
+          type enumeration { enum v1; enum v2c; enum v3; }
+        }
+        leaf security-level {
+          type enumeration { enum noauth; enum auth; enum priv; enum none; }
+        }
+        leaf access {
+          type string;
+        }
+        leaf read {
+          type string;
+        }
+        leaf write {
+          type string;
+        }
+        leaf notify {
+          type string;
+        }
+      }
+      list user {
+        icx:cli "snmp-server user {name} {group} v3 [access {access}] [encrypted auth {auth} {auth-key} [priv encrypted {priv} {priv-key}]]";
+        icx:evidence captured;
+        key "name";
+        leaf name {
+          type string;
+        }
+        leaf group {
+          type string;
+        }
+        leaf access {
+          type uint8 { range "1..99"; }
+        }
+        leaf auth {
+          type enumeration { enum md5; enum sha; }
+        }
+        leaf auth-key {
+          type union { type hex-digest; type enumeration { enum "....."; } }
+        }
+        leaf priv {
+          type enumeration { enum aes; enum des; }
+        }
+        leaf priv-key {
+          type union { type hex-digest; type enumeration { enum "....."; } }
+        }
+      }
+      leaf trap-source {
+        icx:cli "snmp-server trap-source {}";
+        if-feature router-image;
+        type interface-ref;
+      }
+    }
+    container clock {
+      icx:evidence printed;
+      leaf summer-time {
+        icx:cli "clock summer-time";
+        icx:evidence captured;
+        type empty;
+      }
+      container timezone {
+        icx:cli "clock timezone {region} {zone}";
+        icx:evidence captured;
+        presence "The command is configured.";
+        leaf region {
+          type enumeration { enum gmt; enum us; }
+        }
+        leaf zone {
+          type string;
+        }
+      }
+    }
+    container ntp {
+      icx:cli "ntp";
+      presence "The command is configured.";
+      container disable {
+        icx:cli "disable [serve {serve}]";
+        presence "The command is configured.";
+        leaf serve {
+          type empty;
+        }
+      }
+      leaf authenticate {
+        icx:cli "authenticate";
+        type empty;
+      }
+      list authentication-key {
+        icx:cli "authentication-key key-id {id} {type} {key}";
+        key "id";
+        ordered-by user;
+        leaf id {
+          type uint16 { range "1..65535"; }
+        }
+        leaf type {
+          type enumeration { enum md5; enum sha1; }
+        }
+        leaf key {
+          type key-string;
+        }
+      }
+      leaf source-interface {
+        icx:cli "source-interface {}";
+        icx:evidence typed;
+        if-feature router-image;
+        type interface-ref;
+      }
+      leaf access-control-vlan {
+        icx:cli "access-control vlan {}";
+        icx:evidence typed;
+        type uint16 { range "1..4094"; }
+      }
+      container master {
+        icx:cli "master [stratum {stratum}]";
+        presence "The command is configured.";
+        leaf stratum {
+          type uint8 { range "2..15"; }
+        }
+      }
+      list server {
+        icx:cli "server {address} [version {version}] [key {key}] [minpoll {minpoll}] [maxpoll {maxpoll}] [burst {burst}]";
+        key "address";
+        ordered-by user;
+        leaf address {
+          type inet:ip-address-no-zone;
+        }
+        leaf version {
+          icx:evidence typed;
+          type uint8 { range "3..4"; }
+          default "4";
+        }
+        leaf key {
+          type uint16 { range "1..65535"; }
+        }
+        leaf minpoll {
+          icx:evidence typed;
+          type uint8 { range "4..17"; }
+          default "6";
+        }
+        leaf maxpoll {
+          icx:evidence typed;
+          type uint8 { range "4..17"; }
+          default "10";
+        }
+        leaf burst {
+          type empty;
+        }
+      }
+      list peer {
+        icx:cli "peer {address} [version {version}] [key {key}] [minpoll {minpoll}] [maxpoll {maxpoll}] [burst {burst}]";
+        key "address";
+        ordered-by user;
+        leaf address {
+          type inet:ip-address-no-zone;
+        }
+        leaf version {
+          icx:evidence typed;
+          type uint8 { range "3..4"; }
+          default "4";
+        }
+        leaf key {
+          type uint16 { range "1..65535"; }
+        }
+        leaf minpoll {
+          icx:evidence typed;
+          type uint8 { range "4..17"; }
+          default "6";
+        }
+        leaf maxpoll {
+          icx:evidence typed;
+          type uint8 { range "4..17"; }
+          default "10";
+        }
+        leaf burst {
+          type empty;
+        }
+      }
+    }
+    container web-management {
+      icx:evidence typed;
+      leaf http {
+        icx:cli "web-management http";
+        icx:evidence captured;
+        type boolean;
+        default true;
+      }
+      leaf https {
+        icx:cli "web-management https";
+        icx:evidence captured;
+        type boolean;
+        default false;
+      }
+    }
+    container banner {
+      icx:evidence typed;
+      leaf exec {
+        icx:cli "banner exec {}";
+        icx:evidence captured;
+        type string;
+      }
+      leaf incoming {
+        icx:cli "banner incoming {}";
+        icx:evidence captured;
+        type string;
+      }
+      leaf motd-require-enter-key {
+        icx:cli "banner motd require-enter-key";
+        icx:evidence captured;
+        type empty;
+      }
+      leaf motd {
+        icx:cli "banner motd {}";
+        icx:evidence captured;
+        type string;
+      }
+    }
+    container hitless-failover {
+      if-feature router-image;
+      leaf enable {
+        icx:cli "hitless-failover enable";
+        type empty;
+      }
+    }
+    container ospf {
+      icx:cli "router ospf";
+      icx:evidence printed;
+      if-feature router-image;
+      presence "The command is configured.";
+      list area {
+        icx:cli "area {id} [stub {stub}] [nssa {nssa}] [no-summary {no-summary}]";
+        key "id";
+        ordered-by user;
+        leaf id {
+          type ospf-area;
+        }
+        leaf stub {
+          icx:evidence typed;
+          type uint32 { range "1..16777215"; }
+        }
+        leaf nssa {
+          icx:evidence typed;
+          type uint32 { range "1..16777215"; }
+        }
+        leaf no-summary {
+          icx:evidence typed;
+          type empty;
+        }
+      }
+      list range {
+        icx:cli "area {area} range {prefix} [{advertise}] [cost {cost}]";
+        icx:evidence typed;
+        key "area prefix";
+        ordered-by user;
+        leaf area {
+          type ospf-area;
+        }
+        leaf prefix {
+          type ipv4-interface-address;
+        }
+        leaf advertise {
+          type enumeration { enum advertise; enum not-advertise; }
+        }
+        leaf cost {
+          type uint32 { range "1..16777215"; }
+        }
+      }
+      list virtual-link {
+        icx:cli "area {area} virtual-link {router-id}";
+        key "area router-id";
+        ordered-by user;
+        leaf area {
+          type ospf-area;
+        }
+        leaf router-id {
+          type inet:ipv4-address-no-zone;
+        }
+      }
+      leaf-list neighbor {
+        icx:cli "neighbor {}";
+        icx:evidence typed;
+        type inet:ipv4-address-no-zone;
+        ordered-by user;
+      }
+      container default-information-originate {
+        icx:cli "default-information-originate [always {always}] [metric {metric}] [metric-type {metric-type}]";
+        icx:evidence typed;
+        presence "The command is configured.";
+        leaf always {
+          type empty;
+        }
+        leaf metric {
+          type uint32 { range "1..16777215"; }
+        }
+        leaf metric-type {
+          type enumeration { enum type1; enum type2; }
+        }
+      }
+      list redistribute {
+        icx:cli "redistribute {source} [route-map {route-map}]";
+        icx:evidence typed;
+        key "source";
+        ordered-by user;
+        leaf source {
+          type enumeration { enum bgp; enum connected; enum rip; enum static; }
+        }
+        leaf route-map {
+          type string;
+        }
+      }
+      leaf distribute-list {
+        icx:cli "distribute-list route-map {} in";
+        icx:evidence typed;
+        type string;
+      }
+      leaf auto-cost {
+        icx:cli "auto-cost reference-bandwidth {}";
+        icx:evidence typed;
+        type uint32 { range "1..4294967"; }
+      }
+      leaf default-metric {
+        icx:cli "default-metric {}";
+        icx:evidence typed;
+        type uint16 { range "1..65535"; }
+      }
+      container distance {
+        icx:evidence typed;
+        leaf external {
+          icx:cli "distance external {}";
+          type uint8 { range "1..255"; }
+        }
+        leaf inter-area {
+          icx:cli "distance inter-area {}";
+          type uint8 { range "1..255"; }
+        }
+        leaf intra-area {
+          icx:cli "distance intra-area {}";
+          type uint8 { range "1..255"; }
+        }
+      }
+      leaf metric-type {
+        icx:cli "metric-type {}";
+        icx:evidence typed;
+        type enumeration { enum type1; enum type2; }
+      }
+      container timers-spf {
+        icx:cli "timers spf {delay} {hold-time}";
+        icx:evidence typed;
+        presence "The command is configured.";
+        leaf delay {
+          type uint16 { range "0..65535"; }
+        }
+        leaf hold-time {
+          type uint16 { range "0..65535"; }
+        }
+      }
+      container timer-throttle-spf {
+        icx:cli "timer throttle spf {initial-delay} {hold-time} {max-hold-time}";
+        icx:evidence typed;
+        presence "The command is configured.";
+        leaf initial-delay {
+          type uint16 { range "0..65535"; }
+        }
+        leaf hold-time {
+          type uint16 { range "0..65535"; }
+        }
+        leaf max-hold-time {
+          type uint16 { range "0..65535"; }
+        }
+      }
+      container graceful-restart {
+        icx:evidence typed;
+        leaf enable {
+          icx:cli "graceful-restart";
+          type empty;
+        }
+        leaf restart-time {
+          icx:cli "graceful-restart restart-time {}";
+          type uint16 { range "10..1800"; }
+        }
+        leaf helper-disable {
+          icx:cli "graceful-restart helper-disable";
+          type empty;
+        }
+      }
+      leaf default-passive-interface {
+        icx:cli "default-passive-interface";
+        icx:evidence typed;
+        type empty;
+      }
+    }
+    list ospf-vrf {
+      icx:cli "router ospf vrf {vrf}";
+      icx:evidence typed;
+      if-feature router-image;
+      key "vrf";
+      ordered-by user;
+      leaf vrf {
+        type string;
+      }
+      list area {
+        icx:cli "area {id} [stub {stub}] [nssa {nssa}] [no-summary {no-summary}]";
+        key "id";
+        ordered-by user;
+        leaf id {
+          type ospf-area;
+        }
+        leaf stub {
+          type uint32 { range "1..16777215"; }
+        }
+        leaf nssa {
+          type uint32 { range "1..16777215"; }
+        }
+        leaf no-summary {
+          type empty;
+        }
+      }
+      list range {
+        icx:cli "area {area} range {prefix} [{advertise}] [cost {cost}]";
+        key "area prefix";
+        ordered-by user;
+        leaf area {
+          type ospf-area;
+        }
+        leaf prefix {
+          type ipv4-interface-address;
+        }
+        leaf advertise {
+          type enumeration { enum advertise; enum not-advertise; }
+        }
+        leaf cost {
+          type uint32 { range "1..16777215"; }
+        }
+      }
+      list virtual-link {
+        icx:cli "area {area} virtual-link {router-id}";
+        key "area router-id";
+        ordered-by user;
+        leaf area {
+          type ospf-area;
+        }
+        leaf router-id {
+          type inet:ipv4-address-no-zone;
+        }
+      }
+      leaf-list neighbor {
+        icx:cli "neighbor {}";
+        type inet:ipv4-address-no-zone;
+        ordered-by user;
+      }
+      container default-information-originate {
+        icx:cli "default-information-originate [always {always}] [metric {metric}] [metric-type {metric-type}]";
+        presence "The command is configured.";
+        leaf always {
+          type empty;
+        }
+        leaf metric {
+          type uint32 { range "1..16777215"; }
+        }
+        leaf metric-type {
+          type enumeration { enum type1; enum type2; }
+        }
+      }
+      list redistribute {
+        icx:cli "redistribute {source} [route-map {route-map}]";
+        key "source";
+        ordered-by user;
+        leaf source {
+          type enumeration { enum bgp; enum connected; enum rip; enum static; }
+        }
+        leaf route-map {
+          type string;
+        }
+      }
+      leaf distribute-list {
+        icx:cli "distribute-list route-map {} in";
+        type string;
+      }
+      leaf auto-cost {
+        icx:cli "auto-cost reference-bandwidth {}";
+        type uint32 { range "1..4294967"; }
+      }
+      leaf default-metric {
+        icx:cli "default-metric {}";
+        type uint16 { range "1..65535"; }
+      }
+      container distance {
+        leaf external {
+          icx:cli "distance external {}";
+          type uint8 { range "1..255"; }
+        }
+        leaf inter-area {
+          icx:cli "distance inter-area {}";
+          type uint8 { range "1..255"; }
+        }
+        leaf intra-area {
+          icx:cli "distance intra-area {}";
+          type uint8 { range "1..255"; }
+        }
+      }
+      leaf metric-type {
+        icx:cli "metric-type {}";
+        type enumeration { enum type1; enum type2; }
+      }
+      container timers-spf {
+        icx:cli "timers spf {delay} {hold-time}";
+        presence "The command is configured.";
+        leaf delay {
+          type uint16 { range "0..65535"; }
+        }
+        leaf hold-time {
+          type uint16 { range "0..65535"; }
+        }
+      }
+      container timer-throttle-spf {
+        icx:cli "timer throttle spf {initial-delay} {hold-time} {max-hold-time}";
+        presence "The command is configured.";
+        leaf initial-delay {
+          type uint16 { range "0..65535"; }
+        }
+        leaf hold-time {
+          type uint16 { range "0..65535"; }
+        }
+        leaf max-hold-time {
+          type uint16 { range "0..65535"; }
+        }
+      }
+      container graceful-restart {
+        leaf enable {
+          icx:cli "graceful-restart";
+          type empty;
+        }
+        leaf restart-time {
+          icx:cli "graceful-restart restart-time {}";
+          type uint16 { range "10..1800"; }
+        }
+        leaf helper-disable {
+          icx:cli "graceful-restart helper-disable";
+          type empty;
+        }
+      }
+      leaf default-passive-interface {
+        icx:cli "default-passive-interface";
+        type empty;
+      }
+    }
+    container ospfv3 {
+      icx:cli "ipv6 router ospf";
+      icx:evidence printed;
+      if-feature router-image;
+      presence "The command is configured.";
+      list area {
+        icx:cli "area {id}";
+        key "id";
+        ordered-by user;
+        leaf id {
+          type ospf-area;
+        }
+      }
+      container default-information-originate {
+        icx:cli "default-information-originate [always {always}] [metric {metric}] [metric-type {metric-type}]";
+        icx:evidence typed;
+        presence "The command is configured.";
+        leaf always {
+          type empty;
+        }
+        leaf metric {
+          type uint32 { range "1..16777215"; }
+        }
+        leaf metric-type {
+          type enumeration { enum type1; enum type2; }
+        }
+      }
+      list redistribute {
+        icx:cli "redistribute {source} [metric {metric}] [metric-type {metric-type}] [route-map {route-map}]";
+        icx:evidence typed;
+        key "source";
+        ordered-by user;
+        leaf source {
+          type enumeration { enum bgp; enum connected; enum rip; enum static; }
+        }
+        leaf metric {
+          type uint32 { range "1..16777215"; }
+        }
+        leaf metric-type {
+          type enumeration { enum type1; enum type2; }
+        }
+        leaf route-map {
+          type string;
+        }
+      }
+    }
+    list ospfv3-vrf {
+      icx:cli "ipv6 router ospf vrf {vrf}";
+      icx:evidence typed;
+      if-feature router-image;
+      key "vrf";
+      ordered-by user;
+      leaf vrf {
+        type string;
+      }
+      list area {
+        icx:cli "area {id}";
+        key "id";
+        ordered-by user;
+        leaf id {
+          type ospf-area;
+        }
+      }
+      container default-information-originate {
+        icx:cli "default-information-originate [always {always}] [metric {metric}] [metric-type {metric-type}]";
+        presence "The command is configured.";
+        leaf always {
+          type empty;
+        }
+        leaf metric {
+          type uint32 { range "1..16777215"; }
+        }
+        leaf metric-type {
+          type enumeration { enum type1; enum type2; }
+        }
+      }
+      list redistribute {
+        icx:cli "redistribute {source} [metric {metric}] [metric-type {metric-type}] [route-map {route-map}]";
+        key "source";
+        ordered-by user;
+        leaf source {
+          type enumeration { enum bgp; enum connected; enum rip; enum static; }
+        }
+        leaf metric {
+          type uint32 { range "1..16777215"; }
+        }
+        leaf metric-type {
+          type enumeration { enum type1; enum type2; }
+        }
+        leaf route-map {
+          type string;
+        }
+      }
+    }
+    container interface {
+      list management {
+        icx:cli "interface management {id}";
+        icx:evidence printed;
+        key "id";
+        ordered-by user;
+        leaf id {
+          type uint8 { range "1..255"; }
+        }
+        container ip {
+          container dhcp-client {
+            leaf enable {
+              icx:cli "ip dhcp-client enable";
+              type boolean;
+              default true;
+            }
+          }
+          leaf-list address {
+            icx:cli "ip address {}";
+            type ipv4-interface-address;
+            ordered-by user;
+          }
+        }
+      }
+      list ethernet {
+        icx:cli "interface ethernet {port}";
+        key "port";
+        ordered-by user;
+        leaf port {
+          type port;
+        }
+        container authentication {
+          leaf auth-default-vlan {
+            icx:cli "authentication auth-default-vlan {}";
+            type uint16 { range "1..4094"; }
+          }
+          leaf max-sessions {
+            icx:cli "authentication max-sessions {}";
+            type uint16 { range "1..1024"; }
+            default "2";
+          }
+          leaf auth-order {
+            icx:cli "authentication auth-order {}";
+            type enumeration { enum "dot1x mac-auth"; enum "mac-auth dot1x"; }
+            default "dot1x mac-auth";
+          }
+          leaf auth-vlan-mode {
+            icx:cli "authentication auth-vlan-mode multiple-untagged";
+            type empty;
+          }
+          leaf disable-aging {
+            icx:cli "authentication disable-aging {}";
+            type enumeration { enum permitted-mac-only; enum denied-mac-only; }
+          }
+          container dos-protection {
+            leaf enable {
+              icx:cli "authentication dos-protection enable";
+              type empty;
+            }
+            leaf mac-limit {
+              icx:cli "authentication dos-protection mac-limit {}";
+              type uint16 { range "1..65535"; }
+            }
+          }
+          leaf fail-action {
+            icx:cli "authentication fail-action restricted-vlan {}";
+            type uint16 { range "1..4094"; }
+          }
+          leaf filter-strict-security {
+            icx:cli "authentication filter-strict-security enable";
+            type boolean;
+            default true;
+          }
+          leaf reauth-timeout {
+            icx:cli "authentication reauth-timeout {}";
+            type uint32 { range "60..4294967295"; }
+            default "60";
+          }
+          leaf source-guard-protection {
+            icx:cli "authentication source-guard-protection enable";
+            type empty;
+          }
+          container timeout-action {
+            icx:cli "authentication timeout-action {action} [{vlan}]";
+            presence "The command is configured.";
+            leaf action {
+              type enumeration { enum success; enum failure; enum critical-vlan; }
+            }
+            leaf vlan {
+              type uint16 { range "1..4094"; }
+            }
+          }
+        }
+        container dot1x {
+          icx:evidence printed;
+          leaf port-control {
+            icx:cli "dot1x port-control {}";
+            icx:evidence captured;
+            type enumeration { enum auto; enum force-authorized; enum force-unauthorized; }
+            default "force-authorized";
+          }
+          container auth-filter {
+            icx:cli "dot1x auth-filter {id} {vlan}";
+            icx:evidence typed;
+            presence "The command is configured.";
+            leaf id {
+              type uint16 { range "1..1024"; }
+            }
+            leaf vlan {
+              type uint16 { range "1..4094"; }
+            }
+          }
+        }
+        container mac-authentication {
+          icx:evidence typed;
+          leaf apply-mac-auth-filter {
+            icx:cli "mac-authentication apply-mac-auth-filter {}";
+            type uint16 { range "1..1024"; }
+          }
+          leaf enable-dynamic-vlan {
+            icx:cli "mac-authentication enable-dynamic-vlan";
+            type empty;
+          }
+        }
+        leaf port-name {
+          icx:cli "port-name {}";
+          icx:quoted;
+          type string { pattern '\S+( +\S+)*'; }
+        }
+        container loop-detection {
+          icx:cli "loop-detection [shutdown-disable {shutdown-disable}]";
+          presence "The command is configured.";
+          leaf shutdown-disable {
+            type empty;
+          }
+        }
+        leaf disable {
+          icx:cli "disable";
+          type empty;
+        }
+        leaf speed-duplex {
+          icx:cli "speed-duplex {}";
+          type enumeration { enum 10-full; enum 10-half; enum 100-full; enum 100-half; enum 1000-full; enum 1000-full-master; enum 1000-full-slave; enum 10G-full; enum 10G-full-master; enum 10G-full-slave; enum 2500-full; enum 2500-full-master; enum 2500-full-slave; enum auto; }
+        }
+        container ip {
+          leaf-list address {
+            icx:cli "ip address {}";
+            icx:evidence printed;
+            if-feature router-image;
+            type ipv4-interface-address;
+            ordered-by user;
+          }
+          container ospf {
+            if-feature router-image;
+            leaf area {
+              icx:cli "ip ospf area {}";
+              icx:evidence printed;
+              type ospf-area;
+            }
+            leaf active {
+              icx:cli "ip ospf active";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf auth-change-wait-time {
+              icx:cli "ip ospf auth-change-wait-time {}";
+              icx:evidence typed;
+              type uint16 { range "0..14400"; }
+            }
+            leaf authentication-key {
+              icx:cli "ip ospf authentication-key {}";
+              icx:evidence printed;
+              type key-string;
+            }
+            leaf cost {
+              icx:cli "ip ospf cost {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            leaf database-filter {
+              icx:cli "ip ospf database-filter {} out";
+              icx:evidence typed;
+              type enumeration { enum all; enum all-external; enum "all-external allow-default"; enum "all-external allow-default-and-type4"; enum all-summary-external; enum "all-summary-external allow-default"; enum "all-summary-external allow-default-and-type4"; }
+            }
+            leaf dead-interval {
+              icx:cli "ip ospf dead-interval {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            leaf hello-interval {
+              icx:cli "ip ospf hello-interval {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            list md5-authentication {
+              icx:evidence typed;
+              key "key-id";
+              ordered-by user;
+              leaf key-id {
+                type uint8 { range "1..255"; }
+              }
+              leaf key {
+                icx:cli "ip ospf md5-authentication key-id {key-id} key {}";
+                type key-string;
+              }
+            }
+            leaf md5-key-activation-wait-time {
+              icx:cli "ip ospf md5-authentication key-activation-wait-time {}";
+              icx:evidence typed;
+              type uint16 { range "0..14400"; }
+            }
+            leaf mtu-ignore {
+              icx:cli "ip ospf mtu-ignore";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf network {
+              icx:cli "ip ospf network {}";
+              icx:evidence typed;
+              type enumeration { enum broadcast; enum non-broadcast; enum point-to-point; }
+            }
+            leaf passive {
+              icx:cli "ip ospf passive";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf priority {
+              icx:cli "ip ospf priority {}";
+              icx:evidence printed;
+              type uint8 { range "0..255"; }
+            }
+            leaf retransmit-interval {
+              icx:cli "ip ospf retransmit-interval {}";
+              icx:evidence typed;
+              type uint16 { range "0..3600"; }
+            }
+            leaf transmit-delay {
+              icx:cli "ip ospf transmit-delay {}";
+              icx:evidence typed;
+              type uint16 { range "0..3600"; }
+            }
+          }
+          list access-group {
+            icx:cli "ip access-group {acl} {direction}";
+            key "direction";
+            leaf direction {
+              type enumeration { enum in; enum out; }
+            }
+            leaf acl {
+              type string;
+            }
+          }
+          list helper-address {
+            icx:cli "ip helper-address {index} {address}";
+            icx:evidence typed;
+            if-feature router-image;
+            key "index";
+            ordered-by user;
+            leaf index {
+              type uint8 { range "1..16"; }
+            }
+            leaf address {
+              type inet:ipv4-address-no-zone;
+            }
+          }
+        }
+        leaf bandwidth {
+          icx:cli "bandwidth {}";
+          icx:evidence printed;
+          if-feature router-image;
+          type uint32 { range "0..4294967295"; }
+        }
+        container ipv6 {
+          leaf-list address {
+            icx:cli "ipv6 address {}";
+            icx:evidence printed;
+            if-feature router-image;
+            type ipv6-interface-address;
+            ordered-by user;
+          }
+          leaf enable {
+            icx:cli "ipv6 enable";
+            icx:evidence printed;
+            if-feature router-image;
+            type empty;
+          }
+          container ospf {
+            if-feature router-image;
+            leaf area {
+              icx:cli "ipv6 ospf area {}";
+              icx:evidence printed;
+              type ospf-area;
+            }
+            leaf active {
+              icx:cli "ipv6 ospf active";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf cost {
+              icx:cli "ipv6 ospf cost {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            leaf dead-interval {
+              icx:cli "ipv6 ospf dead-interval {}";
+              icx:evidence typed;
+              type uint32 { range "1..2147483647"; }
+            }
+            leaf hello-interval {
+              icx:cli "ipv6 ospf hello-interval {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            leaf mtu-ignore {
+              icx:cli "ipv6 ospf mtu-ignore";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf network {
+              icx:cli "ipv6 ospf network {}";
+              icx:evidence typed;
+              type enumeration { enum broadcast; enum point-to-multipoint; }
+            }
+            leaf passive {
+              icx:cli "ipv6 ospf passive";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf priority {
+              icx:cli "ipv6 ospf priority {}";
+              icx:evidence typed;
+              type uint8 { range "0..255"; }
+            }
+            leaf retransmit-interval {
+              icx:cli "ipv6 ospf retransmit-interval {}";
+              icx:evidence typed;
+              type uint16 { range "0..3600"; }
+            }
+            leaf transmit-delay {
+              icx:cli "ipv6 ospf transmit-delay {}";
+              icx:evidence typed;
+              type uint16 { range "0..3600"; }
+            }
+          }
+          list traffic-filter {
+            icx:cli "ipv6 traffic-filter {acl} {direction}";
+            key "direction";
+            leaf direction {
+              type enumeration { enum in; enum out; }
+            }
+            leaf acl {
+              type string;
+            }
+          }
+        }
+        leaf-list use-radius-server {
+          icx:cli "use-radius-server {}";
+          type inet:ip-address-no-zone;
+          ordered-by user;
+        }
+        container dual-mode {
+          icx:cli "dual-mode [  {vlan}]";
+          presence "The command is configured.";
+          leaf vlan {
+            type uint16 { range "1..4094"; }
+          }
+        }
+        container dhcp-snooping {
+          icx:evidence typed;
+          leaf trust {
+            icx:cli "dhcp snooping trust";
+            icx:evidence captured;
+            type empty;
+          }
+          leaf client-learning-disable {
+            icx:cli "dhcp snooping client-learning disable";
+            icx:evidence captured;
+            type empty;
+          }
+        }
+        container stp {
+          icx:evidence typed;
+          leaf root-protect {
+            icx:cli "spanning-tree root-protect";
+            icx:evidence captured;
+            type empty;
+          }
+          leaf designated-protect {
+            icx:cli "spanning-tree designated-protect";
+            icx:evidence captured;
+            type empty;
+          }
+        }
+        container arp-inspection {
+          icx:evidence typed;
+          leaf trust {
+            icx:cli "arp inspection trust";
+            icx:evidence captured;
+            type empty;
+          }
+        }
+        container source-guard {
+          icx:evidence typed;
+          leaf enable {
+            icx:cli "source-guard enable";
+            icx:evidence captured;
+            type empty;
+          }
+        }
+        container inline-power {
+          icx:cli "inline power [power-by-class {power-by-class}] [power-limit {power-limit}] [priority {priority}]";
+          presence "The command is configured.";
+          leaf power-by-class {
+            icx:evidence typed;
+            type uint8 { range "0..4"; }
+          }
+          leaf power-limit {
+            icx:evidence typed;
+            type uint32 { range "1000..95000"; }
+          }
+          leaf priority {
+            icx:evidence typed;
+            type uint8 { range "1..3"; }
+          }
+        }
+        leaf voice-vlan {
+          icx:cli "voice-vlan {}";
+          type uint16 { range "1..4094"; }
+        }
+        leaf pvstplus-protect {
+          icx:cli "pvstplus-protect";
+          type empty;
+        }
+        leaf stp-protect {
+          icx:cli "stp-protect";
+          type empty;
+        }
+        container limit {
+          container broadcast-limit {
+            icx:cli "broadcast limit {rate}";
+            presence "The command is configured.";
+            leaf rate {
+              type uint32 { range "0..4294967295"; }
+            }
+          }
+          container multicast-limit {
+            icx:cli "multicast limit";
+            presence "The command is configured.";
+          }
+          container unknown-unicast-limit {
+            icx:cli "unknown-unicast limit";
+            presence "The command is configured.";
+          }
+        }
+        leaf stp-bpdu-guard {
+          icx:cli "stp-bpdu-guard";
+          type empty;
+        }
+        leaf raguard {
+          icx:cli "raguard {}";
+          type enumeration { enum trust; enum untrust; enum host; }
+          default "host";
+        }
+        container optical-monitor {
+          icx:cli "optical-monitor [{interval}]";
+          icx:evidence printed;
+          presence "The command is configured.";
+          leaf interval {
+            type uint16 { range "0..65535"; }
+          }
+        }
+        container port-security {
+          icx:cli "port security";
+          presence "The command is configured.";
+          leaf enable {
+            icx:cli "enable";
+            type empty;
+          }
+          leaf maximum {
+            icx:cli "maximum {}";
+            type uint16 { range "0..4160"; }
+          }
+          container age {
+            icx:cli "age {minutes} [absolute {absolute}]";
+            presence "The command is configured.";
+            leaf minutes {
+              type uint16 { range "0..1440"; }
+            }
+            leaf absolute {
+              type empty;
+            }
+          }
+          container violation {
+            icx:cli "violation {action} [{minutes}]";
+            presence "The command is configured.";
+            leaf action {
+              type enumeration { enum restrict; enum shutdown; }
+            }
+            leaf minutes {
+              type uint16 { range "0..1440"; }
+            }
+          }
+          list secure-mac-address {
+            icx:cli "secure-mac-address {mac} [{vlan}]";
+            key "mac";
+            ordered-by user;
+            leaf mac {
+              type mac-address;
+            }
+            leaf vlan {
+              type uint16 { range "1..4094"; }
+            }
+          }
+        }
+      }
+      list ve {
+        icx:cli "interface ve {id}";
+        if-feature router-image;
+        key "id";
+        ordered-by user;
+        leaf id {
+          type uint16 { range "1..4095"; }
+        }
+        leaf port-name {
+          icx:cli "port-name {}";
+          icx:evidence printed;
+          icx:quoted;
+          type string { pattern '\S+( +\S+)*'; }
+        }
+        container vrf {
+          leaf forwarding {
+            icx:cli "vrf forwarding {}";
+            type string;
+          }
+        }
+        container ip {
+          leaf-list address {
+            icx:cli "ip address {}";
+            type ipv4-interface-address;
+            ordered-by user;
+          }
+          container ospf {
+            leaf area {
+              icx:cli "ip ospf area {}";
+              icx:evidence printed;
+              type ospf-area;
+            }
+            leaf active {
+              icx:cli "ip ospf active";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf auth-change-wait-time {
+              icx:cli "ip ospf auth-change-wait-time {}";
+              icx:evidence typed;
+              type uint16 { range "0..14400"; }
+            }
+            leaf authentication-key {
+              icx:cli "ip ospf authentication-key {}";
+              icx:evidence printed;
+              type key-string;
+            }
+            leaf cost {
+              icx:cli "ip ospf cost {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            leaf database-filter {
+              icx:cli "ip ospf database-filter {} out";
+              icx:evidence typed;
+              type enumeration { enum all; enum all-external; enum "all-external allow-default"; enum "all-external allow-default-and-type4"; enum all-summary-external; enum "all-summary-external allow-default"; enum "all-summary-external allow-default-and-type4"; }
+            }
+            leaf dead-interval {
+              icx:cli "ip ospf dead-interval {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            leaf hello-interval {
+              icx:cli "ip ospf hello-interval {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            list md5-authentication {
+              icx:evidence typed;
+              key "key-id";
+              ordered-by user;
+              leaf key-id {
+                type uint8 { range "1..255"; }
+              }
+              leaf key {
+                icx:cli "ip ospf md5-authentication key-id {key-id} key {}";
+                type key-string;
+              }
+            }
+            leaf md5-key-activation-wait-time {
+              icx:cli "ip ospf md5-authentication key-activation-wait-time {}";
+              icx:evidence typed;
+              type uint16 { range "0..14400"; }
+            }
+            leaf mtu-ignore {
+              icx:cli "ip ospf mtu-ignore";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf network {
+              icx:cli "ip ospf network {}";
+              icx:evidence typed;
+              type enumeration { enum broadcast; enum non-broadcast; enum point-to-point; }
+            }
+            leaf passive {
+              icx:cli "ip ospf passive";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf priority {
+              icx:cli "ip ospf priority {}";
+              icx:evidence printed;
+              type uint8 { range "0..255"; }
+            }
+            leaf retransmit-interval {
+              icx:cli "ip ospf retransmit-interval {}";
+              icx:evidence typed;
+              type uint16 { range "0..3600"; }
+            }
+            leaf transmit-delay {
+              icx:cli "ip ospf transmit-delay {}";
+              icx:evidence typed;
+              type uint16 { range "0..3600"; }
+            }
+          }
+          list access-group {
+            icx:cli "ip access-group {acl} {direction}";
+            icx:evidence typed;
+            key "direction";
+            leaf direction {
+              type enumeration { enum in; enum out; }
+            }
+            leaf acl {
+              type string;
+            }
+          }
+          list helper-address {
+            icx:cli "ip helper-address {index} {address}";
+            icx:evidence typed;
+            key "index";
+            ordered-by user;
+            leaf index {
+              type uint8 { range "1..16"; }
+            }
+            leaf address {
+              type inet:ipv4-address-no-zone;
+            }
+          }
+        }
+        leaf bandwidth {
+          icx:cli "bandwidth {}";
+          icx:evidence printed;
+          type uint32 { range "0..4294967295"; }
+        }
+        container ipv6 {
+          leaf-list address {
+            icx:cli "ipv6 address {}";
+            type ipv6-interface-address;
+            ordered-by user;
+          }
+          leaf enable {
+            icx:cli "ipv6 enable";
+            icx:evidence printed;
+            type empty;
+          }
+          container ospf {
+            leaf area {
+              icx:cli "ipv6 ospf area {}";
+              icx:evidence printed;
+              type ospf-area;
+            }
+            leaf active {
+              icx:cli "ipv6 ospf active";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf cost {
+              icx:cli "ipv6 ospf cost {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            leaf dead-interval {
+              icx:cli "ipv6 ospf dead-interval {}";
+              icx:evidence typed;
+              type uint32 { range "1..2147483647"; }
+            }
+            leaf hello-interval {
+              icx:cli "ipv6 ospf hello-interval {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            leaf mtu-ignore {
+              icx:cli "ipv6 ospf mtu-ignore";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf network {
+              icx:cli "ipv6 ospf network {}";
+              icx:evidence typed;
+              type enumeration { enum broadcast; enum point-to-multipoint; }
+            }
+            leaf passive {
+              icx:cli "ipv6 ospf passive";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf priority {
+              icx:cli "ipv6 ospf priority {}";
+              icx:evidence typed;
+              type uint8 { range "0..255"; }
+            }
+            leaf retransmit-interval {
+              icx:cli "ipv6 ospf retransmit-interval {}";
+              icx:evidence typed;
+              type uint16 { range "0..3600"; }
+            }
+            leaf transmit-delay {
+              icx:cli "ipv6 ospf transmit-delay {}";
+              icx:evidence typed;
+              type uint16 { range "0..3600"; }
+            }
+          }
+          list traffic-filter {
+            icx:cli "ipv6 traffic-filter {acl} {direction}";
+            icx:evidence typed;
+            key "direction";
+            leaf direction {
+              type enumeration { enum in; enum out; }
+            }
+            leaf acl {
+              type string;
+            }
+          }
+        }
+      }
+      list loopback {
+        icx:cli "interface loopback {id}";
+        icx:evidence typed;
+        if-feature router-image;
+        key "id";
+        ordered-by user;
+        leaf id {
+          type uint8 { range "1..64"; }
+        }
+        container vrf {
+          leaf forwarding {
+            icx:cli "vrf forwarding {}";
+            type string;
+          }
+        }
+        container ip {
+          leaf-list address {
+            icx:cli "ip address {}";
+            type ipv4-interface-address;
+            ordered-by user;
+          }
+          container ospf {
+            leaf area {
+              icx:cli "ip ospf area {}";
+              type ospf-area;
+            }
+            leaf active {
+              icx:cli "ip ospf active";
+              type empty;
+            }
+            leaf auth-change-wait-time {
+              icx:cli "ip ospf auth-change-wait-time {}";
+              type uint16 { range "0..14400"; }
+            }
+            leaf authentication-key {
+              icx:cli "ip ospf authentication-key {}";
+              type key-string;
+            }
+            leaf cost {
+              icx:cli "ip ospf cost {}";
+              type uint16 { range "1..65535"; }
+            }
+            leaf database-filter {
+              icx:cli "ip ospf database-filter {} out";
+              type enumeration { enum all; enum all-external; enum "all-external allow-default"; enum "all-external allow-default-and-type4"; enum all-summary-external; enum "all-summary-external allow-default"; enum "all-summary-external allow-default-and-type4"; }
+            }
+            leaf dead-interval {
+              icx:cli "ip ospf dead-interval {}";
+              type uint16 { range "1..65535"; }
+            }
+            leaf hello-interval {
+              icx:cli "ip ospf hello-interval {}";
+              type uint16 { range "1..65535"; }
+            }
+            list md5-authentication {
+              key "key-id";
+              ordered-by user;
+              leaf key-id {
+                type uint8 { range "1..255"; }
+              }
+              leaf key {
+                icx:cli "ip ospf md5-authentication key-id {key-id} key {}";
+                type key-string;
+              }
+            }
+            leaf md5-key-activation-wait-time {
+              icx:cli "ip ospf md5-authentication key-activation-wait-time {}";
+              type uint16 { range "0..14400"; }
+            }
+            leaf mtu-ignore {
+              icx:cli "ip ospf mtu-ignore";
+              type empty;
+            }
+            leaf network {
+              icx:cli "ip ospf network {}";
+              type enumeration { enum broadcast; enum non-broadcast; enum point-to-point; }
+            }
+            leaf passive {
+              icx:cli "ip ospf passive";
+              type empty;
+            }
+            leaf priority {
+              icx:cli "ip ospf priority {}";
+              type uint8 { range "0..255"; }
+            }
+            leaf retransmit-interval {
+              icx:cli "ip ospf retransmit-interval {}";
+              type uint16 { range "0..3600"; }
+            }
+            leaf transmit-delay {
+              icx:cli "ip ospf transmit-delay {}";
+              type uint16 { range "0..3600"; }
+            }
+          }
+        }
+        container ipv6 {
+          leaf-list address {
+            icx:cli "ipv6 address {}";
+            type ipv6-interface-address;
+            ordered-by user;
+          }
+          container ospf {
+            leaf area {
+              icx:cli "ipv6 ospf area {}";
+              type ospf-area;
+            }
+            leaf active {
+              icx:cli "ipv6 ospf active";
+              type empty;
+            }
+            leaf cost {
+              icx:cli "ipv6 ospf cost {}";
+              type uint16 { range "1..65535"; }
+            }
+            leaf dead-interval {
+              icx:cli "ipv6 ospf dead-interval {}";
+              type uint32 { range "1..2147483647"; }
+            }
+            leaf hello-interval {
+              icx:cli "ipv6 ospf hello-interval {}";
+              type uint16 { range "1..65535"; }
+            }
+            leaf mtu-ignore {
+              icx:cli "ipv6 ospf mtu-ignore";
+              type empty;
+            }
+            leaf network {
+              icx:cli "ipv6 ospf network {}";
+              type enumeration { enum broadcast; enum point-to-multipoint; }
+            }
+            leaf passive {
+              icx:cli "ipv6 ospf passive";
+              type empty;
+            }
+            leaf priority {
+              icx:cli "ipv6 ospf priority {}";
+              type uint8 { range "0..255"; }
+            }
+            leaf retransmit-interval {
+              icx:cli "ipv6 ospf retransmit-interval {}";
+              type uint16 { range "0..3600"; }
+            }
+            leaf transmit-delay {
+              icx:cli "ipv6 ospf transmit-delay {}";
+              type uint16 { range "0..3600"; }
+            }
+          }
+        }
+      }
+      list tunnel {
+        icx:cli "interface tunnel {id}";
+        icx:evidence printed;
+        if-feature router-image;
+        key "id";
+        ordered-by user;
+        leaf id {
+          type uint8 { range "1..64"; }
+        }
+        leaf port-name {
+          icx:cli "port-name {}";
+          icx:quoted;
+          type string { pattern '\S+( +\S+)*'; }
+        }
+        container vrf {
+          leaf forwarding {
+            icx:cli "vrf forwarding {}";
+            icx:evidence typed;
+            type string;
+          }
+        }
+        container tunnel {
+          leaf mode {
+            icx:cli "tunnel mode {}";
+            icx:evidence typed;
+            type enumeration { enum "gre ip"; enum ipv6ip; }
+          }
+          leaf source {
+            icx:cli "tunnel source {}";
+            type union { type inet:ipv4-address-no-zone; type interface-ref; }
+          }
+          leaf destination {
+            icx:cli "tunnel destination {}";
+            type inet:ipv4-address-no-zone;
+          }
+          leaf loopback {
+            icx:cli "tunnel loopback {}";
+            icx:evidence typed;
+            type port;
+          }
+          container path-mtu-discovery {
+            icx:evidence typed;
+            leaf disable {
+              icx:cli "tunnel path-mtu-discovery disable";
+              type empty;
+            }
+          }
+        }
+        container keepalive {
+          icx:cli "keepalive {interval} {retries}";
+          icx:evidence typed;
+          presence "The command is configured.";
+          leaf interval {
+            type uint16 { range "2..32767"; }
+          }
+          leaf retries {
+            type uint8 { range "1..255"; }
+          }
+        }
+        container ip {
+          leaf-list address {
+            icx:cli "ip address {}";
+            icx:evidence typed;
+            type ipv4-interface-address;
+            ordered-by user;
+          }
+          leaf mtu {
+            icx:cli "ip mtu {}";
+            icx:evidence typed;
+            type uint16 { range "576..1476"; }
+          }
+          container ospf {
+            leaf area {
+              icx:cli "ip ospf area {}";
+              icx:evidence typed;
+              type ospf-area;
+            }
+            leaf active {
+              icx:cli "ip ospf active";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf auth-change-wait-time {
+              icx:cli "ip ospf auth-change-wait-time {}";
+              icx:evidence typed;
+              type uint16 { range "0..14400"; }
+            }
+            leaf authentication-key {
+              icx:cli "ip ospf authentication-key {}";
+              icx:evidence typed;
+              type key-string;
+            }
+            leaf cost {
+              icx:cli "ip ospf cost {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            leaf database-filter {
+              icx:cli "ip ospf database-filter {} out";
+              icx:evidence typed;
+              type enumeration { enum all; enum all-external; enum "all-external allow-default"; enum "all-external allow-default-and-type4"; enum all-summary-external; enum "all-summary-external allow-default"; enum "all-summary-external allow-default-and-type4"; }
+            }
+            leaf dead-interval {
+              icx:cli "ip ospf dead-interval {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            leaf hello-interval {
+              icx:cli "ip ospf hello-interval {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            list md5-authentication {
+              icx:evidence typed;
+              key "key-id";
+              ordered-by user;
+              leaf key-id {
+                type uint8 { range "1..255"; }
+              }
+              leaf key {
+                icx:cli "ip ospf md5-authentication key-id {key-id} key {}";
+                type key-string;
+              }
+            }
+            leaf md5-key-activation-wait-time {
+              icx:cli "ip ospf md5-authentication key-activation-wait-time {}";
+              icx:evidence typed;
+              type uint16 { range "0..14400"; }
+            }
+            leaf mtu-ignore {
+              icx:cli "ip ospf mtu-ignore";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf network {
+              icx:cli "ip ospf network {}";
+              icx:evidence typed;
+              type enumeration { enum broadcast; enum non-broadcast; enum point-to-point; }
+            }
+            leaf passive {
+              icx:cli "ip ospf passive";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf priority {
+              icx:cli "ip ospf priority {}";
+              icx:evidence typed;
+              type uint8 { range "0..255"; }
+            }
+            leaf retransmit-interval {
+              icx:cli "ip ospf retransmit-interval {}";
+              icx:evidence typed;
+              type uint16 { range "0..3600"; }
+            }
+            leaf transmit-delay {
+              icx:cli "ip ospf transmit-delay {}";
+              icx:evidence typed;
+              type uint16 { range "0..3600"; }
+            }
+          }
+          list access-group {
+            icx:cli "ip access-group {acl} {direction}";
+            icx:evidence typed;
+            key "direction";
+            leaf direction {
+              type enumeration { enum in; enum out; }
+            }
+            leaf acl {
+              type string;
+            }
+          }
+        }
+        container ipv6 {
+          leaf-list address {
+            icx:cli "ipv6 address {}";
+            type ipv6-interface-address;
+            ordered-by user;
+          }
+          container ospf {
+            leaf area {
+              icx:cli "ipv6 ospf area {}";
+              type ospf-area;
+            }
+            leaf active {
+              icx:cli "ipv6 ospf active";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf cost {
+              icx:cli "ipv6 ospf cost {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            leaf dead-interval {
+              icx:cli "ipv6 ospf dead-interval {}";
+              icx:evidence typed;
+              type uint32 { range "1..2147483647"; }
+            }
+            leaf hello-interval {
+              icx:cli "ipv6 ospf hello-interval {}";
+              icx:evidence typed;
+              type uint16 { range "1..65535"; }
+            }
+            leaf mtu-ignore {
+              icx:cli "ipv6 ospf mtu-ignore";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf network {
+              icx:cli "ipv6 ospf network {}";
+              icx:evidence typed;
+              type enumeration { enum broadcast; enum point-to-multipoint; }
+            }
+            leaf passive {
+              icx:cli "ipv6 ospf passive";
+              icx:evidence typed;
+              type empty;
+            }
+            leaf priority {
+              icx:cli "ipv6 ospf priority {}";
+              icx:evidence typed;
+              type uint8 { range "0..255"; }
+            }
+            leaf retransmit-interval {
+              icx:cli "ipv6 ospf retransmit-interval {}";
+              icx:evidence typed;
+              type uint16 { range "0..3600"; }
+            }
+            leaf transmit-delay {
+              icx:cli "ipv6 ospf transmit-delay {}";
+              icx:evidence typed;
+              type uint16 { range "0..3600"; }
+            }
+          }
+        }
+      }
+    }
+    container router {
+      if-feature router-image;
+      container bgp {
+        icx:cli "router bgp";
+        presence "The command is configured.";
+        leaf local-as {
+          icx:cli "local-as {}";
+          type uint32 { range "1..4294967295"; }
+        }
+        list address-family {
+          icx:cli "address-family {afi} unicast";
+          key "afi";
+          ordered-by user;
+          leaf afi {
+            type enumeration { enum ipv4; enum ipv6; }
+          }
+          leaf local-as {
+            icx:cli "local-as {}";
+            type uint32 { range "1..4294967295"; }
+          }
+          list neighbor {
+            key "address";
+            ordered-by user;
+            leaf address {
+              type inet:ip-address-no-zone;
+            }
+            leaf remote-as {
+              icx:cli "neighbor {address} remote-as {}";
+              type uint32 { range "1..4294967295"; }
+            }
+            leaf activate {
+              icx:cli "neighbor {address} activate";
+              type boolean;
+              default true;
+            }
+          }
+          list redistribute {
+            icx:cli "redistribute {source}";
+            key "source";
+            ordered-by user;
+            leaf source {
+              type enumeration { enum connected; enum static; enum ospf; enum rip; }
+            }
+          }
+        }
+        list vrf-address-family {
+          icx:cli "address-family {afi} unicast vrf {vrf}";
+          key "afi vrf";
+          ordered-by user;
+          leaf afi {
+            type enumeration { enum ipv4; enum ipv6; }
+          }
+          leaf vrf {
+            type string;
+          }
+          leaf local-as {
+            icx:cli "local-as {}";
+            type uint32 { range "1..4294967295"; }
+          }
+          list neighbor {
+            key "address";
+            ordered-by user;
+            leaf address {
+              type inet:ip-address-no-zone;
+            }
+            leaf remote-as {
+              icx:cli "neighbor {address} remote-as {}";
+              type uint32 { range "1..4294967295"; }
+            }
+            leaf activate {
+              icx:cli "neighbor {address} activate";
+              type boolean;
+              default true;
+            }
+          }
+          list redistribute {
+            icx:cli "redistribute {source}";
+            key "source";
+            ordered-by user;
+            leaf source {
+              type enumeration { enum connected; enum static; enum ospf; enum rip; }
+            }
+          }
+        }
+      }
+    }
+    container lldp {
+      leaf run {
+        icx:cli "lldp run";
+        type empty;
+      }
+    }
+  }
+}

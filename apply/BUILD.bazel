@@ -1,0 +1,32 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "apply",
+    srcs = [
+        "apply.go",
+        "lines.go",
+        "progress.go",
+    ],
+    importpath = "github.com/uubk/icx-gnmi/apply",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//conf",
+        "//fastiron",
+        "//plan",
+        "//session",
+    ],
+)
+
+go_test(
+    name = "apply_test",
+    srcs = [
+        "apply_test.go",
+        "example_test.go",
+    ],
+    deps = [
+        ":apply",
+        "//conf",
+        "//fastiron",
+        "//sim",
+    ],
+)

@@ -1,0 +1,83 @@
+package gateway
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net"
+	"net/netip"
+	"time"
+
+	"github.com/uubk/icx-gnmi/internal/transcript"
+	"github.com/uubk/icx-gnmi/session"
+)
+
+// dialer is how to open a CLI session on the switch.
+type dialer struct {
+	dial func(ctx context.Context) (io.ReadWriteCloser, error)
+	opts session.Options
+	// upload copies a file to the switch over a connection of its own.
+	upload func(ctx context.Context, u session.Upload) error
+}
+
+// newDialer reads what the options of a switch say of reaching it. With
+// -record, every session it opens is recorded.
+func newDialer(ctx context.Context, o options) (dialer, error) {
+	target, sopts, err := o.reach.Resolve(ctx)
+	if err != nil {
+		return dialer{}, err
+	}
+	dial := func(ctx context.Context) (io.ReadWriteCloser, error) { return session.DialSSH(ctx, target) }
+	if o.record != "" {
+		dir, err := transcript.OpenDir(o.record)
+		if err != nil {
+			return dialer{}, err
+		}
+		dial = func(ctx context.Context) (io.ReadWriteCloser, error) {
+			rw, err := session.DialSSH(ctx, target)
+			if err != nil {
+				return nil, err
+			}
+			rec, err := dir.Record(rw)
+			if err != nil {
+				rw.Close()
+				return nil, err
+			}
+			return rec, nil
+		}
+	}
+	upload := func(ctx context.Context, u session.Upload) error { return session.SCP(ctx, target, u) }
+	return dialer{dial: dial, opts: sopts, upload: upload}, nil
+}
+
+// resolveTimeout bounds resolving the name of a switch at the start, which
+// every target waits for, and in a Set of the gateway, which every other
+// such Set waits for; the switches of either are resolved side by side.
+const resolveTimeout = 30 * time.Second
+
+// senders are the addresses whose syslog messages are those of the switch:
+// those given, or those of the switch, which r resolves within wait.
+func senders(ctx context.Context, o options, r *net.Resolver, wait time.Duration) ([]netip.Addr, error) {
+	var out []netip.Addr
+	for _, s := range o.syslogSenders {
+		a, err := netip.ParseAddr(s)
+		if err != nil {
+			return nil, fmt.Errorf("-%s: %w", flagSyslogSender, err)
+		}
+		out = append(out, a)
+	}
+	if len(out) > 0 {
+		return out, nil
+	}
+	host := o.reach.Host()
+	if a, err := netip.ParseAddr(host); err == nil {
+		return []netip.Addr{a}, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	out, err := r.LookupNetIP(ctx, "ip", host)
+	if err != nil {
+		return nil, fmt.Errorf("the addresses of the switch, for its syslog messages (-%s gives them): %w", flagSyslogSender, err)
+	}
+	return out, nil
+}

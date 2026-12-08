@@ -1,0 +1,33 @@
+Console connections (by unit number):
+ 1	established, monitor enabled, user is admin, privilege super-user
+	21 hour(s) 45 minute(s) 41 second(s) in idle
+Telnet server status: Disabled
+Telnet connections (inbound):
+ 1	closed
+ 2	closed
+ 3	closed
+ 4	closed
+ 5	closed
+Telnet connections (outbound):
+ 6	closed
+ 7	closed
+ 8	closed
+ 9	closed
+ 10	closed
+SSH server status: Enabled
+SSH copy-received-cos status: Disabled
+SSH connections:
+SSH connections (inbound):
+ 1	established, client ip address 198.19.201.106, server hostkey RSA, user is admin, privilege super-user
+	using vrf default-vrf.
+	you are connecting to this session
+ 2	closed
+ 3	closed
+ 4	closed
+ 5	closed
+SSH connection (outbound):
+ 6	closed
+ 7	closed
+ 8	closed
+ 9	closed
+ 10	closed

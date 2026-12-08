@@ -1,0 +1,10 @@
+  BGP4 Summary 
+  Router ID: 198.51.100.2   Local AS Number: 64504
+  Confederation Identifier: not configured
+  Confederation Peers: 
+  Maximum Number of IP ECMP Paths Supported for Load Sharing: 1
+  Number of Neighbors Configured: 0, UP: 0
+  Number of Routes Installed: 0
+  Number of Routes Advertising to All Neighbors: 0 (0 entries)
+  Number of Attribute Entries Installed: 0
+  Neighbor Address          AS#         State   Time          Rt:Accepted Filtered Sent     ToSend

@@ -1,0 +1,8 @@
+Total number of VRFs configured: 2
+Status Codes - A:active, D:pending deletion, I:inactive
+Name                 Default RD          vrf|v4|v6 V4Routes V6Routes Interfaces
+blue                 64504:1             A  | A| A       26       13 ve1242                
+mgmt                 (not set)           I  | I| I        0        0                       
+
+Total number of IPv4 unicast route for all non-default VRF is 26
+Total number of IPv6 unicast route for all non-default VRF is 13

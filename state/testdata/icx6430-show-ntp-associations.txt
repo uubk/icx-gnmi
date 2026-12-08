@@ -1,0 +1,4 @@
+   address         ref clock      st  when  poll reach  delay   offset  disp
+*~198.19.35.0     GPSa             1    13    64   377 13.227  -0.3360  2.333
++~198.19.35.4     GPSa             1    47    64   377 13.339  -0.3360  4.333
+* synced, # selected, + candidate, - outlayer, x falseticker, ~ configured

@@ -1,0 +1,19 @@
+  BGP4 Summary 
+  Router ID: 192.0.2.1   Local AS Number: 64504
+  Confederation Identifier: not configured
+  Confederation Peers: 
+  Maximum Number of IP ECMP Paths Supported for Load Sharing: 1
+  Number of Neighbors Configured: 9, UP: 9
+  Number of Routes Installed: 31, Uses 2666 bytes
+  Number of Routes Advertising to All Neighbors: 104 (13 entries), Uses 624 bytes
+  Number of Attribute Entries Installed: 8, Uses 720 bytes
+  Neighbor Address          AS#         State   Time          Rt:Accepted Filtered Sent     ToSend
+  2001:db8:1:a001:1000:1000:1000:1002 64500       ESTAB   6d21h40m      0           0        13       0        
+  2001:db8:1:a001:1000:1000:1000:1003 64500       ESTAB   6d21h40m      4           0        9        0        
+  2001:db8:1:a001:1000:1000:1000:1004 64503       ESTAB   6d21h40m      3           0        13       0        
+  2001:db8:1:a001:1000:1000:1000:1013 64506       ESTAB   2d20h39m      4           0        9        0        
+  2001:db8:1:a001:1000:1000:1000:1021 64506       ESTAB   2d22h17m      4           0        12       0        
+  2001:db8:1:a001:1000:1000:1000:1022 64506       ESTAB   2d21h 8m      4           0        12       0        
+  2001:db8:1:a001:1000:1000:1000:10a3 64506       ESTAB   2d 3h59m      4           0        12       0        
+  2001:db8:1:a001:1000:1000:1000:10a4 64506       ESTAB   2d 4h53m      4           0        12       0        
+  2001:db8:1:a001:1000:1000:1000:10a5 64506       ESTAB   2d 5h24m      4           0        12       0        

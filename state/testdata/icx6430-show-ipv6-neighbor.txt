@@ -1,0 +1,5 @@
+Neighbor Entries in VRF: default-vrf
+ IPv6 Address                            LinkLayer-Addr State   Age Port               vlan  IsR  
+ fe80::e0:52ff:fe00:29                   02e0.5200.0029 STALE   567 e 1/3/1            6     1
+
+Total number of entries: 1

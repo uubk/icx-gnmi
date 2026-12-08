@@ -1,0 +1,90 @@
+module icx-system-oper {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-system-oper";
+  prefix system-oper;
+
+  organization "uubk";
+  description "The time sources of a FastIron switch and who is logged in to it, as the switch reports them.";
+
+  revision 2026-12-01;
+
+  container system-oper {
+    config false;
+    list ntp-association {
+      key "address";
+      description "The NTP servers and peers the switch knows";
+      leaf address {
+        type string;
+      }
+      leaf status {
+        description "synced, selected, candidate, outlier or falseticker; absent for none of them";
+        type string;
+      }
+      leaf configured {
+        type boolean;
+      }
+      leaf reference-clock {
+        type string;
+      }
+      leaf stratum {
+        type uint32;
+      }
+      leaf poll {
+        description "Seconds between two polls";
+        type uint32;
+      }
+      leaf reach {
+        description "The last eight polls, a bit each, in octal";
+        type string;
+      }
+      leaf delay {
+        description "Milliseconds";
+        type decimal64 { fraction-digits 4; }
+      }
+      leaf offset {
+        description "Milliseconds";
+        type decimal64 { fraction-digits 4; }
+      }
+      leaf dispersion {
+        description "Milliseconds";
+        type decimal64 { fraction-digits 4; }
+      }
+    }
+    list session {
+      key "line";
+      description "The sessions that are established, the one that reads this among them";
+      leaf line {
+        description "The kind and number of the line, like ssh-1";
+        type string;
+      }
+      leaf type {
+        description "console, telnet or ssh";
+        type string;
+      }
+      leaf id {
+        type uint32;
+      }
+      leaf direction {
+        description "inbound or outbound";
+        type string;
+      }
+      leaf user {
+        type string;
+      }
+      leaf address {
+        description "The address of the client";
+        type string;
+      }
+      leaf privilege {
+        type string;
+      }
+      leaf vrf-name {
+        type string;
+      }
+      leaf own {
+        description "The session that reads the state";
+        type boolean;
+      }
+    }
+  }
+}

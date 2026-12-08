@@ -1,0 +1,54 @@
+module icx-multicast-oper {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-multicast-oper";
+  prefix multicast-oper;
+
+  organization "uubk";
+  description "The multicast groups IGMP snooping of a FastIron switch has learned, as the switch reports them.";
+
+  revision 2026-12-01;
+
+  container multicast-oper {
+    config false;
+    list vlan {
+      key "id";
+      description "VLANs with groups";
+      leaf id {
+        type uint16 { range "1..4095"; }
+      }
+      leaf groups {
+        description "The groups the switch counts";
+        type uint32;
+      }
+      leaf group-ports {
+        description "The pairs of group and port the switch counts";
+        type uint32;
+      }
+      list group {
+        key "address port";
+        description "Groups by their address and the port with a member";
+        leaf address {
+          type string;
+        }
+        leaf port {
+          type string;
+        }
+        leaf static {
+          type boolean;
+        }
+        leaf querier {
+          description "What the switch prints as QR";
+          type boolean;
+        }
+        leaf mode {
+          description "exclude or include";
+          type string;
+        }
+        leaf sources {
+          description "The sources the switch counts";
+          type uint32;
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+Total number of IP routes: 2
+Type Codes - B:BGP D:Connected O:OSPF R:RIP S:Static; Cost - Dist/Metric
+BGP  Codes - i:iBGP e:eBGP
+OSPF Codes - i:Inter Area 1:External Type 1 2:External Type 2
+        Destination        Gateway         Port          Cost          Type Uptime
+1       0.0.0.0/0          198.51.100.1    ve 1243       1/1           S    82d1h 
+2       198.51.100.0/24    DIRECT          ve 1243       0/0           D    82d1h 

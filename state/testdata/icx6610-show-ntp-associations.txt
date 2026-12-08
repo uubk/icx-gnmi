@@ -1,0 +1,5 @@
+   address         ref clock      st  when  poll reach  delay   offset  disp
+*~198.18.97.15    PPS              1    58    64   377  0.994   0.0076  3.998
++~100.100.238.196 198.19.67.12     2     7    64   377  5.229  -0.5514  2.665
++~198.19.173.12   DCFb             1     5    64   377  1.775  -0.7766  4.112
+* synced, # selected, + candidate, - outlayer, x falseticker, ~ configured

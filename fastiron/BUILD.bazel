@@ -1,0 +1,46 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "fastiron",
+    srcs = [
+        "acl.go",
+        "auth.go",
+        "bgp.go",
+        "dhcp.go",
+        "grammar.go",
+        "image.go",
+        "interfaces.go",
+        "l2.go",
+        "mgmt.go",
+        "notes.go",
+        "ospf.go",
+        "refusals.go",
+        "refusals_port.go",
+        "routing.go",
+        "security.go",
+        "snmp.go",
+        "stp.go",
+    ],
+    importpath = "github.com/uubk/icx-gnmi/fastiron",
+    visibility = ["//visibility:public"],
+    deps = ["//conf"],
+)
+
+go_test(
+    name = "fastiron_test",
+    srcs = ["grammar_test.go"],
+    data = glob(["testdata/**"]) + [
+        "//yang",
+    ],
+    embed = [":fastiron"],
+    # yanglint, where it is installed.
+    env_inherit = ["PATH"],
+    deps = ["//conf"],
+)
+
+# The captures, for the tests of other packages that read them.
+filegroup(
+    name = "testdata",
+    srcs = glob(["testdata/**"]),
+    visibility = ["//:__subpackages__"],
+)

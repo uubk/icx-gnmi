@@ -1,0 +1,29 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+go_library(
+    name = "recovery_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/uubk/icx-gnmi/examples/recovery",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//apply",
+        "//reach",
+    ],
+)
+
+go_binary(
+    name = "recovery",
+    embed = [":recovery_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "recovery_test",
+    srcs = ["main_test.go"],
+    embed = [":recovery_lib"],
+    deps = [
+        "//apply",
+        "//fastiron",
+        "//sim",
+    ],
+)

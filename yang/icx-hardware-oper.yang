@@ -1,0 +1,246 @@
+module icx-hardware-oper {
+  yang-version 1.1;
+  namespace "urn:uubk:icx-hardware-oper";
+  prefix hardware-oper;
+
+  organization "uubk";
+  description "The units of a FastIron switch or stack, their power supplies, fans, temperatures and memory, the load of the processor and the media of the ports, as the switch reports them.";
+
+  revision 2026-12-01;
+
+  typedef mac-address {
+    type string { pattern '[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}'; }
+  }
+
+  container hardware-oper {
+    config false;
+    leaf model {
+      type string;
+    }
+    leaf started {
+      description "When the system started, as the switch prints it";
+      type string;
+    }
+    leaf-list boot-preference {
+      description "Where the system boots from, in the order in effect, like flash primary";
+      type string;
+    }
+    container cpu {
+      description "How busy the processor was over the last seconds, in percent";
+      leaf busy-1-sec {
+        type uint8 { range "0..100"; }
+      }
+      leaf busy-5-sec {
+        type uint8 { range "0..100"; }
+      }
+      leaf busy-60-sec {
+        type uint8 { range "0..100"; }
+      }
+      leaf busy-300-sec {
+        type uint8 { range "0..100"; }
+      }
+    }
+    list unit {
+      key "id";
+      description "The units of the stack; one for a switch alone";
+      leaf id {
+        type uint32;
+      }
+      leaf model {
+        type string;
+      }
+      leaf role {
+        description "active, standby, member or standalone";
+        type string;
+      }
+      leaf state {
+        description "local, remote or reserve";
+        type string;
+      }
+      leaf configuration {
+        description "static or dynamic";
+        type string;
+      }
+      leaf priority {
+        type uint32;
+      }
+      leaf mac {
+        type mac-address;
+      }
+      leaf comment {
+        type string;
+      }
+      leaf image {
+        description "The label of the software the unit runs";
+        type string;
+      }
+      leaf version {
+        type string;
+      }
+      leaf serial {
+        type string;
+      }
+      leaf uptime {
+        description "Seconds since the unit started";
+        type uint32;
+      }
+      container memory {
+        leaf total {
+          description "Bytes of memory";
+          type uint64;
+        }
+        leaf dynamic-total {
+          description "Bytes of dynamic memory";
+          type uint64;
+        }
+        leaf dynamic-free {
+          description "Bytes of dynamic memory that are free";
+          type uint64;
+        }
+        leaf used {
+          description "Dynamic memory in use, in percent";
+          type uint8 { range "0..100"; }
+        }
+      }
+      list module {
+        key "slot";
+        description "The modules of the unit";
+        leaf slot {
+          type uint32;
+        }
+        leaf description {
+          type string;
+        }
+      }
+      list power-supply {
+        key "id";
+        description "Power supplies";
+        leaf id {
+          type uint32;
+        }
+        leaf status {
+          description "ok, failed, or as printed; absent for one that is not present";
+          type string;
+        }
+        leaf type {
+          type string;
+        }
+      }
+      list fan {
+        key "id";
+        description "Fans";
+        leaf id {
+          type uint32;
+        }
+        leaf status {
+          description "ok, failed, or as printed";
+          type string;
+        }
+        leaf speed {
+          description "The speed level the fan runs at";
+          type uint32;
+        }
+      }
+      list temperature {
+        key "sensor";
+        description "Temperature sensors, in degrees Celsius";
+        leaf sensor {
+          type string;
+        }
+        leaf current {
+          type decimal64 { fraction-digits 1; }
+        }
+        leaf warning {
+          description "The level of a warning";
+          type decimal64 { fraction-digits 1; }
+        }
+        leaf shutdown {
+          description "The level at which the unit shuts down";
+          type decimal64 { fraction-digits 1; }
+        }
+      }
+      list stack-port {
+        key "id";
+        description "The stack ports of the unit";
+        leaf id {
+          type uint32;
+        }
+        leaf state {
+          description "up or down";
+          type string;
+        }
+        leaf ports {
+          description "The port, or the first and last port of its trunk, as printed";
+          type string;
+        }
+      }
+      leaf-list stack-up-port {
+        description "The stacking ports that are up";
+        type string;
+      }
+      list image-file {
+        key "name";
+        description "The software in the flash memory: primary, secondary, boot-monitor";
+        leaf name {
+          type string;
+        }
+        leaf size {
+          description "Bytes";
+          type uint64;
+        }
+        leaf version {
+          type string;
+        }
+        leaf file {
+          description "The name of the file the image was copied from";
+          type string;
+        }
+      }
+      leaf flash-free {
+        description "Bytes of the flash memory that are free";
+        type uint64;
+      }
+      list license {
+        key "index";
+        description "Licences of the unit";
+        leaf index {
+          type uint32;
+        }
+        leaf mode {
+          type string;
+        }
+        leaf name {
+          type string;
+        }
+        leaf lid {
+          description "The licence id or serial number the licence is for";
+          type string;
+        }
+        leaf type {
+          type string;
+        }
+        leaf status {
+          description "Active or Invalid, as printed";
+          type string;
+        }
+        leaf period {
+          type string;
+        }
+        leaf capacity {
+          type uint32;
+        }
+      }
+    }
+    list media {
+      key "port";
+      description "What stands in each port";
+      leaf port {
+        type string;
+      }
+      leaf type {
+        description "The medium as the switch prints it; EMPTY for none";
+        type string;
+      }
+    }
+  }
+}

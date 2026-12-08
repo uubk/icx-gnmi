@@ -1,0 +1,11 @@
+icx-transcript 1
+# opened 2026-11-27T17:33:01.804306Z
+< 0.001790 "SSH@sw-exampleCo-edge#"
+> 0.504367 "skip-page-display\r"
+< 0.513505 "skip-page-display\r\n"
+< 0.513505 "Disable page display mode\r\n"
+< 0.513505 "SSH@sw-exampleCo-edge#"
+> 0.514106 "exit\r"
+< 0.525059 "exit\r\n"
+< 0.525059 "SSH@sw-exampleCo-edge>"
+# closed after 0.526

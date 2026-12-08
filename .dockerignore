@@ -1,0 +1,4 @@
+# Dotfiles hold local credentials (.password) and tool state.
+.*
+bazel-*
+bin

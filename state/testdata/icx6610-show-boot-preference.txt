@@ -1,0 +1,6 @@
+Boot system preference(Configured):
+	Use Default
+
+Boot system preference(Default):
+	Boot system flash primary
+	Boot system flash secondary

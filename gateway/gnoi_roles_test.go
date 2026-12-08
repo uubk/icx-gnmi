@@ -2,6 +2,8 @@ package gateway
 
 import (
 	"context"
+	"errors"
+	"io"
 	"log/slog"
 	"net"
 	"os"
@@ -70,7 +72,9 @@ func TestOperationRoles(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if err := stream.Send(&ospb.InstallRequest{Request: &ospb.InstallRequest_TransferRequest{TransferRequest: &ospb.TransferRequest{Version: labelRunning}}}); err != nil {
+			// Send returns io.EOF when the server has already ended the
+			// stream; Recv then returns its status.
+			if err := stream.Send(&ospb.InstallRequest{Request: &ospb.InstallRequest_TransferRequest{TransferRequest: &ospb.TransferRequest{Version: labelRunning}}}); err != nil && !errors.Is(err, io.EOF) {
 				return err
 			}
 			_, err = stream.Recv()

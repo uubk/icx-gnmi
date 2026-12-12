@@ -190,7 +190,7 @@ func serve(ctx context.Context, l listeners, o options, log *slog.Logger) (err e
 	}
 	said := []any{"address", l.gnmi.Addr().String(), "targets", f.count()}
 	if l.metrics != nil {
-		wg.Go(func() { metrics.Serve(ctx, l.metrics, metrics.Handler(m.reg, m.status), log) })
+		wg.Go(func() { _ = metrics.Serve(ctx, l.metrics, metrics.Handler(m.reg, m.status), log) })
 		said = append(said, "metrics", l.metrics.Addr().String())
 	}
 	if listener != nil {

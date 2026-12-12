@@ -1804,6 +1804,11 @@ with BGP for IPv4 and IPv6) printed.
   (p. 272); no switch printed it. A line "Number of Neighbors is ..."
   before it, if there is one, is passed over. OSPFv3 neighbours are not
   read at all.
+- `if-index` of a port is computed, not read: no show command prints it.
+  The administration guide of 08.0.30 gives 64 indexes for each module,
+  which no command changes; four modules for each unit (2/1/1 is 257) is
+  what an ICX 7750 stack answered over SNMP, not an ICX 6xxx. The
+  management port, virtual interfaces and LAGs get none.
 - `show inline power detail`, which tells the PoE firmware of each unit:
   the ICX6430-C12 of one unit prints the build after the version (`02.3.9
   Build 036`), served as the file names it (`02.3.9.b036`, a guess from the
@@ -1979,6 +1984,9 @@ with BGP for IPv4 and IPv6) printed.
 - `show inline power` on a PoE stack, `show ip ospf neighbor` with
   neighbours, `show lldp neighbors detail` with LLDP on and no neighbour,
   BGP sessions in other states.
+- `if-index` against `ifDescr` of the switch over SNMP, on a stack for a
+  port of the second unit, and against the interfaces its sFlow samples
+  name.
 - Whether the router image knows `show ipv6 route summary` (the log names
   it once if not), and what the further areas cost: `show span` on a
   switch with many VLANs prints a table per VLAN.

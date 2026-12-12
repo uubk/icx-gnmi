@@ -164,6 +164,7 @@ func TestStateServed(t *testing.T) {
 		"/interfaces-oper/interface[name=1/1/1]/oper-state":                       `"down"`,
 		"/interfaces-oper/interface[name=1/3/5]/admin-state":                      `"down"`,
 		"/interfaces-oper/interface[name=1/1/2]/lag-id":                           `2`,
+		"/interfaces-oper/interface[name=1/3/5]/if-index":                         `133`,
 		"/interfaces-oper/interface[name=ve1242]/type":                            `"ve"`,
 		"/lldp-oper/interface[name=1/1/2]/neighbor[name=sw-exampleCo-a1]/port-id": `"1/1/7"`,
 		"/mac-oper/entry[vlan=1242][mac=0200.0000.0001]/port":                     `["1/1/2"]`,

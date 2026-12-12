@@ -25,6 +25,7 @@ const (
 	nodeCounters  = "counters"
 	nodeRates     = "rates"
 	leafName      = "name"
+	leafIfIndex   = "if-index"
 )
 
 // Kinds of interface.
@@ -55,6 +56,7 @@ var interfacesModule, interfacesRoot = module("interfaces",
 	list(nodeInterface, leafName, "Ports as the switch names them (1/1/1), the management port (mgmt1) and virtual interfaces (ve10)",
 		leaf(leafName, str),
 		leaf("type", conf.Enum(typeEthernet, typeManagement, typeVE, typeOther)),
+		leaf(leafIfIndex, uint32T, "The index SNMP and sFlow name a port by, from its unit, module and port; other interfaces have none"),
 		leaf("admin-state", str, "down for a disabled port, else up"),
 		leaf("oper-state", str, "up or down; another state of the link as the switch prints it, in lower case"),
 		leaf("description", str, "The port name"),
@@ -171,7 +173,7 @@ func (b *builder) interfacesBrief(text string) []conf.Tree {
 			b.skip("interface " + name + " (again)")
 			continue
 		}
-		e := conf.Tree{leafName: name, "type": interfaceType(name)}
+		e := b.interfaceEntry(name)
 		link := strings.ToLower(f[1])
 		admin, oper := stateUp, link
 		if strings.HasPrefix(link, disabledPrefix) {
@@ -204,6 +206,42 @@ func (b *builder) interfacesBrief(text string) []conf.Tree {
 		entries = append(entries, e)
 	}
 	return entries
+}
+
+func (b *builder) interfaceEntry(name string) conf.Tree {
+	e := conf.Tree{leafName: name, "type": interfaceType(name)}
+	if index, ok := ifIndex(name); ok {
+		b.put(e, interfacesRoot.Child(nodeInterface), leafIfIndex, strconv.Itoa(index))
+	}
+	return e
+}
+
+// FastIron 08.0.30 numbers 64 interface indexes for each module, which no
+// command changes, and a unit has four modules: 1/2/1 is 65 and 2/1/1 is 257.
+const (
+	ifIndexesPerModule = 64
+	modulesPerUnit     = 4
+)
+
+// ifIndex is the interface index of a port. No show command prints it.
+func ifIndex(port string) (int, bool) {
+	m := portRE.FindStringSubmatch(port)
+	if m == nil {
+		return 0, false
+	}
+	var n [3]int
+	for i, text := range m[1:] {
+		v, err := strconv.ParseUint(text, 10, 16)
+		if err != nil || v == 0 {
+			return 0, false
+		}
+		n[i] = int(v)
+	}
+	unit, module, number := n[0], n[1], n[2]
+	if module > modulesPerUnit || number > ifIndexesPerModule {
+		return 0, false
+	}
+	return ((unit-1)*modulesPerUnit+module-1)*ifIndexesPerModule + number, true
 }
 
 // interfaceType tells the kind of an interface from its name in the table.
@@ -279,7 +317,8 @@ func (b *builder) interfacesDetail(entries []conf.Tree, text string) []conf.Tree
 		if m := detailHead.FindStringSubmatch(l); m != nil {
 			name := detailName(m[1])
 			if cur = entry(entries, leafName, name); cur == nil {
-				cur = conf.Tree{leafName: name, "type": interfaceType(name), "admin-state": stateUp, "oper-state": m[3]}
+				cur = b.interfaceEntry(name)
+				cur["admin-state"], cur["oper-state"] = stateUp, m[3]
 				if strings.HasPrefix(m[2], disabledPrefix) {
 					cur["admin-state"] = stateDown
 				}

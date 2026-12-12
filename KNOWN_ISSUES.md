@@ -1937,12 +1937,14 @@ with BGP for IPv4 and IPv6) printed.
   flaps back within that keeps its old time.
 - The state session is one more SSH session on the switch, beside the
   one for the configuration, and types `skip-page-display`, show
-  commands, and the `ping` and `traceroute` of gNOI (`session.Show` and
-  `session.Probe` refuse anything else); the pollers wait while a probe
-  runs, up to 5 minutes. When it is lost,
+  commands and nothing else. When the state session is lost,
   the next read opens another, at most every 30 s; data is withdrawn after
   three intervals of failed reads (a path into the area is then
   Unavailable, the root leaves the area out).
+- Ping and Traceroute need a third SSH connection for the duration of
+  the probe. Whether the ICX6430 takes it is untested. It rejects
+  overlapping handshakes, so CLI dials take turns per target. An SCP
+  copy uses a separate connection outside that turn.
 - An area whose first command the switch does not know is served empty and
   asked again an hour later, not at the next poll; one the switch does not
   run (LLDP off, no OSPF, no IGMP snooping, no loop detection) is asked at
@@ -2386,7 +2388,7 @@ security guide that of 08.0.30n.
   clock. SetPackage, KillProcess and
   SwitchControlProcessor are Unimplemented.
 - Ping types `ping dest count n timeout ms [size b] [no-fragment]
-  [numeric]` on the session for state, and ran so on an ICX6430 on
+  [numeric]` on its own session. The command ran on an ICX6430 on
   08.0.30u, with replies, without, with `no-fragment`, to a name that
   does not resolve (`NotFound`) and to an address of its own, where it
   prints only "Ping self done." and every packet counts as answered.
@@ -2397,7 +2399,7 @@ security guide that of 08.0.30n.
   `InvalidArgument`. On a router image Ping types `ping [vrf v]
   dest [source a] count n ...`, as the command reference has it; that was
   never tried on a switch. A target that reads no state refuses it
-  (`FailedPrecondition`), and the pollers wait while it runs; one Ping or
+  (`FailedPrecondition`); one Ping or
   Traceroute runs on a switch at a time, and another is
   `ResourceExhausted`. The switch prints the replies when it is done, so
   the responses come at the end, not one by one. IPv4 only; a
@@ -2410,15 +2412,14 @@ security guide that of 08.0.30n.
   the switch). A client
   that goes away, or a ping the switch does not finish in its time, has it
   stopped with Ctrl-C, which the switch offers ("Type Control-c to
-  abort"), and the session for state is kept once its prompt is back within
-  the timeout of a command; otherwise the session is closed, which ends the
-  ping on the switch, and the pollers open another. On the ICX6430 on
+  abort"). The gateway waits up to the timeout of a command for the
+  prompt, then closes the probe session. On the ICX6430 on
   08.0.30u Ctrl-C stops a ping within 30 ms: the switch prints "^C" and
-  its prompt. Until the prompt is back, another probe is still
+  its prompt. Until the session closes, another probe is still
   `ResourceExhausted`. It needs `read-write`: it changes nothing, but sends from
-  the switch and holds the session for state.
+  the switch.
 - Traceroute types `traceroute dest [numeric] minttl n maxttl n timeout s`
-  as Ping types ping: on the session for state, the responses at the end,
+  as Ping types ping: on its own session, the responses at the end,
   IPv4 only, for `read-write`. The ICX6430 on 08.0.30u takes its options
   in this order and no other, which is not the order of the admin guide,
   and has neither `vrf` nor `source-ip`; they are refused as for Ping. On a

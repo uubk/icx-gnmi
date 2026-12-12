@@ -32,8 +32,8 @@ const (
 	tracerouteLookup = 5 * time.Second
 )
 
-// Traceroute traces the route to a destination from the switch, over its
-// session for state. The switch prints the hops when it is done; they are
+// Traceroute traces the route to a destination from the switch.
+// The switch prints the hops when it is done; they are
 // sent then, after a response that names the destination: one response
 // for each probe of a hop.
 func (y *system) Traceroute(req *spb.TracerouteRequest, stream spb.System_TracerouteServer) error {

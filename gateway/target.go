@@ -46,8 +46,7 @@ type Target struct {
 	// senders are the addresses its syslog messages come from, with a
 	// listener.
 	senders []netip.Addr
-	// probing tells that a probe runs: one holds the session for state,
-	// which the pollers wait for, so one runs at a time.
+	// At most one extra CLI session, held only for the probe.
 	probing atomic.Bool
 	// login and hostKey are those of SwitchOptions.
 	login   string
@@ -116,6 +115,22 @@ func NewSwitch(name string, o SwitchOptions) (*Target, error) {
 	t := &Target{name: name, log: targetLog(o.Logger, name), login: o.Login, hostKey: o.HostKey}
 	if o.Session.Logger == nil {
 		o.Session.Logger = t.log
+	}
+	// The ICX6430 rejects overlapping SSH handshakes. Share the turn
+	// across configuration, state and probes, but only for the dial.
+	dial := o.Dial
+	handshake := make(chan struct{}, 1)
+	o.Dial = func(ctx context.Context) (io.ReadWriteCloser, error) {
+		select {
+		case handshake <- struct{}{}:
+			defer func() { <-handshake }()
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		return dial(ctx)
 	}
 	root := fastiron.Grammar()
 	t.sw = device.New(root, device.Options{
@@ -204,7 +219,6 @@ func (t *Target) Operations() *gnoi.Target {
 	o := &gnoi.Target{Switch: t.sw, Refresh: t.refresh, Login: t.login, HostKey: t.hostKey, Log: t.log}
 	if t.oper != nil {
 		o.Probe = func(ctx context.Context, command string, timeout time.Duration) (string, error) {
-			// As in Run: the session for state opens once the configuration is read.
 			if !t.ready() {
 				return "", errors.New("the configuration of the switch is not read yet")
 			}
@@ -248,8 +262,7 @@ func (t *Target) Run(ctx context.Context) {
 	var wg sync.WaitGroup
 	wg.Go(func() { t.source.Run(ctx) })
 	if t.oper != nil {
-		// The session for state opens once the configuration is read: an
-		// ICX6430 ends an SSH handshake that starts during another one.
+		// Give the configuration the first login.
 		wg.Go(func() {
 			if loaded(ctx, t.source) {
 				t.oper.run(ctx)

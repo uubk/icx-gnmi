@@ -18,8 +18,7 @@ import (
 )
 
 const (
-	// probeLimit bounds the time a probe may take: it holds the session
-	// for state, and the pollers wait for it.
+	// probeLimit bounds the time a probe may take.
 	probeLimit = 5 * time.Minute
 	// probeSlack is time a probe takes besides waiting for replies: to
 	// resolve a name, and to print.
@@ -37,7 +36,7 @@ type probe struct {
 // run runs p on the target.
 func run(ctx context.Context, t *Target, p probe) (string, error) {
 	if t.Probe == nil {
-		return "", status.Error(codes.FailedPrecondition, "probes run on the session for state, and the target reads no state")
+		return "", status.Error(codes.FailedPrecondition, "probes require a target that reads state")
 	}
 	text, err := t.Probe(ctx, p.command, p.timeout)
 	switch {

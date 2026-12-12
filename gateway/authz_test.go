@@ -33,6 +33,10 @@ func TestAuthz(t *testing.T) {
 	}
 	a, g := dial(fileGateway(t, p, dir))
 	admin, read := by(t.Context(), tokenAdmin), by(t.Context(), tokenRead)
+	until(t, "the configuration is loaded", func() bool {
+		_, err := g.Get(read, &gpb.GetRequest{Path: []*gpb.Path{gnmitest.Path("/fastiron/hostname")}})
+		return err == nil
+	})
 	capabilities := func(c gpb.GNMIClient) codes.Code {
 		_, err := c.Capabilities(read, &gpb.CapabilityRequest{})
 		return status.Code(err)

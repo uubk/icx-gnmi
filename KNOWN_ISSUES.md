@@ -1742,6 +1742,9 @@ Management:
   Sample and heartbeat intervals are a second at the least, which is also
   the sample interval of a subscription that gives none; a shorter one is
   `InvalidArgument`.
+- A subscription that names an area before its first read returns
+  `Unavailable`; retry it. A root subscription needs the configuration
+  first but can start without the areas of state.
 - A model whose data is withdrawn tells a STREAM subscription on change
   nothing: no deletes are sent, and when data comes again the stream sends
   what differs from what it sent last. A sample sends nothing meanwhile.

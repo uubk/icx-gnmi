@@ -20,6 +20,7 @@ go_library(
         "routing.go",
         "security.go",
         "snmp.go",
+        "snmpkeys.go",
         "stp.go",
     ],
     importpath = "github.com/uubk/icx-gnmi/fastiron",
@@ -29,14 +30,20 @@ go_library(
 
 go_test(
     name = "fastiron_test",
-    srcs = ["grammar_test.go"],
+    srcs = [
+        "grammar_test.go",
+        "snmpkeys_test.go",
+    ],
     data = glob(["testdata/**"]) + [
         "//yang",
     ],
     embed = [":fastiron"],
     # yanglint, where it is installed.
     env_inherit = ["PATH"],
-    deps = ["//conf"],
+    deps = [
+        "//conf",
+        "//plan",
+    ],
 )
 
 # The captures, for the tests of other packages that read them.

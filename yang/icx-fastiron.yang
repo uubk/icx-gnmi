@@ -37,10 +37,6 @@ module icx-fastiron {
       "The switch runs the router image of the software, which routes; nodes only that image has depend on the feature.";
   }
 
-  typedef hex-digest {
-    type string { pattern '[0-9a-fA-F]+'; }
-  }
-
   typedef hostname {
     type string { pattern '[^#>()?\s]+'; }
   }
@@ -1326,7 +1322,7 @@ module icx-fastiron {
         }
       }
       list user {
-        icx:cli "snmp-server user {name} {group} v3 [access {access}] [encrypted auth {auth} {auth-key} [priv encrypted {priv} {priv-key}]]";
+        icx:cli "snmp-server user {name} {group} v3 [access {access}] [[encrypted] auth {auth} {auth-key} [priv [encrypted] {priv} {priv-key}]]";
         icx:evidence captured;
         key "name";
         leaf name {
@@ -1342,13 +1338,13 @@ module icx-fastiron {
           type enumeration { enum md5; enum sha; }
         }
         leaf auth-key {
-          type union { type hex-digest; type enumeration { enum "....."; } }
+          type union { type string { length "8..20"; pattern '[!-~]+'; } type string { pattern '[0-9a-fA-F]{21,}'; } type enumeration { enum "....."; } }
         }
         leaf priv {
           type enumeration { enum aes; enum des; }
         }
         leaf priv-key {
-          type union { type hex-digest; type enumeration { enum "....."; } }
+          type union { type string { length "8..20"; pattern '[!-~]+'; } type string { pattern '[0-9a-fA-F]{21,}'; } type enumeration { enum "....."; } }
         }
       }
       leaf trap-source {

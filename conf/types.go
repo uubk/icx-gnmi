@@ -33,6 +33,9 @@ type Type struct {
 	// encrypted reports whether a secret value is in the form the switch
 	// prints it in, so that it prints it as it is.
 	encrypted func(value string) bool
+	// clearOnly marks a secret a client of the model states in clear text
+	// alone, never in the form the switch prints.
+	clearOnly bool
 	// enum are the values of an enumeration.
 	enum []string
 	// blanks marks text that runs to the end of the line and keeps the
@@ -74,6 +77,10 @@ func (t *Type) as(s Scalar) *Type {
 // isEncrypted reports whether v, a secret value, is in the form the switch
 // prints it in.
 func (t *Type) isEncrypted(v string) bool { return t != nil && t.encrypted != nil && t.encrypted(v) }
+
+// Encrypted reports whether v, a secret value, is in the form the switch
+// prints it in.
+func (t *Type) Encrypted(v string) bool { return t.isEncrypted(v) }
 
 // isPrinted reports whether t is text the switch prints and nothing types.
 func (t *Type) isPrinted() bool { return t != nil && t.printed }
@@ -460,22 +467,6 @@ var (
 		},
 	}
 
-	// Digest is a key as a hexadecimal digest, which the switch prints as
-	// it is.
-	Digest = &Type{
-		Name:  "hex-digest",
-		YANG:  `string { pattern '[0-9a-fA-F]+'; }`,
-		Words: 1,
-		parse: func(w []string) (string, error) {
-			if !hexDigest.MatchString(w[0]) {
-				return "", fmt.Errorf("%q is not a hexadecimal digest", w[0])
-			}
-			return w[0], nil
-		},
-		format:    func(v string) []string { return []string{v} },
-		encrypted: func(string) bool { return true },
-	}
-
 	// NextHop is the target of a static route.
 	NextHop = word("next-hop", `union { type inet:ip-address-no-zone; type enumeration { enum null0; } }`,
 		func(s string) (string, error) {
@@ -487,6 +478,29 @@ var (
 )
 
 var hexDigest = regexp.MustCompile(`^[0-9a-fA-F]+$`)
+
+// Localized is a password the switch turns into a digest and prints as
+// that, in hexadecimal: one word of min to max printable characters, a
+// digest of more hexadecimal digits than max, the form printed, or mask. A
+// client of the model states the password or the mask, never the digest
+// (Held); a configuration read from the switch holds the digest.
+func Localized(mask string, min, max int) *Type {
+	t := &Type{
+		YANG: fmt.Sprintf(`union { type string { length "%d..%d"; pattern '[!-~]+'; } `+
+			`type string { pattern '[0-9a-fA-F]{%d,}'; } type enumeration { enum %q; } }`, min, max, max+1, mask),
+		Words:     1,
+		format:    func(v string) []string { return []string{v} },
+		clearOnly: true,
+	}
+	t.encrypted = func(v string) bool { return len(v) > max && hexDigest.MatchString(v) }
+	t.parse = func(w []string) (string, error) {
+		if v := w[0]; v != mask && !t.encrypted(v) && (len(v) < min || len(v) > max) {
+			return "", fmt.Errorf("a password of %d to %d characters, or a digest of more hexadecimal digits", min, max)
+		}
+		return w[0], nil
+	}
+	return t
+}
 
 // delimiters are the characters Delimited is typed between, in the order
 // they are tried.

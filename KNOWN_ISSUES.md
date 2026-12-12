@@ -904,8 +904,12 @@ after it with them. Not seen:
   <!-- conformance: snmp-community -->
 - SNMPv3: the ICX6430 prints a user as `snmp-server user <name> <group> v3
   encrypted auth md5 <digest> priv encrypted des <digest>`, which the
-  grammar takes to be typed back as it is (admin guide p.155, p.161); a key
-  in clear text, which the switch turns into a digest, is not modelled. A
+  grammar takes to be typed back as it is (admin guide p.155, p.161). A
+  client states the keys as passwords or the mask, never as digests; a
+  password is typed `auth md5|sha <password> [priv des|aes <password>]`
+  (admin guide p.155) and compared with the digest held (see "Guessed"
+  under "Operational state"). A user whose line changes is removed with
+  `no snmp-server user <name> <group> v3` and typed again. A
   group prints its views `read`, `write`, `notify`, with `none` for a view
   not given, where the manuals type `notify` first; a host `version v3
   <level> <user>`. Seen on the ICX6430: users print by the length of the
@@ -1883,6 +1887,25 @@ with BGP for IPv4 and IPv6) printed.
   values; `noBGP` in `sim` is made up. `sim` prints `show stack
   stack-ports` without the drawing, makes itself the root of every
   spanning tree, and does not know `show ipv6 route summary`.
+- An SNMPv3 password stated by a client is compared with the digest the
+  switch prints by RFC 3414 key localization (`fastiron.Localize`): MD5 or
+  SHA-1 of the password repeated to 1048576 bytes, then of that around the
+  engine ID. The privacy key is taken to be localized the same way with the
+  hash of the authentication; the one capture prints the same digest for
+  both keys of a user, as that gives. A privacy digest shorter than the key
+  (DES and AES take 16 octets, so with SHA perhaps the first 32 of its 40
+  digits) is taken to be the key's start. A password is 8 to 20 printable
+  characters: 8 at the least (admin guide p.155), 16 for MD5 and 20 for SHA
+  at the most (command reference of 08.0.90), 20 for a privacy password is a
+  guess, and the model takes 20 for MD5 too. A digest typed without
+  `encrypted` would read as a digest to the model. A line that keeps one key
+  (its mask) and changes the other is typed `auth md5 <password> priv
+  encrypted des <digest>` or the other way round, a form the manuals do
+  not show. The engine ID is read with `show snmp engineid` for each Set
+  that states a password the switch holds a digest for; a failed read is
+  `Unavailable`. `apply` and `icxconf` do not compare: a password they
+  state types the user again each time. `sim` prints a password typed in
+  clear text as the mask, not as a digest.
 
 ### Left out
 
@@ -1997,6 +2020,14 @@ with BGP for IPv4 and IPv6) printed.
 - Whether the router image knows `show ipv6 route summary` (the log names
   it once if not), and what the further areas cost: `show span` on a
   switch with many VLANs prints a table per VLAN.
+- `show snmp engineid`, whose output no capture holds: the parser reads
+  "Local SNMP Engine ID: <hex>" as the admin guide prints it (p.159). Then
+  that `snmp-server user u g v3 auth md5 <password> priv des <password>`
+  prints the digests `fastiron.Localize` gives for that engine ID, with SHA
+  and AES too, and whether a privacy digest with SHA has 32 or 40 digits;
+  that `no snmp-server user <name> <group> v3` removes a user with keys;
+  and that a line with one key as a password and the other after
+  `encrypted` is taken.
 
 ## Clients and metrics
 

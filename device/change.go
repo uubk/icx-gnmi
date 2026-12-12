@@ -12,6 +12,7 @@ import (
 
 	"github.com/uubk/icx-gnmi/apply"
 	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/fastiron"
 	"github.com/uubk/icx-gnmi/gnmi"
 	"github.com/uubk/icx-gnmi/plan"
 	"github.com/uubk/icx-gnmi/session"
@@ -108,6 +109,22 @@ func (s *Switch) change(ctx context.Context, started time.Time, edit func(conf.T
 	}
 	if why := s.missing(before.Tree, desired); why != "" {
 		return nil, status.Error(codes.InvalidArgument, why)
+	}
+	// The engine ID changes with the switch's, so it is read for each
+	// change that has a password to compare.
+	desired, err = fastiron.HeldSNMPKeys(desired, before.Tree, func() ([]byte, error) {
+		sess, err := s.session(ctx)
+		if err != nil {
+			return nil, err
+		}
+		id, err := sess.EngineID(ctx)
+		if err != nil {
+			s.dropUnlessSynced(err)
+		}
+		return id, err
+	})
+	if err != nil {
+		return nil, status.Errorf(codes.Unavailable, "cannot compare the SNMPv3 passwords with the digests the switch holds: %v", err)
 	}
 	p, err := plan.New(s.root, before.Tree, desired)
 	if err != nil {

@@ -49,7 +49,8 @@ func Shown(root *Node, tree Tree) Tree {
 // Held is tree, a configuration as a client states it, with each value of a
 // Quoted or masked leaf the way held has it where held shows that value, so
 // that the switch keeps its quotes and its secrets. A mask where held has no
-// secret is an error. Any other value is typed as stated; one that
+// secret, and a password stated as the digest the switch prints (Localized),
+// are errors. Any other value is typed as stated; one that
 // would read otherwise once the switch holds it is an error.
 func Held(root *Node, held, tree Tree) (Tree, error) {
 	out, _, err := requote(root, tree, held, func(c *Node, h Tree, v string) (string, error) {
@@ -57,8 +58,11 @@ func Held(root *Node, held, tree Tree) (Tree, error) {
 			return hv, nil
 		}
 		if c.masked() {
-			if v == c.Mask {
+			switch {
+			case v == c.Mask:
 				return "", fmt.Errorf("%s: %q stands for the secret held there, and none is", c.path(), v)
+			case c.Type.clearOnly && c.Type.isEncrypted(v):
+				return "", fmt.Errorf("%s: a password or the mask, not the digest the switch prints", c.path())
 			}
 			return v, nil
 		}

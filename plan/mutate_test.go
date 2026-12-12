@@ -250,7 +250,13 @@ func (m *mutator) change(s site) bool {
 		}
 		for _, leaf := range c.Children {
 			_, held := e[leaf.Name]
-			if slices.Contains(c.Keys, leaf.Name) || (leaf.Cmd == "" && leaf.Kind == conf.KLeaf && !held) {
+			key := slices.Contains(c.Keys, leaf.Name)
+			// The walk must be reversible from readback. A masked key
+			// cannot name the entry on the way back (TestApplyMaskedListKey).
+			if key && leaf.Secret {
+				return false
+			}
+			if key || (leaf.Cmd == "" && leaf.Kind == conf.KLeaf && !held) {
 				v, ok := m.pick(leaf)
 				if !ok {
 					return false

@@ -1936,7 +1936,8 @@ with BGP for IPv4 and IPv6) printed.
   `show media` among them) every 5 minutes. On the stack that is about 23
   commands and 7000 lines a minute, 5000 of them `show interfaces`.
   `state-detail-every` set to `0` leaves `show interfaces` out, and with it the
-  counters, rates, MTU and VLAN mode; a higher number reads it less often.
+  counters, rates, MTU and VLAN mode. With `1` it runs every poll, with
+  `4` about once a minute; the interval starts after each read ends.
 - The further areas add, on the stack, about 19 commands and 400 lines a
   minute: spanning tree every minute (`show span`, 180 lines, and `show
   802-1w`, 6), neighbours every minute (`show arp` and `show ipv6

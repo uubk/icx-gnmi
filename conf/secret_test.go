@@ -3,7 +3,6 @@ package conf
 import (
 	"encoding/base64"
 	"reflect"
-	"strings"
 	"testing"
 )
 
@@ -81,19 +80,19 @@ func TestMaskedSecrets(t *testing.T) {
 	}
 }
 
-// The mask of a digest, which is no digest, decodes as what a client read,
-// stands for the digest held, and is a value of the leaf in YANG.
+// The mask of a digest decodes as what a client read and stands for the
+// digest held; the digest itself is no value a client states.
 func TestMaskedDigest(t *testing.T) {
 	root, err := Compile(Container("root", "",
 		List("user", "user {name} auth {auth}", "name",
 			Leaf("name", "", String),
-			Leaf("auth", "", Digest, Secret(".....")),
+			Leaf("auth", "", Localized(".....", 8, 20), Secret(".....")),
 		),
 	))
 	if err != nil {
 		t.Fatal(err)
 	}
-	held := Tree{"user": []Tree{{"name": "u", "auth": "0a1b"}}}
+	held := Tree{"user": []Tree{{"name": "u", "auth": "0123456789abcdef0123456789abcdef"}}}
 	data, err := MarshalJSON(Module{Name: "m"}, root, Shown(root, held))
 	if err != nil {
 		t.Fatal(err)
@@ -105,7 +104,10 @@ func TestMaskedDigest(t *testing.T) {
 	if got, err := Held(root, held, stated); err != nil || !reflect.DeepEqual(got, held) {
 		t.Errorf("Held = %v, %v; want %v", got, err, held)
 	}
-	if y := YANG(Module{Name: "m"}, root); !strings.Contains(y, `type union { type hex-digest; type enumeration { enum "....."; } }`) {
-		t.Errorf("the YANG of the digest does not take its mask:\n%s", y)
+	if _, err := Held(root, held, held); err == nil {
+		t.Errorf("Held takes the digest a client states")
+	}
+	if _, err := Held(root, held, Tree{"user": []Tree{{"name": "u", "auth": "maplesyrup"}}}); err != nil {
+		t.Errorf("Held of a password: %v", err)
 	}
 }

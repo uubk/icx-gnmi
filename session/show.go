@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"regexp"
@@ -13,9 +14,10 @@ import (
 
 // Show commands read besides the running configuration.
 const (
-	cmdShowStartup = "show configuration"
-	cmdShowVersion = "show version"
-	cmdShowReload  = "show reload"
+	cmdShowStartup  = "show configuration"
+	cmdShowVersion  = "show version"
+	cmdShowReload   = "show reload"
+	cmdShowEngineID = "show snmp engineid"
 )
 
 // ErrUnknownOutput reports output a show command is not known to print.
@@ -91,7 +93,34 @@ func (s *Session) ShowReload(ctx context.Context) (Reload, error) {
 	return r, nil
 }
 
+// EngineID reads the local SNMP engine ID from "show snmp engineid".
+func (s *Session) EngineID(ctx context.Context) ([]byte, error) {
+	out, err := s.Exec(ctx, cmdShowEngineID)
+	if err != nil {
+		return nil, err
+	}
+	id, ok := ParseEngineID(out)
+	if !ok {
+		return nil, fmt.Errorf("%q: %w: %q", cmdShowEngineID, ErrUnknownOutput, strings.TrimSpace(out))
+	}
+	return id, nil
+}
+
+// ParseEngineID reads the line "Local SNMP Engine ID: 800007c70300e05290ab60"
+// of "show snmp engineid", as the admin guide of 08.0.30 (p159) prints it;
+// no switch printed it here. An engine ID is 5 to 32 octets (RFC 3411).
+func ParseEngineID(text string) ([]byte, bool) {
+	m := engineIDRE.FindStringSubmatch(text)
+	if m == nil {
+		return nil, false
+	}
+	id, err := hex.DecodeString(m[1])
+	return id, err == nil && len(id) >= 5 && len(id) <= 32
+}
+
 var (
+	// engineIDRE finds the local engine ID in "show snmp engineid".
+	engineIDRE = regexp.MustCompile(`(?im)^\s*Local SNMP Engine ID\s*:\s*([0-9a-f]+)\s*$`)
 	// uptimeRE finds the uptime of a unit in "show version", as "STACKID 1
 	// system uptime is 2 minute(s) 35 second(s)" (command reference p.1527).
 	uptimeRE = regexp.MustCompile(`(?im)\buptime is (.*)$`)

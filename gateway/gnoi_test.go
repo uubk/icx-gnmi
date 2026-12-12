@@ -474,8 +474,66 @@ func TestSaveOnRequestAfterSavedChange(t *testing.T) {
 	}
 }
 
-// Ping and Traceroute run on the session for state of a target that reads
-// state, and a target without one refuses them.
+// The state handshake excludes a probe dial. A probe leaves no idle CLI.
+func TestProbeDial(t *testing.T) {
+	const cmd = "ping 10.1.2.3"
+	sw := flashed("sw")
+	sw.Responses = map[string]sim.Response{cmd: {Output: "Ping self done.\n"}}
+	started, release := make(chan struct{}), make(chan struct{})
+	dials := make(chan io.ReadWriteCloser, 4)
+	target, err := NewSwitch("lab", SwitchOptions{
+		State: map[string]time.Duration{"hardware": time.Hour},
+		Dial: func(ctx context.Context) (io.ReadWriteCloser, error) {
+			rw := sw.Conn(sim.PrefixSSH)
+			dials <- rw
+			if len(dials) == 2 {
+				close(started)
+				select {
+				case <-release:
+				case <-ctx.Done():
+					rw.Close()
+					return nil, ctx.Err()
+				}
+			}
+			return rw, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, stop := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		target.Run(ctx)
+	}()
+	defer func() { stop(); <-done }()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("state dial did not start")
+	}
+	probe := target.Operations().Probe
+	short, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
+	defer cancel()
+	if _, err := probe(short, cmd, time.Second); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("probe during state handshake: %v", err)
+	}
+	close(release)
+	if _, err := probe(ctx, cmd, time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if len(dials) != 3 {
+		t.Fatalf("%d dials; want configuration, state and one probe", len(dials))
+	}
+	for _, name := range []string{"configuration", "state", "probe"} {
+		if _, err := (<-dials).Write(nil); (err != nil) != (name == "probe") {
+			t.Errorf("%s session: %v; only the probe should be closed", name, err)
+		}
+	}
+}
+
+// A probe excludes another probe, but not a poll.
 func TestProbes(t *testing.T) {
 	const ping, trace = "ping 10.1.2.3 count 2 timeout 1000", "traceroute 10.1.2.3 minttl 1 maxttl 2 timeout 2"
 	sw := flashed("sw")
@@ -492,7 +550,7 @@ func TestProbes(t *testing.T) {
 	router.Flash.Primary.Label = "ICX64R08030u"
 	router.Responses = map[string]sim.Response{"traceroute vrf mgmt 10.1.2.3 minttl 1 maxttl 2 timeout 2 source-ip 10.1.2.9": {
 		Output: "Type Control-c to abort\nTracing the route to IP node (10.1.2.3) from 1 to 2 hops\n\n  1     4 ms    4 ms    5 ms  10.1.2.3\n"}}
-	g := serveOperated(t, false, nil, simTarget(t, "lab", sw, object{"state": "hardware=1h"}), simTarget(t, "plain", fake("plain"), nil),
+	g := serveOperated(t, false, nil, simTarget(t, "lab", sw, object{"state": "hardware=1s"}), simTarget(t, "plain", fake("plain"), nil),
 		simTarget(t, "router", router, object{"state": "hardware=1h"}))
 	pings := func(target string) ([]*spb.PingResponse, error) {
 		stream, err := g.system.Ping(on(t.Context(), target), &spb.PingRequest{Destination: "10.1.2.3", Count: 2, Wait: int64(time.Second)})
@@ -520,6 +578,7 @@ func TestProbes(t *testing.T) {
 	}
 	// A second probe is refused while one holds the session.
 	hung, cancel := context.WithCancel(on(t.Context(), "lab"))
+	defer cancel()
 	hang := func() chan struct{} {
 		done := make(chan struct{})
 		go func() {
@@ -541,6 +600,10 @@ func TestProbes(t *testing.T) {
 		}
 		_, err := pings("lab")
 		return status.Code(err) == codes.ResourceExhausted && slices.Contains(sw.Commands(), "ping 10.1.2.4 count 2 timeout 1000")
+	})
+	before := typedCommand(sw, "show chassis")
+	until(t, "the hung ping blocks hardware polls", func() bool {
+		return typedCommand(sw, "show chassis") >= before+2
 	})
 	cancel()
 	<-first

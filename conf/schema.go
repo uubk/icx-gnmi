@@ -94,6 +94,8 @@ type Node struct {
 	// the line of a block or entry states. An error refuses the
 	// line; an *Ignored takes it and changes nothing.
 	Admits func(n *Node, top, block Tree, value any) error
+	// AdmitsRemoval checks dependencies before applying a removal line.
+	AdmitsRemoval func(top Tree) error
 
 	// Always tells the blocks the switch always has: their line only enters
 	// them, nothing creates or removes them, and without content they
@@ -258,6 +260,9 @@ func Stays() Option   { return func(n *Node) { n.Stays = true } }
 func Sorted() Option  { return func(n *Node) { n.Sorted = true } }
 func Admits(check func(n *Node, top, block Tree, value any) error) Option {
 	return func(n *Node) { n.Admits = check }
+}
+func AdmitsRemoval(check func(top Tree) error) Option {
+	return func(n *Node) { n.AdmitsRemoval = check }
 }
 func Ordered() Option            { return func(n *Node) { n.Ordered = true } }
 func Fixed() Option              { return FixedWhen(func(Tree) bool { return true }) }
@@ -523,6 +528,9 @@ func (n *Node) compile(parent *Node) error {
 		if err := n.checkPlaceholders(toks, false); err != nil {
 			return err
 		}
+		if err := n.forms(toks); err != nil {
+			return err
+		}
 		*t.toks = toks
 	}
 	return nil
@@ -552,6 +560,31 @@ func (n *Node) checkPlaceholders(toks []tok, inGroup bool) error {
 			return fmt.Errorf("%s: placeholder {%s} names a leaf without a value", n.path(), t.name)
 		case t.rest && leaf.Kind != KLeafList:
 			return fmt.Errorf("%s: {%s*} needs a leaf-list", n.path(), t.name)
+		}
+	}
+	return nil
+}
+
+// forms ties each group of words alone in toks to the first secret after
+// it, whose form it marks.
+func (n *Node) forms(toks []tok) error {
+	for i := range toks {
+		if !literal(toks[i]) {
+			if toks[i].group {
+				if err := n.forms(toks[i].opt); err != nil {
+					return err
+				}
+			}
+			continue
+		}
+		for _, name := range placeholders(toks[i+1:], nil) {
+			if leaf := n.scope(name); leaf.Secret {
+				toks[i].form, toks[i].formOf = leaf.Type, name
+				break
+			}
+		}
+		if toks[i].form == nil {
+			return fmt.Errorf("%s: the group [%s] marks the form of no secret after it", n.path(), strings.Join(literals(toks[i].opt), " "))
 		}
 	}
 	return nil

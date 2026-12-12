@@ -198,6 +198,8 @@ func grammar() *Node {
 		router(ospfVRF()),
 		router(ospfv3()),
 		router(ospfv3VRF()),
+		sflow(),
+		mirrorPort(),
 		interfaces(),
 		Container("router", "", routerOnly, bgp()),
 		Container("lldp", "", Flag("run", "lldp run")),

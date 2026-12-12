@@ -29,6 +29,7 @@ import (
 	"golang.org/x/crypto/ssh"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/status"
 
 	"github.com/uubk/gnxi-kit/auth"
@@ -168,6 +169,7 @@ func serve(ctx context.Context, l listeners, o options, log *slog.Logger) (err e
 		}}
 	}
 	srv := grpc.NewServer(grpc.Creds(creds), grpc.WaitForHandlers(true),
+		grpc.KeepaliveEnforcementPolicy(keepalive.EnforcementPolicy{MinTime: 30 * time.Second}),
 		grpc.ChainUnaryInterceptor(append(unary, rec.Unary)...),
 		grpc.ChainStreamInterceptor(append(stream, rec.Stream)...))
 	gpb.RegisterGNMIServer(srv, router)

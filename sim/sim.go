@@ -13,6 +13,7 @@ package sim
 import (
 	"bufio"
 	"errors"
+	"fmt"
 	"io"
 	"slices"
 	"strings"
@@ -63,6 +64,10 @@ const (
 	cmdShowACLs    = "show access-list all"
 	cmdConfigure   = "configure terminal"
 	cmdWriteMemory = "write memory"
+	// cmdShowEngineID prints engineIDText, as in the admin guide of 08.0.30
+	// (p159); no switch printed it here.
+	cmdShowEngineID = "show snmp engineid"
+	engineIDText    = "Local SNMP Engine ID: %s\nEngine Boots: 1\nEngine time: 5\n"
 )
 
 const modeConfig = "config"
@@ -134,6 +139,9 @@ type Switch struct {
 	// Flash makes the switch tell of its code flash, take images by SCP
 	// and boot the one chosen.
 	Flash *Flash
+	// EngineID is the local SNMP engine ID in hexadecimal that "show snmp
+	// engineid" prints; without it the command is unknown.
+	EngineID string
 
 	mu    sync.Mutex
 	lines []Line
@@ -462,6 +470,11 @@ func (c *conn) privileged(cmd string) (known bool, err error) {
 			return known, err
 		}
 		return c.show(cmd)
+	case cmdShowEngineID:
+		if c.sw.EngineID == "" {
+			return false, nil
+		}
+		err = c.print(fmt.Sprintf(engineIDText, c.sw.EngineID))
 	case cmdShowACLs:
 		if c.sw.Grammar == nil {
 			return false, nil

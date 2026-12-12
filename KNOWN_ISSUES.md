@@ -904,8 +904,12 @@ after it with them. Not seen:
   <!-- conformance: snmp-community -->
 - SNMPv3: the ICX6430 prints a user as `snmp-server user <name> <group> v3
   encrypted auth md5 <digest> priv encrypted des <digest>`, which the
-  grammar takes to be typed back as it is (admin guide p.155, p.161); a key
-  in clear text, which the switch turns into a digest, is not modelled. A
+  grammar takes to be typed back as it is (admin guide p.155, p.161). A
+  client states the keys as passwords or the mask, never as digests; a
+  password is typed `auth md5|sha <password> [priv des|aes <password>]`
+  (admin guide p.155) and compared with the digest held (see "Guessed"
+  under "Operational state"). A user whose line changes is removed with
+  `no snmp-server user <name> <group> v3` and typed again. A
   group prints its views `read`, `write`, `notify`, with `none` for a view
   not given, where the manuals type `notify` first; a host `version v3
   <level> <user>`. Seen on the ICX6430: users print by the length of the
@@ -1578,8 +1582,15 @@ Management:
   commands in an 08.0.30 manual), `ntp-interface`, SNMPv3 keys in clear text and
   views of IPv6 access lists, the
   `dot1x-enable` syntax before 08.0.20, `ip access-group` for some ports of
-  a virtual interface, access list names with blanks, MACsec, sFlow, VRRP,
+  a virtual interface, access list names with blanks, MACsec, VRRP,
   PIM, RIP, BGP beyond the capture's lines.
+- sFlow and local Ethernet mirroring are manual syntax, not captures
+  (admin guide pp.249–257, L2 guide pp.231–234). Only IPv4 collectors,
+  one per address, default VRF; `agent-ip` requires v5. No checks of
+  source address availability, LAG membership or hardware sampling rates.
+  Without port regions the model admits one mirror destination and no
+  concurrent monitoring and sFlow forwarding. Detach monitors before
+  changing a destination. No VLAN, ACL or individual LAG mirroring.
 - A plan is not a transaction. A rejected line stops the run with the lines
   before it applied, and a change that removes before it adds (an address,
   a route distance, a LAG id) leaves a gap between the two. A gNMI Set is
@@ -1731,6 +1742,9 @@ Management:
   Sample and heartbeat intervals are a second at the least, which is also
   the sample interval of a subscription that gives none; a shorter one is
   `InvalidArgument`.
+- A subscription that names an area before its first read returns
+  `Unavailable`; retry it. A root subscription needs the configuration
+  first but can start without the areas of state.
 - A model whose data is withdrawn tells a STREAM subscription on change
   nothing: no deletes are sent, and when data comes again the stream sends
   what differs from what it sent last. A sample sends nothing meanwhile.
@@ -1804,6 +1818,11 @@ with BGP for IPv4 and IPv6) printed.
   (p. 272); no switch printed it. A line "Number of Neighbors is ..."
   before it, if there is one, is passed over. OSPFv3 neighbours are not
   read at all.
+- `if-index` of a port is computed, not read: no show command prints it.
+  The administration guide of 08.0.30 gives 64 indexes for each module,
+  which no command changes; four modules for each unit (2/1/1 is 257) is
+  what an ICX 7750 stack answered over SNMP, not an ICX 6xxx. The
+  management port, virtual interfaces and LAGs get none.
 - `show inline power detail`, which tells the PoE firmware of each unit:
   the ICX6430-C12 of one unit prints the build after the version (`02.3.9
   Build 036`), served as the file names it (`02.3.9.b036`, a guess from the
@@ -1871,6 +1890,25 @@ with BGP for IPv4 and IPv6) printed.
   values; `noBGP` in `sim` is made up. `sim` prints `show stack
   stack-ports` without the drawing, makes itself the root of every
   spanning tree, and does not know `show ipv6 route summary`.
+- An SNMPv3 password stated by a client is compared with the digest the
+  switch prints by RFC 3414 key localization (`fastiron.Localize`): MD5 or
+  SHA-1 of the password repeated to 1048576 bytes, then of that around the
+  engine ID. The privacy key is taken to be localized the same way with the
+  hash of the authentication; the one capture prints the same digest for
+  both keys of a user, as that gives. A privacy digest shorter than the key
+  (DES and AES take 16 octets, so with SHA perhaps the first 32 of its 40
+  digits) is taken to be the key's start. A password is 8 to 20 printable
+  characters: 8 at the least (admin guide p.155), 16 for MD5 and 20 for SHA
+  at the most (command reference of 08.0.90), 20 for a privacy password is a
+  guess, and the model takes 20 for MD5 too. A digest typed without
+  `encrypted` would read as a digest to the model. A line that keeps one key
+  (its mask) and changes the other is typed `auth md5 <password> priv
+  encrypted des <digest>` or the other way round, a form the manuals do
+  not show. The engine ID is read with `show snmp engineid` for each Set
+  that states a password the switch holds a digest for; a failed read is
+  `Unavailable`. `apply` and `icxconf` do not compare: a password they
+  state types the user again each time. `sim` prints a password typed in
+  clear text as the mask, not as a digest.
 
 ### Left out
 
@@ -1898,7 +1936,8 @@ with BGP for IPv4 and IPv6) printed.
   `show media` among them) every 5 minutes. On the stack that is about 23
   commands and 7000 lines a minute, 5000 of them `show interfaces`.
   `state-detail-every` set to `0` leaves `show interfaces` out, and with it the
-  counters, rates, MTU and VLAN mode; a higher number reads it less often.
+  counters, rates, MTU and VLAN mode. With `1` it runs every poll, with
+  `4` about once a minute; the interval starts after each read ends.
 - The further areas add, on the stack, about 19 commands and 400 lines a
   minute: spanning tree every minute (`show span`, 180 lines, and `show
   802-1w`, 6), neighbours every minute (`show arp` and `show ipv6
@@ -1937,12 +1976,14 @@ with BGP for IPv4 and IPv6) printed.
   flaps back within that keeps its old time.
 - The state session is one more SSH session on the switch, beside the
   one for the configuration, and types `skip-page-display`, show
-  commands, and the `ping` and `traceroute` of gNOI (`session.Show` and
-  `session.Probe` refuse anything else); the pollers wait while a probe
-  runs, up to 5 minutes. When it is lost,
+  commands and nothing else. When the state session is lost,
   the next read opens another, at most every 30 s; data is withdrawn after
   three intervals of failed reads (a path into the area is then
   Unavailable, the root leaves the area out).
+- Ping and Traceroute need a third SSH connection for the duration of
+  the probe. Whether the ICX6430 takes it is untested. It rejects
+  overlapping handshakes, so CLI dials take turns per target. An SCP
+  copy uses a separate connection outside that turn.
 - An area whose first command the switch does not know is served empty and
   asked again an hour later, not at the next poll; one the switch does not
   run (LLDP off, no OSPF, no IGMP snooping, no loop detection) is asked at
@@ -1977,9 +2018,20 @@ with BGP for IPv4 and IPv6) printed.
 - `show inline power` on a PoE stack, `show ip ospf neighbor` with
   neighbours, `show lldp neighbors detail` with LLDP on and no neighbour,
   BGP sessions in other states.
+- `if-index` against `ifDescr` of the switch over SNMP, on a stack for a
+  port of the second unit, and against the interfaces its sFlow samples
+  name.
 - Whether the router image knows `show ipv6 route summary` (the log names
   it once if not), and what the further areas cost: `show span` on a
   switch with many VLANs prints a table per VLAN.
+- `show snmp engineid`, whose output no capture holds: the parser reads
+  "Local SNMP Engine ID: <hex>" as the admin guide prints it (p.159). Then
+  that `snmp-server user u g v3 auth md5 <password> priv des <password>`
+  prints the digests `fastiron.Localize` gives for that engine ID, with SHA
+  and AES too, and whether a privacy digest with SHA has 32 or 40 digits;
+  that `no snmp-server user <name> <group> v3` removes a user with keys;
+  and that a line with one key as a password and the other after
+  `encrypted` is taken.
 
 ## Clients and metrics
 
@@ -2386,7 +2438,7 @@ security guide that of 08.0.30n.
   clock. SetPackage, KillProcess and
   SwitchControlProcessor are Unimplemented.
 - Ping types `ping dest count n timeout ms [size b] [no-fragment]
-  [numeric]` on the session for state, and ran so on an ICX6430 on
+  [numeric]` on its own session. The command ran on an ICX6430 on
   08.0.30u, with replies, without, with `no-fragment`, to a name that
   does not resolve (`NotFound`) and to an address of its own, where it
   prints only "Ping self done." and every packet counts as answered.
@@ -2397,7 +2449,7 @@ security guide that of 08.0.30n.
   `InvalidArgument`. On a router image Ping types `ping [vrf v]
   dest [source a] count n ...`, as the command reference has it; that was
   never tried on a switch. A target that reads no state refuses it
-  (`FailedPrecondition`), and the pollers wait while it runs; one Ping or
+  (`FailedPrecondition`); one Ping or
   Traceroute runs on a switch at a time, and another is
   `ResourceExhausted`. The switch prints the replies when it is done, so
   the responses come at the end, not one by one. IPv4 only; a
@@ -2410,15 +2462,14 @@ security guide that of 08.0.30n.
   the switch). A client
   that goes away, or a ping the switch does not finish in its time, has it
   stopped with Ctrl-C, which the switch offers ("Type Control-c to
-  abort"), and the session for state is kept once its prompt is back within
-  the timeout of a command; otherwise the session is closed, which ends the
-  ping on the switch, and the pollers open another. On the ICX6430 on
+  abort"). The gateway waits up to the timeout of a command for the
+  prompt, then closes the probe session. On the ICX6430 on
   08.0.30u Ctrl-C stops a ping within 30 ms: the switch prints "^C" and
-  its prompt. Until the prompt is back, another probe is still
+  its prompt. Until the session closes, another probe is still
   `ResourceExhausted`. It needs `read-write`: it changes nothing, but sends from
-  the switch and holds the session for state.
+  the switch.
 - Traceroute types `traceroute dest [numeric] minttl n maxttl n timeout s`
-  as Ping types ping: on the session for state, the responses at the end,
+  as Ping types ping: on its own session, the responses at the end,
   IPv4 only, for `read-write`. The ICX6430 on 08.0.30u takes its options
   in this order and no other, which is not the order of the admin guide,
   and has neither `vrf` nor `source-ip`; they are refused as for Ping. On a

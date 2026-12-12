@@ -147,20 +147,11 @@ func (b *bench) read() conf.Tree {
 // left to plan. It returns the error of the plan, and the number of lines.
 func (b *bench) apply(desired conf.Tree) (int, error) {
 	b.t.Helper()
-	ctx := b.t.Context()
 	p, err := plan.New(b.root, b.read(), desired)
 	if err != nil {
 		return 0, err
 	}
-	if err := b.s.EnterConfig(ctx); err != nil {
-		b.t.Fatal(err)
-	}
-	if _, err := b.s.Configure(ctx, apply.Lines(p)); err != nil {
-		b.t.Fatalf("plan %q: %v", lines(p), err)
-	}
-	if err := b.s.ExitConfig(ctx); err != nil {
-		b.t.Fatal(err)
-	}
+	b.configure(p)
 	after := b.read()
 	for _, d := range plan.Verify(b.root, desired, after) {
 		b.t.Errorf("after plan %q: %s", lines(p), d)
@@ -172,6 +163,39 @@ func (b *bench) apply(desired conf.Tree) (int, error) {
 		b.t.Errorf("after plan %q: planning again gives %q, %v", lines(p), lines(again), err)
 	}
 	return len(p.Steps), nil
+}
+
+func (b *bench) configure(p plan.Plan) {
+	b.t.Helper()
+	ctx := b.t.Context()
+	if err := b.s.EnterConfig(ctx); err != nil {
+		b.t.Fatal(err)
+	}
+	if _, err := b.s.Configure(ctx, apply.Lines(p)); err != nil {
+		b.t.Fatalf("plan %q: %v", lines(p), err)
+	}
+	if err := b.s.ExitConfig(ctx); err != nil {
+		b.t.Fatal(err)
+	}
+}
+
+func TestApplyMaskedListKey(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, "")
+	want := parse(t, "snmp-server community example rw view sample\n")
+	p, err := plan.New(b.root, b.read(), want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.configure(p)
+	got := b.read()
+	shown := parse(t, "snmp-server community ..... rw view sample\n")
+	if diff := plan.Verify(b.root, shown, got); len(diff) != 0 {
+		t.Fatalf("masked readback: %s", diff)
+	}
+	if diff := plan.Verify(b.root, want, got); len(diff) != 2 {
+		t.Fatalf("want missing named entry and unexpected masked entry, got %s", diff)
+	}
 }
 
 func (b *bench) mustApply(desired conf.Tree) {

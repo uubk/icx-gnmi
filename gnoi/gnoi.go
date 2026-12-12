@@ -100,8 +100,8 @@ func (systemRPC) SetPackage(stream spb.System_SetPackageServer) error {
 // Roles states the role each method needs. What restarts a switch or
 // replaces its software needs auth.Admin, and so do the methods that are
 // not implemented, so that only a caller who may use the service learns
-// that. A probe needs auth.ReadWrite: it sends from the switch and holds
-// the session for state, but changes nothing.
+// that. A probe needs auth.ReadWrite: it sends from the switch but changes
+// nothing.
 func Roles() map[string]auth.Role {
 	return map[string]auth.Role{
 		spb.System_Time_FullMethodName:                   auth.ReadOnly,

@@ -139,23 +139,28 @@ func snmpServer() *Node {
 			Leaf("write", "", String),
 			Leaf("notify", "", String),
 		),
-		// An SNMPv3 user (p1569, admin guide p154-155, p161). The switch
-		// prints the keys as digests after "encrypted", the form in which
-		// they are typed back. The ICX6430 refuses a user typed again
-		// ("Error:  User already exists.") and an SHA digest of other than
-		// 40 hexadecimal digits; it printed a user of a shorter name,
-		// "conftest" and "conftest2" in that order, the last two typed the
-		// other way round: by length, then by name, as the groups.
+		// An SNMPv3 user (p1569, admin guide p154-155, p161). A key typed
+		// as a password the switch turns into a digest localized to its
+		// engine ID (RFC 3414) and prints after "encrypted", the form in
+		// which it is typed back; a client states the password
+		// (HeldSNMPKeys compares it with the digest). The ICX6430 refuses
+		// a user typed again ("Error:  User already exists.") and an SHA
+		// digest of other than 40 hexadecimal digits; it printed a user of
+		// a shorter name, "conftest" and "conftest2" in that order, the
+		// last two typed the other way round: by length, then by name, as
+		// the groups. The removal names the user, its group and "v3"
+		// alone (p1569 has the rest optional).
 		List("user", "snmp-server user {name} {group} v3 [access {access}] "+
-			"[encrypted auth {auth} {auth-key} [priv encrypted {priv} {priv-key}]]", "name", Evidenced(Captured),
+			"[[encrypted] auth {auth} {auth-key} [priv [encrypted] {priv} {priv-key}]]", "name", Evidenced(Captured),
+			Remove("no snmp-server user {name} {group} v3"),
 			Admits(snmpUser), Grouped(nameLength), Sorted(),
 			Leaf("name", "", String),
 			Leaf("group", "", String),
 			Leaf("access", "", Uint(1, 99), Evidenced(Captured)),
-			Leaf("auth", "", Enum("md5", "sha")),
-			Leaf("auth-key", "", Digest, Secret(secretMask)),
-			Leaf("priv", "", Enum("aes", "des")),
-			Leaf("priv-key", "", Digest, Secret(secretMask)),
+			Leaf(leafAuth, "", Enum(authMD5, authSHA)),
+			Leaf(leafAuthKey, "", snmpPassword, Secret(secretMask)),
+			Leaf(leafPriv, "", Enum("aes", "des")),
+			Leaf(leafPrivKey, "", snmpPassword, Secret(secretMask)),
 		),
 		// The ICX6430 switch image does not know it ("Invalid input ->
 		// trap-source ethernet 1/1/4").
@@ -271,10 +276,28 @@ func groupOnce(_ *Node, top, _ Tree, v any) error {
 	return nil
 }
 
+// The leaves of an SNMPv3 user that HeldSNMPKeys reads.
+const (
+	leafAuth    = "auth"
+	leafAuthKey = "auth-key"
+	leafPriv    = "priv"
+	leafPrivKey = "priv-key"
+	authMD5     = "md5"
+	authSHA     = "sha"
+)
+
+// snmpPassword is the password of an SNMPv3 key: at least 8 characters
+// (admin guide p155), at most 16 for MD5 and 20 for SHA (command reference
+// of 08.0.90); 20 for the privacy key is a guess. The digest is longer.
+var snmpPassword = Localized(secretMask, 8, 20)
+
+// isDigest reports whether key, a key of an SNMPv3 user, is a digest.
+func isDigest(key string) bool { return snmpPassword.Encrypted(key) }
+
 // authDigits are the hexadecimal digits of an authentication digest: the
 // ICX6430 refused an SHA digest of 32 ("Error:  Auth key has to be 40 hex
 // characters long."); that MD5 takes 32 is the length of its digest.
-var authDigits = map[string]int{"md5": 32, "sha": 40}
+var authDigits = map[string]int{authMD5: 32, authSHA: 40}
 
 // snmpUser refuses an SNMPv3 user the switch holds, and a digest of the
 // wrong length for its algorithm.
@@ -284,16 +307,11 @@ func snmpUser(_ *Node, top, _ Tree, v any) error {
 	if slices.ContainsFunc(users, func(e Tree) bool { return e["name"] == u["name"] }) {
 		return refused(userExists)
 	}
-	auth, _ := u["auth"].(string)
-	if key, ok := u["auth-key"].(string); ok && authDigits[auth] > 0 && hexDigits(key) && len(key) != authDigits[auth] {
+	auth, _ := u[leafAuth].(string)
+	if key, ok := u[leafAuthKey].(string); ok && authDigits[auth] > 0 && isDigest(key) && len(key) != authDigits[auth] {
 		return refused(authKeyLength, authDigits[auth])
 	}
 	return nil
-}
-
-// hexDigits reports whether s is a digest typed out, not a mask.
-func hexDigits(s string) bool {
-	return s != "" && strings.Trim(s, "0123456789abcdefABCDEF") == ""
 }
 
 // hostSecurity admits a trap receiver with a security level and user only

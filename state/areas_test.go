@@ -40,6 +40,10 @@ func TestInterfacesICX6430(t *testing.T) {
 		"interface | name=1/1/1 | counters | tx-packets":      `"27174612"`,
 		"interface | name=1/1/1 | rates | tx-bits-per-second": `"6200"`,
 		"interface | name=1/2/1 | description":                `"Uplink 1"`,
+		"interface | name=1/1/1 | if-index":                   `"1"`,
+		"interface | name=1/2/1 | if-index":                   `"65"`,
+		"interface | name=1/3/2 | if-index":                   `"130"`,
+		"interface | name=mgmt1 | if-index":                   `null`,
 		"interface | name=1/1/4 | oper-state":                 `"down"`,
 		"interface | name=1/1/4 | speed":                      `null`,
 		"interface | name=mgmt1 | type":                       `"management"`,
@@ -77,12 +81,56 @@ func TestInterfacesICX6610(t *testing.T) {
 		"interface | name=2/2/3 | oper-state":            `"up"`,
 		"interface | name=2/2/3 | counters | rx-packets": `"915017373"`,
 		"interface | name=2/2/3 | mtu":                   `"1500"`,
+		"interface | name=2/1/1 | if-index":              `"257"`,
+		"interface | name=2/3/5 | if-index":              `"389"`,
+		"interface | name=ve1242 | if-index":             `null`,
 		"interface | name=ve1242 | type":                 `"ve"`,
 		"interface | name=ve1242 | oper-state":           `"up"`,
 		"interface | name=ve1242 | stp-state":            `null`,
 		"interface | name=ve1 | oper-state":              `"down"`,
 		"interface | name=mgmt1 | vlan-mode":             `"untagged"`,
 	})
+}
+
+// The index of a port is the one SNMP and sFlow name it by: 64 for each
+// module, four modules for each unit.
+func TestInterfacesIfIndex(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		want any
+	}{
+		{"1/1/1", "1"},
+		{"1/1/64", "64"},
+		{"1/1/65", nil},
+		{"1/2/1", "65"},
+		{"1/4/64", "256"},
+		{"1/5/1", nil},
+		{"2/1/1", "257"},
+		{"3/2/7", "583"},
+		{"0/1/1", nil},
+		{"1/0/1", nil},
+		{"1/1/0", nil},
+		{"1/1/18446744073709551617", nil},
+		{"mgmt1", nil},
+		{"ve10", nil},
+	} {
+		var b builder
+		entries := b.interfacesBrief(c.name + " Up Forward Full 1G None No 1 0 0200.0000.0001")
+		if len(entries) != 1 || len(b.skipped) > 0 {
+			t.Fatalf("%s: %d entries, skipped %q", c.name, len(entries), b.skipped)
+		}
+		if got := entries[0][leafIfIndex]; got != c.want {
+			t.Errorf("%s: if-index %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestInterfacesIndexWithoutBriefRow(t *testing.T) {
+	var b builder
+	entries := b.interfacesDetail(nil, "10GigabitEthernet 2/2/3 is up, line protocol is up")
+	if len(entries) != 1 || entries[0][leafIfIndex] != "323" {
+		t.Errorf("detail alone: %v, want if-index 323", entries)
+	}
 }
 
 // A poll without the detail keeps what the detail told, and reads the

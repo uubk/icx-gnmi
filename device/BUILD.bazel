@@ -46,6 +46,7 @@ go_test(
         "image_test.go",
         "packages_internal_test.go",
         "packages_test.go",
+        "snmp_test.go",
         "stale_test.go",
         "state_internal_test.go",
         "state_test.go",

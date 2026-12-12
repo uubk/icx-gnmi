@@ -2,6 +2,7 @@ package conf
 
 import (
 	"errors"
+	"slices"
 	"strings"
 )
 
@@ -18,6 +19,12 @@ type tok struct {
 	// as two blanks in the template. It reads as one blank and is typed as
 	// one.
 	gap bool
+	// form is, for a group of words alone, the type of the first secret
+	// after it: the group is written where that secret is in the form the
+	// switch prints ("encrypted" before a digest), and read either way.
+	form *Type
+	// formOf names that secret.
+	formOf string
 }
 
 // gapWord stands for a gap while a template is split into words.
@@ -123,6 +130,10 @@ func fill(toks []tok, get func(name string) ([]string, bool)) ([]string, bool) {
 		switch {
 		case t.gap:
 			out = append(out, "")
+		case t.group && t.form != nil:
+			if w, ok := get(t.formOf); ok && t.form.isEncrypted(strings.Join(w, " ")) {
+				out = append(out, literals(t.opt)...)
+			}
 		case t.group:
 			if w, ok := fill(t.opt, get); ok {
 				out = append(out, w...)
@@ -138,6 +149,22 @@ func fill(toks []tok, get func(name string) ([]string, bool)) ([]string, bool) {
 		}
 	}
 	return out, true
+}
+
+// literals are the words of toks.
+func literals(toks []tok) []string {
+	var out []string
+	for _, t := range toks {
+		if t.lit != "" {
+			out = append(out, t.lit)
+		}
+	}
+	return out
+}
+
+// literal reports whether the group t holds words alone.
+func literal(t tok) bool {
+	return t.group && len(t.opt) > 0 && !slices.ContainsFunc(t.opt, func(o tok) bool { return o.ph || o.group || o.gap })
 }
 
 // placeholders adds the names of the placeholders of toks to names.

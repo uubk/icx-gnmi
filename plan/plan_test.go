@@ -112,6 +112,18 @@ func TestPlan(t *testing.T) {
 	}{
 		{name: "nothing"},
 		{
+			name: "sFlow collector and forwarding",
+			edit: []string{eth, "sflow destination 192.0.2.10 6355\nsflow enable\n" + eth + "\n sflow forwarding"},
+			want: []string{"sflow destination 192.0.2.10 6355", "sflow enable", eth, "sflow forwarding", "exit"},
+			back: []string{eth, "no sflow forwarding", "exit", "no sflow enable", "no sflow destination 192.0.2.10 6355"},
+		},
+		{
+			name: "mirror before monitor",
+			edit: []string{eth, "mirror-port ethernet 1/1/4 input\n" + eth + "\n monitor ethernet 1/1/4 in"},
+			want: []string{"mirror-port ethernet 1/1/4 input", eth, "monitor ethernet 1/1/4 in", "exit"},
+			back: []string{eth, "no monitor ethernet 1/1/4 in", "exit", "no mirror-port ethernet 1/1/4 input"},
+		},
+		{
 			name: "add a VLAN with ports",
 			edit: []string{"system-max", "vlan 30 name guests by port\n tagged ethe 1/1/1\n untagged ethe 1/1/7 to 1/1/8\n!\nsystem-max"},
 			want: []string{"vlan 30 name guests by port", "tagged ethe 1/1/1", "untagged ethe 1/1/7 to 1/1/8", "exit"},

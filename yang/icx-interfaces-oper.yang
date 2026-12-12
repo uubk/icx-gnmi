@@ -25,6 +25,10 @@ module icx-interfaces-oper {
       leaf type {
         type enumeration { enum ethernet; enum management; enum ve; enum other; }
       }
+      leaf if-index {
+        description "The index SNMP and sFlow name a port by, from its unit, module and port; other interfaces have none";
+        type uint32;
+      }
       leaf admin-state {
         description "down for a disabled port, else up";
         type string;

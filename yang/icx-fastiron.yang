@@ -37,10 +37,6 @@ module icx-fastiron {
       "The switch runs the router image of the software, which routes; nodes only that image has depend on the feature.";
   }
 
-  typedef hex-digest {
-    type string { pattern '[0-9a-fA-F]+'; }
-  }
-
   typedef hostname {
     type string { pattern '[^#>()?\s]+'; }
   }
@@ -1326,7 +1322,7 @@ module icx-fastiron {
         }
       }
       list user {
-        icx:cli "snmp-server user {name} {group} v3 [access {access}] [encrypted auth {auth} {auth-key} [priv encrypted {priv} {priv-key}]]";
+        icx:cli "snmp-server user {name} {group} v3 [access {access}] [[encrypted] auth {auth} {auth-key} [priv [encrypted] {priv} {priv-key}]]";
         icx:evidence captured;
         key "name";
         leaf name {
@@ -1342,13 +1338,13 @@ module icx-fastiron {
           type enumeration { enum md5; enum sha; }
         }
         leaf auth-key {
-          type union { type hex-digest; type enumeration { enum "....."; } }
+          type union { type string { length "8..20"; pattern '[!-~]+'; } type string { pattern '[0-9a-fA-F]{21,}'; } type enumeration { enum "....."; } }
         }
         leaf priv {
           type enumeration { enum aes; enum des; }
         }
         leaf priv-key {
-          type union { type hex-digest; type enumeration { enum "....."; } }
+          type union { type string { length "8..20"; pattern '[!-~]+'; } type string { pattern '[0-9a-fA-F]{21,}'; } type enumeration { enum "....."; } }
         }
       }
       leaf trap-source {
@@ -1942,6 +1938,52 @@ module icx-fastiron {
         }
       }
     }
+    container sflow {
+      icx:evidence typed;
+      list destination {
+        icx:cli "sflow destination {address} [{udp-port}]";
+        key "address";
+        ordered-by user;
+        leaf address {
+          type inet:ipv4-address-no-zone;
+        }
+        leaf udp-port {
+          type uint16 { range "1..65535"; }
+        }
+      }
+      leaf polling-interval {
+        icx:cli "sflow polling-interval {}";
+        type uint32 { range "0..4294967295"; }
+      }
+      leaf sample {
+        icx:cli "sflow sample {}";
+        type uint32 { range "8..1073741823"; }
+      }
+      leaf source-port {
+        icx:cli "sflow source-port {}";
+        type uint16 { range "1025..65535"; }
+      }
+      leaf enable {
+        icx:cli "sflow enable";
+        type empty;
+      }
+      leaf agent-ip {
+        icx:cli "sflow agent-ip {}";
+        type inet:ip-address-no-zone;
+      }
+    }
+    list mirror-port {
+      icx:cli "mirror-port ethernet {port} [{direction}]";
+      icx:evidence typed;
+      key "port";
+      ordered-by user;
+      leaf port {
+        type port;
+      }
+      leaf direction {
+        type enumeration { enum input; enum output; }
+      }
+    }
     container interface {
       list management {
         icx:cli "interface management {id}";
@@ -2411,6 +2453,29 @@ module icx-fastiron {
           presence "The command is configured.";
           leaf interval {
             type uint16 { range "0..65535"; }
+          }
+        }
+        container sflow {
+          icx:evidence typed;
+          leaf sample {
+            icx:cli "sflow sample {}";
+            type uint32 { range "8..1073741823"; }
+          }
+          leaf forwarding {
+            icx:cli "sflow forwarding";
+            type empty;
+          }
+        }
+        list monitor {
+          icx:cli "monitor ethernet {port} {direction}";
+          icx:evidence typed;
+          key "port";
+          ordered-by user;
+          leaf port {
+            type port;
+          }
+          leaf direction {
+            type enumeration { enum in; enum out; enum both; }
           }
         }
         container port-security {

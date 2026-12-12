@@ -2,6 +2,7 @@ package session_test
 
 import (
 	"bufio"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"net"
@@ -57,6 +58,25 @@ func TestParseReload(t *testing.T) {
 		got, ok := session.ParseReload(c.text)
 		if got != c.want || ok != c.ok {
 			t.Errorf("ParseReload(%q) = %+v, %t; want %+v, %t", c.text, got, ok, c.want, c.ok)
+		}
+	}
+}
+
+func TestParseEngineID(t *testing.T) {
+	cases := []struct {
+		text, want string
+		ok         bool
+	}{
+		{"Local SNMP Engine ID: 800007c70300e05290ab60\nEngine Boots: 3\nEngine time: 5\n", "800007c70300e05290ab60", true},
+		{"  Local SNMP Engine ID:800007C70300E05290AB60\n", "800007c70300e05290ab60", true},
+		{"Local SNMP Engine ID: 800007c70300e05290ab6\n", "", false},
+		{"Local SNMP Engine ID: 8000\n", "", false},
+		{"Engine Boots: 3\n", "", false},
+	}
+	for _, c := range cases {
+		id, ok := session.ParseEngineID(c.text)
+		if got := hex.EncodeToString(id); ok != c.ok || ok && got != c.want {
+			t.Errorf("ParseEngineID(%q) = %s, %t; want %s, %t", c.text, got, ok, c.want, c.ok)
 		}
 	}
 }

@@ -26,7 +26,7 @@ const (
 	pingMaxSize = 10000
 )
 
-// Ping pings a destination from the switch, over its session for state.
+// Ping pings a destination from the switch.
 // The switch prints its replies when it is done; they are sent then, each
 // as a response, and the summary after them.
 func (y *system) Ping(req *spb.PingRequest, stream spb.System_PingServer) error {

@@ -295,6 +295,26 @@ func TestConn(t *testing.T) {
 	c.turn <- struct{}{}
 }
 
+func TestCancelledProbeDialDoesNotBlockPoll(t *testing.T) {
+	sw := &sim.Switch{Hostname: "sw", Responses: map[string]sim.Response{"show memory": {Output: memoryText}}}
+	probe, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	c := NewConn(func(ctx context.Context) (io.ReadWriteCloser, error) {
+		if ctx == probe {
+			cancel()
+			return nil, ctx.Err()
+		}
+		return sw.Conn(sim.PrefixSSH), nil
+	}, session.Options{}, slog.New(slog.DiscardHandler), time.Now)
+	defer c.Close()
+	if _, err := c.Probe(probe, "ping 10.1.2.3", time.Minute); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Probe: %v; want canceled", err)
+	}
+	if text, err := c.Show(t.Context(), "show memory"); err != nil || text != memoryText {
+		t.Errorf("Show after cancelled probe: %q, %v", text, err)
+	}
+}
+
 // A panic in the read of an area is a failed read, logged with its stack.
 func TestPollerPanic(t *testing.T) {
 	var log logLines

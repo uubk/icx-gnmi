@@ -2,7 +2,6 @@ package state
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -19,10 +18,11 @@ const redialAfter = 30 * time.Second
 // is asked and again after it is lost. It is a Shower for several pollers,
 // which take turns.
 type Conn struct {
-	dial func(ctx context.Context) (io.ReadWriteCloser, error)
-	opts session.Options
-	log  *slog.Logger
-	now  func() time.Time
+	dial  func(ctx context.Context) (io.ReadWriteCloser, error)
+	opts  session.Options
+	log   *slog.Logger
+	now   func() time.Time
+	probe chan struct{}
 
 	// turn holds a token while no command runs.
 	turn chan struct{}
@@ -41,34 +41,39 @@ type Conn struct {
 // NewConn returns a Conn that opens its sessions with dial and opts, whose
 // Timeout bounds one show command.
 func NewConn(dial func(ctx context.Context) (io.ReadWriteCloser, error), opts session.Options, log *slog.Logger, now func() time.Time) *Conn {
-	c := &Conn{dial: dial, opts: opts, log: log, now: now, turn: make(chan struct{}, 1)}
+	c := &Conn{dial: dial, opts: opts, log: log, now: now, turn: make(chan struct{}, 1), probe: make(chan struct{}, 1)}
 	c.turn <- struct{}{}
-	c.opts.OnTyped = func() { c.stats.typed.Add(1) }
 	return c
+}
+
+// Probe holds a separate session only until the command or Ctrl-C ends.
+func (c *Conn) Probe(ctx context.Context, command string, timeout time.Duration) (string, error) {
+	select {
+	case c.probe <- struct{}{}:
+		defer func() { <-c.probe }()
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+	s, err := c.login(ctx, nil)
+	if err != nil {
+		return "", fmt.Errorf("session for probe: %w", err)
+	}
+	defer s.Close()
+	return s.Probe(ctx, command, timeout)
 }
 
 // Show runs a show command. After a failure the session is closed, and the
 // next call opens another one.
 func (c *Conn) Show(ctx context.Context, command string) (string, error) {
-	return c.run(ctx, func(s *session.Session) (string, error) { return s.Show(ctx, command) })
-}
-
-// Probe runs a probe as session.Probe does, in a turn as Show does: the
-// pollers wait for it. A probe whose ctx ends is stopped with Ctrl-C, and
-// the session is kept; where Ctrl-C does not stop it, the session is
-// closed, which ends it on the switch.
-func (c *Conn) Probe(ctx context.Context, command string, timeout time.Duration) (string, error) {
-	return c.run(ctx, func(s *session.Session) (string, error) { return s.Probe(ctx, command, timeout) })
-}
-
-// run runs do on the session, opened for it when there is none.
-func (c *Conn) run(ctx context.Context, do func(*session.Session) (string, error)) (string, error) {
 	select {
 	case <-c.turn:
 	case <-ctx.Done():
 		return "", ctx.Err()
 	}
 	defer func() { c.turn <- struct{}{} }()
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	if c.stale.Swap(false) {
 		// The switch is back: a session it refused before says nothing.
 		c.failed = nil
@@ -83,10 +88,7 @@ func (c *Conn) run(ctx context.Context, do func(*session.Session) (string, error
 			return "", err
 		}
 	}
-	text, err := do(c.s)
-	if errors.Is(err, session.ErrInterrupted) {
-		return "", err
-	}
+	text, err := c.s.Show(ctx, command)
 	if err != nil {
 		c.s.Close()
 		c.s = nil
@@ -104,20 +106,36 @@ func (c *Conn) run(ctx context.Context, do func(*session.Session) (string, error
 // there is one of before. It waits for nothing.
 func (c *Conn) Reopen() { c.stale.Store(true) }
 
+func (c *Conn) login(ctx context.Context, typed func()) (*session.Session, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	rw, err := c.dial(ctx)
+	if err != nil {
+		return nil, err
+	}
+	opts := c.opts
+	opts.OnTyped = typed
+	return session.New(ctx, rw, opts)
+}
+
 // open opens the session, at most once every redialAfter.
 func (c *Conn) open(ctx context.Context) error {
 	if c.failed != nil && c.now().Sub(c.tried) < redialAfter {
 		return c.failed
 	}
 	c.tried = c.now()
-	rw, err := c.dial(ctx)
-	if err == nil {
-		c.s, err = session.New(ctx, rw, c.opts)
-	}
+	s, err := c.login(ctx, func() { c.stats.typed.Add(1) })
 	if err != nil {
-		c.failed = fmt.Errorf("session for state: %w", err)
-		return c.failed
+		err = fmt.Errorf("session for state: %w", err)
+		// A caller abandoning a read says nothing about reachability.
+		c.failed = nil
+		if ctx.Err() == nil {
+			c.failed = err
+		}
+		return err
 	}
+	c.s = s
 	c.failed = nil
 	c.stats.up.Store(true)
 	c.stats.connects.Add(1)

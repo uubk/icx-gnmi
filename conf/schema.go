@@ -94,6 +94,8 @@ type Node struct {
 	// the line of a block or entry states. An error refuses the
 	// line; an *Ignored takes it and changes nothing.
 	Admits func(n *Node, top, block Tree, value any) error
+	// AdmitsRemoval checks dependencies before applying a removal line.
+	AdmitsRemoval func(top Tree) error
 
 	// Always tells the blocks the switch always has: their line only enters
 	// them, nothing creates or removes them, and without content they
@@ -258,6 +260,9 @@ func Stays() Option   { return func(n *Node) { n.Stays = true } }
 func Sorted() Option  { return func(n *Node) { n.Sorted = true } }
 func Admits(check func(n *Node, top, block Tree, value any) error) Option {
 	return func(n *Node) { n.Admits = check }
+}
+func AdmitsRemoval(check func(top Tree) error) Option {
+	return func(n *Node) { n.AdmitsRemoval = check }
 }
 func Ordered() Option            { return func(n *Node) { n.Ordered = true } }
 func Fixed() Option              { return FixedWhen(func(Tree) bool { return true }) }

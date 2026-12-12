@@ -306,6 +306,11 @@ func (k *Cursor) apply(h hit, depth int, mode Tree) (cleared bool, err error) {
 			}
 		}
 	}
+	if c.AdmitsRemoval != nil && h.neg {
+		if err := c.AdmitsRemoval(k.cfg.tree); err != nil {
+			return false, err
+		}
+	}
 	if c.Admits != nil && !h.neg && c.branch() {
 		if err := c.Admits(c, k.cfg.tree, mode, Tree(h.vals)); err != nil {
 			return false, err

@@ -70,6 +70,8 @@ func interfaces() *Node {
 			// Fiber ports only: the ICX6430 refuses it on a copper port.
 			Container("optical-monitor", "optical-monitor [{interval}]", printed, Admits(fiberPort),
 				Leaf("interval", "", Uint(0, 65535))),
+			portSFlow(),
+			monitor(),
 			portSecurity(),
 		),
 		// A virtual interface is there once a VLAN names it.

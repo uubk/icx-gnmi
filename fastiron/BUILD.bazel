@@ -12,6 +12,7 @@ go_library(
         "interfaces.go",
         "l2.go",
         "mgmt.go",
+        "monitoring.go",
         "notes.go",
         "ospf.go",
         "refusals.go",

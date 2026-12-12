@@ -1578,8 +1578,15 @@ Management:
   commands in an 08.0.30 manual), `ntp-interface`, SNMPv3 keys in clear text and
   views of IPv6 access lists, the
   `dot1x-enable` syntax before 08.0.20, `ip access-group` for some ports of
-  a virtual interface, access list names with blanks, MACsec, sFlow, VRRP,
+  a virtual interface, access list names with blanks, MACsec, VRRP,
   PIM, RIP, BGP beyond the capture's lines.
+- sFlow and local Ethernet mirroring are manual syntax, not captures
+  (admin guide pp.249–257, L2 guide pp.231–234). Only IPv4 collectors,
+  one per address, default VRF; `agent-ip` requires v5. No checks of
+  source address availability, LAG membership or hardware sampling rates.
+  Without port regions the model admits one mirror destination and no
+  concurrent monitoring and sFlow forwarding. Detach monitors before
+  changing a destination. No VLAN, ACL or individual LAG mirroring.
 - A plan is not a transaction. A rejected line stops the run with the lines
   before it applied, and a change that removes before it adds (an address,
   a route distance, a LAG id) leaves a gap between the two. A gNMI Set is

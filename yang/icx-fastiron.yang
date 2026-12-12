@@ -1942,6 +1942,52 @@ module icx-fastiron {
         }
       }
     }
+    container sflow {
+      icx:evidence typed;
+      list destination {
+        icx:cli "sflow destination {address} [{udp-port}]";
+        key "address";
+        ordered-by user;
+        leaf address {
+          type inet:ipv4-address-no-zone;
+        }
+        leaf udp-port {
+          type uint16 { range "1..65535"; }
+        }
+      }
+      leaf polling-interval {
+        icx:cli "sflow polling-interval {}";
+        type uint32 { range "0..4294967295"; }
+      }
+      leaf sample {
+        icx:cli "sflow sample {}";
+        type uint32 { range "8..1073741823"; }
+      }
+      leaf source-port {
+        icx:cli "sflow source-port {}";
+        type uint16 { range "1025..65535"; }
+      }
+      leaf enable {
+        icx:cli "sflow enable";
+        type empty;
+      }
+      leaf agent-ip {
+        icx:cli "sflow agent-ip {}";
+        type inet:ip-address-no-zone;
+      }
+    }
+    list mirror-port {
+      icx:cli "mirror-port ethernet {port} [{direction}]";
+      icx:evidence typed;
+      key "port";
+      ordered-by user;
+      leaf port {
+        type port;
+      }
+      leaf direction {
+        type enumeration { enum input; enum output; }
+      }
+    }
     container interface {
       list management {
         icx:cli "interface management {id}";
@@ -2411,6 +2457,29 @@ module icx-fastiron {
           presence "The command is configured.";
           leaf interval {
             type uint16 { range "0..65535"; }
+          }
+        }
+        container sflow {
+          icx:evidence typed;
+          leaf sample {
+            icx:cli "sflow sample {}";
+            type uint32 { range "8..1073741823"; }
+          }
+          leaf forwarding {
+            icx:cli "sflow forwarding";
+            type empty;
+          }
+        }
+        list monitor {
+          icx:cli "monitor ethernet {port} {direction}";
+          icx:evidence typed;
+          key "port";
+          ordered-by user;
+          leaf port {
+            type port;
+          }
+          leaf direction {
+            type enumeration { enum in; enum out; enum both; }
           }
         }
         container port-security {

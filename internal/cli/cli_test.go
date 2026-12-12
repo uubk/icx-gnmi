@@ -107,8 +107,8 @@ func TestUncovered(t *testing.T) {
 	if err := Run([]string{"uncovered"}, strings.NewReader(inventory), &out, &errOut); err != nil {
 		t.Fatal(err)
 	}
-	want := "3 commands: ip pim-sparse 1, ip pim 1, sflow 1\n" +
-		"ip pim-sparse\tip pim-sparse\tp562\nip pim\tip pim border\tp557\nsflow\tsflow enable\tp1113\n"
+	want := "2 commands: ip pim-sparse 1, ip pim 1\n" +
+		"ip pim-sparse\tip pim-sparse\tp562\nip pim\tip pim border\tp557\n"
 	if out.String() != want {
 		t.Errorf("uncovered:\n%s\nwant:\n%s", out.String(), want)
 	}

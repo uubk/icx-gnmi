@@ -181,7 +181,6 @@ func TestParseFlags(t *testing.T) {
 		{"-serial /dev/ttyUSB0 -out o -lab-switch -baud 1234", "1234 baud"},
 		{"-serial /dev/ttyUSB0 -out o -lab-switch -user u", "-user needs -password-secret"},
 		{"-serial /dev/ttyUSB0 -out o -lab-switch -host-key k", "-host-key is for -switch"},
-		{"-serial /dev/ttyUSB0 -out o -lab-switch -jump j", "-jump is for -switch"},
 		{"-serial /dev/ttyUSB0 -switch 192.0.2.1 -out o -lab-switch", "exclude each other"},
 		{sw + "-lab-switch -baud 9600", "-baud needs -serial"},
 	}

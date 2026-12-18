@@ -37,6 +37,32 @@ func enable() *Node {
 	)
 }
 
+// LoginPassword returns the configured password of user, including any encryption prefix.
+func LoginPassword(tree Tree, user string) string {
+	users, _ := tree["username"].([]Tree)
+	for _, entry := range users {
+		if entry["name"] == user {
+			password, _ := entry["password"].(string)
+			return password
+		}
+	}
+	return ""
+}
+
+// EnablePassword returns the configured super-user password.
+func EnablePassword(tree Tree) string {
+	enable, _ := tree["enable"].(Tree)
+	password, _ := enable["super-user-password"].(string)
+	return password
+}
+
+// ClearPassword returns the text of a password the switch can authenticate
+// with, where value is neither masked nor encrypted.
+func ClearPassword(value string) (string, bool) {
+	value = strings.TrimPrefix(value, "0 ")
+	return value, value != "" && value != secretMask && !Key.Encrypted(value)
+}
+
 // SCPDisabled is the value of /ip/ssh/scp that keeps the switch from taking
 // a file over SCP (security guide p.100).
 const SCPDisabled = "disable"

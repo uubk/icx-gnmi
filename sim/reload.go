@@ -108,7 +108,14 @@ func (s *Switch) restart(scheduled bool) bool {
 		if s.model == nil {
 			s.model = s.rules()
 		}
-		tree, _ := conf.Parse(s.model, s.saved())
+		text := s.saved()
+		if s.TrackPasswords {
+			text = s.RunningConfig
+			if s.written {
+				text = s.startupRaw
+			}
+		}
+		tree, _ := conf.Parse(s.model, text)
 		s.cfg = conf.NewConfig(s.model, tree)
 		s.printed = false
 	}

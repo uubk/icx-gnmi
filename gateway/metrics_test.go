@@ -20,9 +20,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	kitaccess "github.com/uubk/gnxi-kit/access"
-	"github.com/uubk/gnxi-kit/gnmitest"
-	"github.com/uubk/gnxi-kit/metrics"
+	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/gnmitest"
+	"github.com/uubk/gnxi-kit/v2/metrics"
 	"github.com/uubk/icx-gnmi/device"
 	"github.com/uubk/icx-gnmi/fastiron"
 	"github.com/uubk/icx-gnmi/gnmi"
@@ -87,7 +87,7 @@ const tokenElsewhere = "tok-elsewhere-4d1f8a27"
 // and the metrics, and reads the switch once: no read is due again within
 // the test. It returns the gateway's addresses for gNMI and metrics, and
 // where the syslog messages go.
-func metricsGateway(t *testing.T, sw *sim.Switch) (gnmiAddr, metricsAddr string, syslogAddr net.Addr, name string) {
+func metricsGateway(t *testing.T, p pki, sw *sim.Switch) (gnmiAddr, metricsAddr string, syslogAddr net.Addr, name string) {
 	t.Helper()
 	target := listen(t, sw, sim.SSHOptions{User: "admin", Password: "pw"})
 	secrets := switchSecrets(t, "pw\n")
@@ -108,7 +108,7 @@ func metricsGateway(t *testing.T, sw *sim.Switch) (gnmiAddr, metricsAddr string,
 	}
 	writeSecret(t, secrets, kitaccess.CredentialsKey, credentialsText("token elsewhere read-only "+tokenElsewhere+" targets=elsewhere"))
 	serving(t, options{
-		places: kitaccess.Flags{Insecure: true, Secrets: secrets},
+		places: kitaccess.Flags{TLS: p.tls, Secrets: secrets},
 		reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: "admin", Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			CommandTimeout: 5 * time.Second,
@@ -143,7 +143,7 @@ func settled(t *testing.T, addr, target string) {
 // gateway holds in memory: the switch is typed nothing for it.
 func TestScrapeTypesNothing(t *testing.T) {
 	sw := routerSwitch(t)
-	_, addr, _, _ := metricsGateway(t, sw)
+	_, addr, _, _ := metricsGateway(t, newPKI(t), sw)
 	target := ""
 	await(t, addr, "no target", func(text string) bool {
 		m := regexp.MustCompile(`icx_gnmi_config_loaded\{target="([^"]+)"\}`).FindStringSubmatch(text)
@@ -234,11 +234,13 @@ func TestMetrics(t *testing.T) {
 	const refused = "no lldp run"
 	sw := routerSwitch(t)
 	sw.Responses = map[string]sim.Response{refused: {Output: "Error - refused for the test", Reject: true}}
-	gnmiAddr, addr, syslogAddr, name := metricsGateway(t, sw)
-	rw := dial(t, gnmiAddr, name, nil, client{md: bearerToken(tokenWrite)})
-	ro := dial(t, gnmiAddr, name, nil, client{md: bearerToken(tokenRead)})
-	anon := dial(t, gnmiAddr, name, nil, client{})
-	elsewhere := dial(t, gnmiAddr, name, nil, client{md: bearerToken(tokenElsewhere)})
+	p := newPKI(t)
+	gnmiAddr, addr, syslogAddr, name := metricsGateway(t, p, sw)
+	roots := p.ca.pool()
+	rw := dial(t, gnmiAddr, name, roots, client{md: bearerToken(tokenWrite)})
+	ro := dial(t, gnmiAddr, name, roots, client{md: bearerToken(tokenRead)})
+	anon := dial(t, gnmiAddr, name, roots, client{})
+	elsewhere := dial(t, gnmiAddr, name, roots, client{md: bearerToken(tokenElsewhere)})
 	getHostname(t, rw)
 	_, text := scrape(t, addr, metrics.PathMetrics)
 	m := regexp.MustCompile(`icx_gnmi_config_loaded\{target="([^"]+)"\}`).FindStringSubmatch(text)

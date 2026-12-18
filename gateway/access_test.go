@@ -19,13 +19,12 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	kitaccess "github.com/uubk/gnxi-kit/access"
-	"github.com/uubk/gnxi-kit/auth"
-	"github.com/uubk/gnxi-kit/gnmitest"
-	"github.com/uubk/gnxi-kit/store"
+	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/auth"
+	"github.com/uubk/gnxi-kit/v2/gnmitest"
+	"github.com/uubk/gnxi-kit/v2/store"
 	"github.com/uubk/icx-gnmi/fastiron"
 	"github.com/uubk/icx-gnmi/reach"
 	"github.com/uubk/icx-gnmi/sim"
@@ -168,19 +167,14 @@ func calls(t *testing.T, c gpb.GNMIClient) [4]error {
 	return errs
 }
 
-// dial returns a client of the target of the gateway at addr that trusts
-// roots, nil for a gateway without TLS.
+// dial returns a client of the target of the gateway at addr that trusts roots.
 func dial(t *testing.T, addr, target string, roots *x509.CertPool, c client) gpb.GNMIClient {
 	t.Helper()
-	creds := insecure.NewCredentials()
-	if roots != nil {
-		cfg := &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}
-		if c.cert != nil {
-			cfg.Certificates = []tls.Certificate{*c.cert}
-		}
-		creds = credentials.NewTLS(cfg)
+	cfg := &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}
+	if c.cert != nil {
+		cfg.Certificates = []tls.Certificate{*c.cert}
 	}
-	opts := append(gnmitest.Targeted(target, auth.TargetKey), grpc.WithTransportCredentials(creds))
+	opts := append(gnmitest.Targeted(target, auth.TargetKey), grpc.WithTransportCredentials(credentials.NewTLS(cfg)))
 	if c.md != nil {
 		opts = append(opts, grpc.WithPerRPCCredentials(c.md))
 	}
@@ -286,25 +280,9 @@ func TestAccess(t *testing.T) {
 			},
 		},
 		{
-			name: "tokens without TLS",
-			o:    options{config: captureFile, poll: time.Hour, places: kitaccess.Flags{Insecure: true, Secrets: credentialsFile(t)}},
-			clients: []client{
-				{name: "no token", want: unknown},
-				{name: "a read-only token", md: bearerToken(tokenRead), want: readOnly},
-				{name: "a user and password", md: userPassword("alice", passAlice), want: readWrite},
-			},
-			logged: "tokens and passwords cross in clear text",
-		},
-		{
-			name:    "no authentication",
-			o:       options{config: captureFile, poll: time.Hour, places: kitaccess.Flags{Insecure: true}},
-			clients: []client{{name: "anyone", want: readWrite}, {name: "a token nobody asks for", md: bearerToken(tokenUnknown), want: readWrite}},
-			logged:  "serving without authentication",
-		},
-		{
 			name:    "TLS without authentication",
 			o:       secure,
-			clients: []client{{name: "anyone", want: readWrite}},
+			clients: []client{{name: "anyone", want: readWrite}, {name: "a token nobody asks for", md: bearerToken(tokenUnknown), want: readWrite}},
 			logged:  "serving without authentication",
 		},
 	}
@@ -316,10 +294,7 @@ func TestAccess(t *testing.T) {
 				t.Fatal(err)
 			}
 			serving(t, c.o, listeners{gnmi: lis}, debugLog(&log))
-			var roots *x509.CertPool
-			if !c.o.places.Insecure {
-				roots = p.ca.pool()
-			}
+			roots := p.ca.pool()
 			for _, cl := range c.clients {
 				errs := calls(t, dial(t, lis.Addr().String(), fixtureName(c.o), roots, cl))
 				for i, err := range errs {
@@ -406,31 +381,19 @@ func TestAccessRefused(t *testing.T) {
 		{withCA + "-client-cert-role read-only", ""},
 		{withCA + secrets + "-client-cert-role read-only -require-client-cert -metrics-listen :9100", ""},
 		{secured + secrets, ""},
-		{"-insecure -tls " + tlsCA, "-insecure excludes"},
 		{"", "TLS needs -tls"},
 		{secured + "-client-cert-role read-only", "-client-cert-role needs the CAs"},
+		{secured + secrets + "-client-cert-role read-only", ""},
 		{withCA + "-client-cert-role root", "the roles are read-only, read-write and admin"},
 		{withCA + "-client-cert-role read-only -require-client-cert", "-require-client-cert is for"},
 		{secured + secrets + "-require-client-cert", "-require-client-cert is for"},
-		{"-insecure " + secrets, ""},
-		{"-insecure " + secrets + "-listen :9339", "in clear text"},
-		{"-insecure " + secrets + "-listen 0.0.0.0:9339", "in clear text"},
-		{"-insecure " + secrets + "-listen 192.0.2.1:9339", "in clear text"},
-		{"-insecure " + secrets + "-listen localhost:9339", "in clear text"},
-		{"-insecure " + secrets + "-listen 127.0.0.1:9339", ""},
-		{"-insecure " + secrets + "-listen [::1]:9339", ""},
-		{"-insecure " + secrets + "-allow-cleartext-credentials", ""},
-		{"-insecure -allow-cleartext-credentials", "-allow-cleartext-credentials is for"},
-		{secured + secrets + "-allow-cleartext-credentials", "-allow-cleartext-credentials is for"},
 		{secured + "-secrets configmap:gw", "a ConfigMap"},
 		{"-tls configmap:gw", "a ConfigMap"},
 		// Without authentication the gateway serves the host alone.
-		{"-insecure", ""},
 		{secured, ""},
-		{"-insecure -listen 127.0.0.1:9339", ""},
+		{secured + "-listen 127.0.0.1:9339", ""},
 		{secured + "-listen [::1]:9339", ""},
 		{secured + "-listen 127.9.9.9:1", ""},
-		{"-insecure -listen :9339", "without authentication"},
 		{secured + "-listen :9339", "without authentication"},
 		{secured + "-listen 0.0.0.0:9339", "without authentication"},
 		{secured + "-listen [::]:9339", "without authentication"},
@@ -448,14 +411,14 @@ func TestAccessRefused(t *testing.T) {
 		}
 		o, err := parseFlags(t.Context(), append([]string{"-settings", settings}, strings.Fields(args)...), io.Discard)
 		if err == nil {
-			_, err = newAccess(t.Context(), o, nil, func(context.Context, auth.Call) {}, slog.New(slog.DiscardHandler))
+			_, err = newAccess(t.Context(), o, func(context.Context, auth.Call) {}, slog.New(slog.DiscardHandler))
 		}
 		if c.err == "" && err != nil || c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)) {
 			t.Errorf("%q: %v; want %q", c.args, err, c.err)
 		}
 	}
 	// Where no address is given the gateway listens on the host alone.
-	if o, err := parseFlags(t.Context(), []string{"-settings", settings, "-secrets", t.TempDir(), "-insecure"}, io.Discard); err != nil || !kitaccess.Loopback(o.places.Listen) || o.metricsListen != "" {
+	if o, err := parseFlags(t.Context(), []string{"-settings", settings, "-secrets", t.TempDir(), "-tls", tlsDir}, io.Discard); err != nil || !kitaccess.Loopback(o.places.Listen) || o.metricsListen != "" {
 		t.Errorf("without -listen the gateway listens on %q and serves metrics on %q, %v", o.places.Listen, o.metricsListen, err)
 	}
 
@@ -476,7 +439,6 @@ func TestAccessRefused(t *testing.T) {
 		{"a line in error", func(o *options) { o.places.Secrets = secretsWith(t, "token a read-only\n") }, "line 1"},
 		{"cert lines without a CA", func(o *options) { o.places.Secrets = secretsWith(t, "cert ops read-write\n") }, "need the CAs ca.crt"},
 		{"a CA and no role for a certificate", func(o *options) { o.places.TLS = p.tlsCA }, "no certificate has a role"},
-		{"a CA, tokens and no role for a certificate", func(o *options) { o.places.TLS, o.places.Secrets = p.tlsCA, credentialsFile(t) }, "no certificate has a role"},
 		{"a CA without a certificate", func(o *options) { o.places.TLS, o.places.CertRole = file(store.CAKey, "nothing\n"), auth.ReadOnly }, "ca.crt"},
 		{"a certificate without its key", func(o *options) { o.places.TLS = file(store.TLSCertKey, "nothing\n") }, "go together"},
 	}
@@ -510,22 +472,24 @@ func TestSetNamesCaller(t *testing.T) {
 	target := listen(t, sw, sim.SSHOptions{User: "admin", Password: "pw"})
 	secrets := credentialsFile(t)
 	writeSecret(t, secrets, switchPasswordKey, "pw\n")
+	p := newPKI(t)
 	var log syncLog
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	serving(t, options{
-		places: kitaccess.Flags{Insecure: true, Secrets: secrets},
+		places: kitaccess.Flags{TLS: p.tls, Secrets: secrets},
 		reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: "admin", Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			CommandTimeout: 5 * time.Second,
 		},
 		reread: time.Hour,
 	}, listeners{gnmi: lis}, debugLog(&log))
-	ansible := dial(t, lis.Addr().String(), target.Addr(), nil, client{md: bearerToken(tokenWrite)})
-	alice := dial(t, lis.Addr().String(), target.Addr(), nil, client{md: userPassword("alice", passAlice)})
-	telegraf := dial(t, lis.Addr().String(), target.Addr(), nil, client{md: bearerToken(tokenRead)})
+	roots := p.ca.pool()
+	ansible := dial(t, lis.Addr().String(), target.Addr(), roots, client{md: bearerToken(tokenWrite)})
+	alice := dial(t, lis.Addr().String(), target.Addr(), roots, client{md: userPassword("alice", passAlice)})
+	telegraf := dial(t, lis.Addr().String(), target.Addr(), roots, client{md: bearerToken(tokenRead)})
 	getHostname(t, ansible)
 
 	if _, err := telegraf.Set(t.Context(), lldpDelete); status.Code(err) != codes.PermissionDenied {

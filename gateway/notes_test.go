@@ -9,8 +9,8 @@ import (
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 
-	kitaccess "github.com/uubk/gnxi-kit/access"
-	"github.com/uubk/gnxi-kit/gnmitest"
+	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/icx-gnmi/fastiron"
 	"github.com/uubk/icx-gnmi/reach"
 	"github.com/uubk/icx-gnmi/sim"
@@ -32,7 +32,7 @@ func TestSwitchNotesAndOverwrites(t *testing.T) {
 	target := listen(t, sw, sim.SSHOptions{User: user, Password: password})
 	secrets := switchSecrets(t, password)
 	c := start(t, options{
-		places: kitaccess.Flags{Insecure: true, Secrets: secrets},
+		places: kitaccess.Flags{Secrets: secrets},
 		reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			CommandTimeout: 5 * time.Second,

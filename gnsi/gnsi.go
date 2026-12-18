@@ -13,7 +13,7 @@ import (
 	cpb "github.com/openconfig/gnsi/certz"
 	crpb "github.com/openconfig/gnsi/credentialz"
 
-	"github.com/uubk/gnxi-kit/auth"
+	"github.com/uubk/gnxi-kit/v2/auth"
 )
 
 // Roles states the role each method needs. What changes how the gateway

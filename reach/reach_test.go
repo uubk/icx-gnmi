@@ -117,14 +117,10 @@ func TestCheck(t *testing.T) {
 	}{
 		{sw, ""},
 		{sw + "-enable-password-secret e -command-timeout 10s -ssh-ciphers aes128-ctr,aes256-ctr", ""},
-		{sw + "-jump 198.51.100.1:2222 -jump-user j -jump-password-secret f -jump-known-hosts k", ""},
 		{"-switch s -password-secret pw -host-key k", "needs -user"},
 		{"-switch s -user u -host-key k", "needs -password-secret"},
 		{"-switch s -user u -password-secret pw", "-known-hosts and -host-key"},
 		{sw + "-command-timeout 0s", "-command-timeout must be positive"},
-		{sw + "-jump-user j", "-jump-user needs -jump"},
-		{sw + "-jump j", "-jump needs -jump-user"},
-		{sw + "-jump j -jump-user j -jump-host-key k", "-jump needs -jump-password-secret"},
 	}
 	for _, c := range cases {
 		var f Flags
@@ -141,8 +137,7 @@ func TestCheck(t *testing.T) {
 			t.Errorf("Check(%q) = %v; want %q", c.args, err, c.err)
 		}
 	}
-	// A switch with a FirstUse may name no host key, but not two; its jump
-	// host still names one.
+	// A switch with a FirstUse may name no host key, but not two.
 	for _, c := range []struct {
 		h   Hop
 		err string
@@ -155,17 +150,13 @@ func TestCheck(t *testing.T) {
 			t.Errorf("Check(%+v) with FirstUse = %v; want %q", c.h, err, c.err)
 		}
 	}
-	f := Flags{Target: Hop{Addr: "s", User: "u", Password: "pw"}, Jump: Hop{Addr: "j", User: "j", Password: "jp"}, CommandTimeout: time.Second, FirstUse: &kept{}}
-	if err := f.Check(map[string]bool{}); err == nil || !strings.Contains(err.Error(), "-jump-known-hosts") {
-		t.Errorf("a jump host without a host key: %v", err)
-	}
 }
 
 // The passwords are those the secrets of -secrets hold by the names the
 // flags give, without their last line break.
 func TestResolve(t *testing.T) {
 	dir := t.TempDir()
-	for name, value := range map[string]string{"sw": "pw-sw\n", "jump": "pw-jump", "enable": "en\r\n"} {
+	for name, value := range map[string]string{"sw": "pw-sw\n", "enable": "en\r\n"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(value), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -176,7 +167,6 @@ func TestResolve(t *testing.T) {
 	f.Register(fs, "the switch")
 	f.RegisterSecrets(fs)
 	if err := fs.Parse([]string{"-secrets", dir, "-switch", "192.0.2.1", "-user", "u", "-password-secret", "sw", "-host-key", key,
-		"-jump", "[2001:db8::1]:2222", "-jump-user", "j", "-jump-password-secret", "jump", "-jump-host-key", key,
 		"-enable-password-secret", "enable", "-command-timeout", "7ns"}); err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +174,7 @@ func TestResolve(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if target.Addr != "192.0.2.1:22" || target.Jump == nil || target.Jump.Addr != "[2001:db8::1]:2222" || opts.EnablePassword != "en" || opts.Timeout != 7 {
+	if target.Addr != "192.0.2.1:22" || opts.EnablePassword != "en" || opts.Timeout != 7 {
 		t.Errorf("target %+v, options %+v", target, opts)
 	}
 	f.EnablePassword = "missing"

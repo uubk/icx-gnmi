@@ -12,8 +12,8 @@ import (
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 
-	kitaccess "github.com/uubk/gnxi-kit/access"
-	"github.com/uubk/gnxi-kit/gnmitest"
+	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/icx-gnmi/fastiron"
 	"github.com/uubk/icx-gnmi/internal/transcript"
 	"github.com/uubk/icx-gnmi/reach"
@@ -68,7 +68,7 @@ func TestSecretsStayOut(t *testing.T) {
 	record := filepath.Join(dir, "transcripts")
 	var logged lockedBuffer
 	c := startLogged(t, options{
-		places: kitaccess.Flags{Insecure: true, Secrets: held},
+		places: kitaccess.Flags{Secrets: held},
 		reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			EnablePassword: "enable",

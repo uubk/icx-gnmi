@@ -56,14 +56,14 @@ func SCP(ctx context.Context, target SSH, u Upload) error {
 	case u.Name == "" || strings.ContainsAny(u.Name, "\n/") || strings.ContainsAny(u.Remote, "\n '\""):
 		return fmt.Errorf("scp: the names %q and %q do not go on a line", u.Name, u.Remote)
 	}
-	clients, err := dial(ctx, target)
+	client, err := dial(ctx, target)
 	if err != nil {
 		return err
 	}
-	defer closeClients(clients)
-	stop := context.AfterFunc(ctx, func() { closeClients(clients) })
+	defer client.Close()
+	stop := context.AfterFunc(ctx, func() { client.Close() })
 	defer stop()
-	err = scpSend(clients[len(clients)-1], u)
+	err = scpSend(client, u)
 	if ctx.Err() != nil {
 		err = errors.Join(ctx.Err(), err)
 	}

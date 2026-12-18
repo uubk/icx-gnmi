@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/uubk/gnxi-kit/metrics"
+	"github.com/uubk/gnxi-kit/v2/metrics"
 	"github.com/uubk/icx-gnmi/device"
 	"github.com/uubk/icx-gnmi/internal/syslog"
 	"github.com/uubk/icx-gnmi/state"

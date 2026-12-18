@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/netip"
+	"sync/atomic"
 	"time"
 
 	"github.com/uubk/icx-gnmi/internal/transcript"
@@ -17,7 +18,8 @@ type dialer struct {
 	dial func(ctx context.Context) (io.ReadWriteCloser, error)
 	opts session.Options
 	// upload copies a file to the switch over a connection of its own.
-	upload func(ctx context.Context, u session.Upload) error
+	upload    func(ctx context.Context, u session.Upload) error
+	passwords *atomic.Pointer[switchPasswords]
 }
 
 // newDialer reads what the options of a switch say of reaching it. With
@@ -27,14 +29,33 @@ func newDialer(ctx context.Context, o options) (dialer, error) {
 	if err != nil {
 		return dialer{}, err
 	}
-	dial := func(ctx context.Context) (io.ReadWriteCloser, error) { return session.DialSSH(ctx, target) }
+	active := new(atomic.Pointer[switchPasswords])
+	active.Store(&switchPasswords{enable: sopts.EnablePassword})
+	sshTarget := func(ctx context.Context) session.SSH {
+		p, ok := ctx.Value(confirmPasswords{}).(*switchPasswords)
+		if !ok {
+			p = active.Load()
+		}
+		t := target
+		if p.login != "" {
+			t.Auth = session.PasswordAuth(p.login)
+		}
+		return t
+	}
+	sopts.Enable = func(ctx context.Context) (string, bool) {
+		if p, ok := ctx.Value(confirmPasswords{}).(*switchPasswords); ok {
+			return p.enable, p.challenge
+		}
+		return active.Load().enable, false
+	}
+	dial := func(ctx context.Context) (io.ReadWriteCloser, error) { return session.DialSSH(ctx, sshTarget(ctx)) }
 	if o.record != "" {
 		dir, err := transcript.OpenDir(o.record)
 		if err != nil {
 			return dialer{}, err
 		}
 		dial = func(ctx context.Context) (io.ReadWriteCloser, error) {
-			rw, err := session.DialSSH(ctx, target)
+			rw, err := session.DialSSH(ctx, sshTarget(ctx))
 			if err != nil {
 				return nil, err
 			}
@@ -46,8 +67,8 @@ func newDialer(ctx context.Context, o options) (dialer, error) {
 			return rec, nil
 		}
 	}
-	upload := func(ctx context.Context, u session.Upload) error { return session.SCP(ctx, target, u) }
-	return dialer{dial: dial, opts: sopts, upload: upload}, nil
+	upload := func(ctx context.Context, u session.Upload) error { return session.SCP(ctx, sshTarget(ctx), u) }
+	return dialer{dial: dial, opts: sopts, upload: upload, passwords: active}, nil
 }
 
 // resolveTimeout bounds resolving the name of a switch at the start, which

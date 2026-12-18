@@ -20,8 +20,8 @@ What a user meets first; each is told in full below.
 - Restarting a switch, replacing its software, boot code or PoE firmware
   (gNOI System and OS) and the save a Set asks for ran against `sim` only.
 - gNMI, gNOI and gNSI are always served; `-gnoi` and `-gnsi` are removed.
-  `-settings` and `-secrets` are required, and the settings file is
-  `gateway.json`.
+  `-settings` and `-secrets` are required; a missing `gateway.json` starts
+  the gateway with no switches.
 - A role covers the whole tree, and every switch unless the caller's line
   of the credentials names some (`targets=`). Secrets read as their mask,
   whatever the role.
@@ -1519,8 +1519,7 @@ Management:
   of what follows. A key of state data is named as the switch prints it.
 - A hostname holds none of `#`, `>`, `(` and `)`: the session reads the mode
   from the prompt after the hostname, and loses the switch with such a name.
-- Connecting over SSH and opening the shell takes 30 seconds at most, jump
-  hosts included.
+- Connecting over SSH and opening the shell takes 30 seconds at most.
 - Over the serial console (`icx-apply -serial`), a configuration whose text
   holds `SYSLOG: <`, the mark of a log message, fails every read of it, and
   a banner line that begins so is read without it.
@@ -2053,6 +2052,7 @@ Prometheus server has scraped it.
   refused to everyone, also by a gateway without authentication. The gNOI
   methods that are not implemented state `admin`, so that a caller below it
   gets PermissionDenied and not Unimplemented.
+- `-tls` is required. An empty TLS directory gets a self-signed server certificate.
 - A gateway without authentication (neither `ca.crt` in `-tls` nor credentials in `-secrets`)
   gives every caller the highest role, `admin`, and so serves the host
   alone: it starts only where `-listen` is a loopback address given as an
@@ -2074,11 +2074,6 @@ Prometheus server has scraped it.
 - The credentials file holds secrets as text unless the operator writes
   `sha256:<hex>`; the hash is unsalted, which is fine for a random token and
   weak for a password a person chose. A secret holds no blank.
-- A token or password reaches the gateway in clear text with `-insecure`.
-  That is refused, except on a loopback address given as an address
-  (`127.0.0.1`, `[::1]`; not `localhost`, which a resolver may answer with
-  another one), where it never leaves the host, and with
-  `-allow-cleartext-credentials`.
 - Credentials sent with a call come before the certificate of its
   connection: they name the caller and give the role, also a lower one than
   the certificate's. Where the gateway has a credentials file, credentials
@@ -2094,18 +2089,18 @@ Prometheus server has scraped it.
   its `cert` line where roles come from lines, by a new CA otherwise. The
   credentials file is read again when it changes; the server certificate,
   its key and the client CA change only through gNSI Certz (below).
-- gNSI is always served and keeps what was rotated in `-tls`, `-secrets`
-  and `-settings`. With TLS, Certz has one profile,
+- gNSI keeps what was rotated in `-tls`, `-secrets` and `-settings`.
+  Certz has one profile,
   `system_default_profile`, the TLS of the gateway: its certificate, from a
   key sent with it or one the gateway made for a CSR (RSA, ECDSA, Ed25519),
-  and, with `ca.crt` in `-tls`, the CAs of client certificates. Without
-  TLS, gNSI has no server TLS profile to rotate. An upload is
+  and the CAs of client certificates. An admin token or password can
+  install the first CAs through Certz. An upload is
   served to new connections at once and taken back when the stream ends
   without Finalize, so it is in force for as long as a client holds its
   stream open, as gNSI has it; a finalized one is written to `tls.crt`,
   `tls.key` and `ca.crt` in `-tls`, and its versions to `certz.json` in
-  `-secrets`. Connections that are open keep the TLS they began with. A
-  gateway whose `-tls` holds no `ca.crt` takes no trust bundle. Refused: a certificate not valid now, whose extended key
+  `-secrets`. Connections that are open keep the TLS they began with.
+  Refused: a certificate not valid now, whose extended key
   usage lacks serverAuth or with an RSA key under 2048 bits, a trust
   bundle with a certificate that is no CA, further profiles, PKCS#7
   bundles, revocation lists, authentication policies and existing
@@ -2221,10 +2216,10 @@ Prometheus server has scraped it.
 gnmic 0.50.0 and Telegraf 1.40.4 (`inputs.gnmi`, `inputs.prometheus`) were
 run against the gateway in front of two `sim` switches (the ICX6430 capture
 on a switch image, the ICX6610 stack capture on a router image, both with
-operational state): one target on a loopback address without TLS, and two
-targets with TLS, tokens, a password, client certificates and the metrics
-listener. No `gnoic`, no Prometheus server. Against the ICX6430,
-through the gateway on a loopback address without TLS and reading only:
+operational state): one target on loopback using the old cleartext
+transport, and two targets with TLS, tokens, a password, client
+certificates and the metrics listener. No `gnoic`, no Prometheus server.
+Against the ICX6430 on the old loopback transport, reading only:
 gnmic Get of every area of state, of the configuration and of both models
 of the empty target; a stream on change of a leaf of the configuration,
 which ended `Unavailable` when a Set of the gateway changed the switch's
@@ -2297,8 +2292,8 @@ two switches.
 - Capabilities tells the models of all targets together. A target that
   serves a file, or a switch with fewer areas of state, lacks some of them:
   a path into such a model is `NotFound` there.
-- The targets file is JSON, read at the start. A gNMI Set of the empty
-  target, by an admin not limited to some switches, changes it: the
+- The targets file is JSON, read at the start if present. A gNMI Set of the
+  empty target, by an admin not limited to some switches, creates or changes it: the
   module `icx-gnmi-gateway` lists each target with the members the file
   states for it, a boolean flag as a boolean and every other as text. The
   gateway retires each switch the Set changes or removes, so that a call
@@ -2306,15 +2301,15 @@ two switches.
   change in progress on it. It then rewrites the file (a new file renamed
   over it, its mode kept), stops those targets, and starts each added or
   changed one; the others go on. The subscriptions of a target that stops,
-  POLL ones too, end `Unavailable`. A Set is refused that leaves no
-  target; that changes or removes a switch with a reload that may be
+  POLL ones too, end `Unavailable`. A Set is refused that
+  changes or removes a switch with a reload that may be
   pending, or with an install, a Credentialz rotation, a ping or a
   traceroute running; that gives two switches one syslog sender; and that
-  names a host key, `known-hosts`, `record` or `config` not already trusted
-  for that target or in its defaults. `switch` and `jump` are free: a Set
-  may point a target, with its password, at another host whose key its
-  `known-hosts` file holds, so a `known-hosts` file of the targets file
-  holds those of the switches alone. A Set may change defaults but not process flags. Beside it the empty target serves
+  names a `known-hosts`, `record` or `config` path not already trusted
+  for that target or in its defaults. A Set can pin a `host-key`, which
+  replaces any first-use key. Changing `switch` drops the learned key and
+  requires passwords to be restated rather than kept as `redacted`.
+  A Set may change defaults but not process flags. Beside it the empty target serves
   the read-only `icx-gnmi-gateway-oper`: per target whether it is a
   switch or a file, when its configuration was read, whether a session is
   open, why its reads fail and how often they did, the image it runs, its
@@ -2326,10 +2321,10 @@ two switches.
   working directory. A file target inherits `poll`, not switch settings.
 - Changes to secrets and settings are separate writes. If the targets file
   write fails, new passwords may already be stored. If deleting obsolete
-  passwords fails, they remain in the secrets store.
+  passwords or learned host keys fails, they remain in their store.
 - Two targets of one switch are refused where they give `switch` alike;
-  one given by name and by address, or through two jump hosts, is not
-  seen, and would be changed by two Sets at once.
+  one given by name and by address is not seen, and would be changed by
+  two Sets at once.
 - `/readyz` is 200 once one target has a configuration to serve, so that
   a switch that is down does not take the gateway out of service for the
   others; its text lists every target, and `/readyz?target=<name>` is that
@@ -2350,9 +2345,16 @@ two switches.
   resolver.
 - Secrets, host keys and record directories of every target are read and
   opened at the start, and those of a target a Set of the gateway adds or
-  changes when it is made. A switch missing `password.<target>`, or
-  `jump-password.<target>` when using a jump host, prevents startup or
-  causes the Set to fail with `InvalidArgument`.
+  changes when it is made. A switch missing `password.<target>` prevents
+  startup or causes the Set to fail with `InvalidArgument`.
+- A switch Set that changes the gateway's login or super-user password
+  needs the clear value. The gateway checks it on a fresh SSH session
+  before keeping it. Failed confirmation leaves the old secrets and any
+  guard reload in place. Without a guard, a failed rotation may need
+  console recovery. A stop before the guard is cancelled leaves the old
+  secrets for the reload; a stop after cancellation can leave the gateway
+  secrets, running configuration and startup configuration out of sync.
+  With `save: false`, save the switch before reloading it.
 - The switches share the process: its memory, and the limits of the gRPC
   server. No limit keeps the subscriptions or the Sets of one switch from
   using what the others need. A panic in a call is answered `Internal`, one

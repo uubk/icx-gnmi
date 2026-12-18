@@ -12,7 +12,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/uubk/gnxi-kit/gnmitest"
+	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/icx-gnmi/conf"
 	"github.com/uubk/icx-gnmi/fastiron"
 )

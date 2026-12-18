@@ -17,12 +17,11 @@ import (
 	"golang.org/x/crypto/ssh"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	kitaccess "github.com/uubk/gnxi-kit/access"
-	"github.com/uubk/gnxi-kit/auth"
-	"github.com/uubk/gnxi-kit/gnmitest"
+	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/auth"
+	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/icx-gnmi/fastiron"
 	"github.com/uubk/icx-gnmi/internal/transcript"
 	"github.com/uubk/icx-gnmi/reach"
@@ -35,7 +34,7 @@ const captureFile = "../fastiron/testdata/icx6610-stack-vrf-bgp.conf"
 func TestProcessFlags(t *testing.T) {
 	var got []string
 	newFlagSet(&options{}, io.Discard).VisitAll(func(f *flag.Flag) { got = append(got, f.Name) })
-	want := "allow-cleartext-credentials client-cert-role insecure listen metrics-listen require-client-cert secrets settings syslog-listen tls tls-san"
+	want := "client-cert-role listen metrics-listen require-client-cert secrets settings syslog-listen tls tls-san"
 	if strings.Join(got, " ") != want {
 		t.Errorf("process flags: %v", got)
 	}
@@ -43,7 +42,7 @@ func TestProcessFlags(t *testing.T) {
 		t.Errorf("missing settings: %v", err)
 	}
 	file := targetsFile(t, nil, object{flagName: captureName, flagConfig: captureFile})
-	if _, err := parseFlags(t.Context(), []string{"-insecure", "-settings", filepath.Dir(file)}, io.Discard); err == nil || !strings.Contains(err.Error(), "-secrets is required") {
+	if _, err := parseFlags(t.Context(), []string{"-settings", filepath.Dir(file)}, io.Discard); err == nil || !strings.Contains(err.Error(), "-secrets is required") {
 		t.Errorf("missing secrets: %v", err)
 	}
 }
@@ -71,12 +70,14 @@ func start(t *testing.T, o options, messages net.PacketConn) gpb.GNMIClient {
 // startLogged is start with the gateway logging to log.
 func startLogged(t *testing.T, o options, messages net.PacketConn, log *slog.Logger) gpb.GNMIClient {
 	t.Helper()
+	p := newPKI(t)
+	o.places.TLS = p.tls
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	serving(t, o, listeners{gnmi: lis, syslog: messages}, log)
-	conn, err := grpc.NewClient(lis.Addr().String(), append(gnmitest.Targeted(fixtureName(o), auth.TargetKey), grpc.WithTransportCredentials(insecure.NewCredentials()))...)
+	conn, err := grpc.NewClient(lis.Addr().String(), append(gnmitest.Targeted(fixtureName(o), auth.TargetKey), tlsDial(p.ca.pool()))...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +98,7 @@ func serving(t *testing.T, o options, l listeners, log *slog.Logger) {
 	if o.at, err = o.places.Open(); err != nil {
 		t.Fatal(err)
 	}
-	if len(o.targets) == 0 {
+	if o.gatewayAt.Store == nil {
 		o = singleFixture(o)
 	}
 	o.places.Listen = cmp.Or(o.places.Listen, l.gnmi.Addr().String())
@@ -155,7 +156,7 @@ func authorizedKey(k ssh.PublicKey) string {
 }
 
 func TestServeFile(t *testing.T) {
-	c := start(t, options{config: captureFile, places: kitaccess.Flags{Insecure: true}, poll: time.Hour}, nil)
+	c := start(t, options{config: captureFile, poll: time.Hour}, nil)
 	if got := getHostname(t, c); got != `"sw-exampleCo-cx"` {
 		t.Errorf("hostname %s", got)
 	}
@@ -173,8 +174,6 @@ func TestServeSwitch(t *testing.T) {
 	const (
 		user     = "admin"
 		password = "switchpw"
-		jumpUser = "jump"
-		jumpPass = "jumppw"
 	)
 	text, err := os.ReadFile(captureFile)
 	if err != nil {
@@ -182,16 +181,13 @@ func TestServeSwitch(t *testing.T) {
 	}
 	sw := &sim.Switch{Hostname: "sw", RunningConfig: string(text), Grammar: fastiron.Grammar(), Notes: true}
 	target := listen(t, sw, sim.SSHOptions{User: user, Password: password})
-	jump := listen(t, &sim.Switch{Hostname: "jumphost"}, sim.SSHOptions{User: jumpUser, Password: jumpPass, Forward: true})
-
 	dir := t.TempDir()
 	secrets := switchSecrets(t, password+"\n")
 	knownHosts := filepath.Join(dir, "known_hosts")
-	host, port, _ := net.SplitHostPort(jump.Addr())
-	if err := os.WriteFile(knownHosts, []byte("["+host+"]:"+port+" "+authorizedKey(jump.HostKey())+"\n"), 0o600); err != nil {
+	host, port, _ := net.SplitHostPort(target.Addr())
+	if err := os.WriteFile(knownHosts, []byte("["+host+"]:"+port+" "+authorizedKey(target.HostKey())+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	writeSecret(t, secrets, "jump-password", jumpPass)
 	record := filepath.Join(dir, "transcripts")
 
 	// With save, a reload guards the Set; it is cancelled before the save.
@@ -202,10 +198,9 @@ func TestServeSwitch(t *testing.T) {
 			guard = 10 * time.Minute
 		}
 		c := start(t, options{
-			places: kitaccess.Flags{Insecure: true, Secrets: secrets},
+			places: kitaccess.Flags{Secrets: secrets},
 			reach: reach.Flags{
-				Target:         reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
-				Jump:           reach.Hop{Addr: jump.Addr(), User: jumpUser, Password: "jump-password", KnownHosts: knownHosts},
+				Target:         reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, KnownHosts: knownHosts},
 				CommandTimeout: 5 * time.Second,
 			},
 			reread: time.Hour,
@@ -238,9 +233,6 @@ func TestServeSwitch(t *testing.T) {
 		if got := get(t, c, "/gateway/reload/guard/status"); got != `"none"` {
 			t.Errorf("save %t: guard %s; want none", save, got)
 		}
-	}
-	if len(jump.Forwarded()) == 0 {
-		t.Error("the jump host forwarded nothing")
 	}
 	// Each session of the gateway is recorded, without the enable question
 	// the switch does not ask.
@@ -281,7 +273,7 @@ func TestSyslog(t *testing.T) {
 				t.Fatal(err)
 			}
 			gw := start(t, options{
-				places: kitaccess.Flags{Insecure: true, Secrets: secrets},
+				places: kitaccess.Flags{Secrets: secrets},
 				reach: reach.Flags{
 					Target:         reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 					CommandTimeout: 5 * time.Second,
@@ -334,7 +326,7 @@ func TestServeRefusesMissingSecrets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	o := options{places: kitaccess.Flags{Insecure: true, Listen: lis.Addr().String(), Secrets: t.TempDir(), Settings: t.TempDir()},
+	o := options{places: kitaccess.Flags{TLS: t.TempDir(), Listen: lis.Addr().String(), Secrets: t.TempDir(), Settings: t.TempDir()},
 		reach: reach.Flags{Target: reach.Hop{Addr: "192.0.2.1", User: "u", Password: "missing-password", HostKey: "k"}}}
 	if o.at, err = o.places.Open(); err != nil {
 		t.Fatal(err)
@@ -347,7 +339,7 @@ func TestServeRefusesMissingSecrets(t *testing.T) {
 func TestRunStops(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	o := options{places: kitaccess.Flags{Listen: "127.0.0.1:0", Insecure: true, Settings: t.TempDir(), Secrets: t.TempDir()}, config: captureFile, poll: time.Hour}
+	o := options{places: kitaccess.Flags{Listen: "127.0.0.1:0", TLS: t.TempDir(), Settings: t.TempDir(), Secrets: t.TempDir()}, config: captureFile, poll: time.Hour}
 	var err error
 	if o.at, err = o.places.Open(); err != nil {
 		t.Fatal(err)
@@ -381,7 +373,7 @@ func TestServeSwitchIdle(t *testing.T) {
 	secrets := switchSecrets(t, "pw\n")
 	record := filepath.Join(dir, "transcripts")
 	c := start(t, options{
-		places: kitaccess.Flags{Insecure: true, Secrets: secrets},
+		places: kitaccess.Flags{Secrets: secrets},
 		reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: "admin", Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			CommandTimeout: 5 * time.Second,

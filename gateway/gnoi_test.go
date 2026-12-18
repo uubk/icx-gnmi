@@ -17,14 +17,13 @@ import (
 	spb "github.com/openconfig/gnoi/system"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	kitaccess "github.com/uubk/gnxi-kit/access"
-	"github.com/uubk/gnxi-kit/auth"
-	"github.com/uubk/gnxi-kit/gnmitest"
-	"github.com/uubk/gnxi-kit/metrics"
+	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/auth"
+	"github.com/uubk/gnxi-kit/v2/gnmitest"
+	"github.com/uubk/gnxi-kit/v2/metrics"
 	"github.com/uubk/icx-gnmi/session"
 	"github.com/uubk/icx-gnmi/sim"
 )
@@ -84,10 +83,10 @@ type operated struct {
 func serveOperated(t *testing.T, authed bool, defaults object, targets ...object) operated {
 	t.Helper()
 	file := targetsFile(t, defaults, targets...)
-	args := append([]string{"-insecure"}, targetsArgs(file)...)
+	p := newPKI(t)
+	args := append([]string{"-tls", p.tls}, targetsArgs(file)...)
 	if authed {
 		writeSecret(t, args[len(args)-1], kitaccess.CredentialsKey, credentialsText("token root admin "+tokenAdmin, "token ops-a admin "+tokenOfA+" targets=a,x*"))
-		args = append(args, "-allow-cleartext-credentials")
 	}
 	o, err := parseFlags(t.Context(), args, os.Stderr)
 	if err != nil {
@@ -102,7 +101,7 @@ func serveOperated(t *testing.T, authed bool, defaults object, targets ...object
 	}
 	log := &lockedBuffer{}
 	serving(t, o, l, slog.New(slog.NewTextHandler(log, nil)))
-	opts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
+	opts := []grpc.DialOption{tlsDial(p.ca.pool())}
 	if s := o.targets; len(s) == 1 {
 		opts = append(opts, gnmitest.Targeted(s[0].name, auth.TargetKey)...)
 	}

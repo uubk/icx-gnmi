@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/netip"
 	"reflect"
@@ -16,8 +18,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/uubk/gnxi-kit/auth"
-	"github.com/uubk/gnxi-kit/gnsi"
+	"github.com/uubk/gnxi-kit/v2/auth"
+	"github.com/uubk/gnxi-kit/v2/gnsi"
 	"github.com/uubk/icx-gnmi/conf"
 	"github.com/uubk/icx-gnmi/gnmi"
 	"github.com/uubk/icx-gnmi/gnoi"
@@ -310,8 +312,20 @@ func (f *fleet) change(ctx context.Context, tree conf.Tree) error {
 		added = append(added, i)
 	}
 	addedOpts := make([]options, len(added))
+	var forgetKeys []string
 	for j, i := range added {
-		addedOpts[j] = opts[i]
+		o := opts[i]
+		previous := old[o.name]
+		if o.reach.Target.HostKey != "" || previous != nil &&
+			(previous.o.reach.Target.Addr != o.reach.Target.Addr || previous.o.reach.Target.HostKey != "") {
+			forgetKeys = append(forgetKeys, o.name)
+			// The candidate dialer must not capture a key that the Set drops.
+			if key, ok := o.reach.FirstUse.(keptKey); ok {
+				key.fresh = true
+				o.reach.FirstUse = key
+			}
+		}
+		addedOpts[j] = o
 	}
 	var started []*fleetTarget
 	for j, b := range f.newTargets(ctx, addedOpts) {
@@ -331,16 +345,16 @@ func (f *fleet) change(ctx context.Context, tree conf.Tree) error {
 	// A Set that changes no target and keeps their order leaves the file
 	// as it is.
 	changed, removed := doc.passwords.changed(f.doc.passwords)
-	if len(changed)+len(removed) == 0 && reflect.DeepEqual(ownTree, f.own.Tree) {
+	if f.read != nil && len(changed)+len(removed) == 0 && reflect.DeepEqual(ownTree, f.own.Tree) {
 		return nil
 	}
 	if err := f.checkSenders(next); err != nil {
 		return status.Error(codes.InvalidArgument, err.Error())
 	}
 	switch now, err := f.process.gatewayAt.Load(ctx); {
-	case err != nil:
+	case err != nil && !errors.Is(err, fs.ErrNotExist):
 		return status.Errorf(codes.Internal, "the targets file cannot be read, nothing is changed: %v", err)
-	case !bytes.Equal(now, f.read):
+	case (err != nil) != (f.read == nil) || !bytes.Equal(now, f.read):
 		return status.Error(codes.FailedPrecondition, "the targets file changed since the gateway read it: restart the gateway to serve it; nothing is changed")
 	}
 	// A refused Set serves the switches it retired again.
@@ -398,17 +412,14 @@ func (f *fleet) change(ctx context.Context, tree conf.Tree) error {
 		wg.Go(func() { f.retire(t) })
 	}
 	wg.Wait()
-	var removedNames []string
 	for _, t := range stopped {
 		if !slices.ContainsFunc(next, func(n *fleetTarget) bool { return n.name == t.name }) {
 			f.router.Retire(t.name, gone(t.name).Err())
-			removedNames = append(removedNames, t.name)
+			forgetKeys = append(forgetKeys, t.name)
 		}
 	}
-	// A target added again under its name trusts the key its switch
-	// presents then.
-	if err := f.process.hostKeys.forget(write, f.process.at.Settings, removedNames); err != nil {
-		f.log.Warn("removing the host keys of removed targets", "error", err)
+	if err := f.process.hostKeys.forget(write, f.process.at.Settings, forgetKeys); err != nil {
+		f.log.Warn("removing obsolete host keys", "error", err)
 	}
 	// gNOI finds a target in f.targets once the router serves it: the
 	// targets are those of next before the router serves one added.

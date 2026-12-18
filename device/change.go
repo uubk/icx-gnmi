@@ -148,6 +148,19 @@ func (s *Switch) change(ctx context.Context, started time.Time, edit func(conf.T
 
 // apply types p, a change that started at started, and checks it.
 func (s *Switch) apply(ctx context.Context, started time.Time, before, desired conf.Tree, p plan.Plan) (*gnmi.Snapshot, error) {
+	var confirm context.Context
+	var commit func() error
+	if s.opts.PreparePasswords != nil {
+		var release func()
+		var err error
+		confirm, commit, release, err = s.opts.PreparePasswords(ctx, before, desired)
+		if err != nil {
+			return nil, err
+		}
+		if commit != nil {
+			defer release()
+		}
+	}
 	s.logOf(ctx).Info("applying a change", "lines", len(p.Steps))
 	if s.opts.Guard > 0 {
 		if err := s.arm(ctx); err != nil {
@@ -166,6 +179,22 @@ func (s *Switch) apply(ctx context.Context, started time.Time, before, desired c
 	s.markStale()
 	s.tally.began = true
 	applied, err := s.configure(ctx, p)
+	if commit != nil {
+		s.drop()
+		defer func() {
+			if commit != nil {
+				s.drop()
+				s.wake()
+			}
+		}()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "%s; switch passwords were not confirmed%s", outcome(p, applied, err), s.keep())
+		}
+		ctx = confirm
+		if _, err := s.session(ctx); err != nil {
+			return nil, status.Errorf(codes.FailedPrecondition, "cannot confirm the switch passwords with a fresh login: %v%s", err, s.keep())
+		}
+	}
 	after, rerr := s.read(ctx)
 	if rerr != nil {
 		s.wake()
@@ -180,6 +209,10 @@ func (s *Switch) apply(ctx context.Context, started time.Time, before, desired c
 		fault = fmt.Sprintf("the switch took all %d lines but differs from the desired configuration at %s", len(p.Steps), diffs)
 	}
 	if fault != "" {
+		if commit != nil {
+			// Readback masks the old passwords, so CLI rollback cannot restore them.
+			return nil, status.Errorf(codes.Internal, "%s; switch passwords were not kept%s", fault, s.keep())
+		}
 		state, back := s.rollback(ctx, before, after.Tree, secrets(p, applied))
 		if back {
 			state += s.clearOpened(ctx, before, p, applied)
@@ -199,6 +232,12 @@ func (s *Switch) apply(ctx context.Context, started time.Time, before, desired c
 			return nil, status.Errorf(codes.Internal, "the switch holds the change, but the guard reload cannot be cancelled (%v), so %s, without the change",
 				err, s.guardState())
 		}
+	}
+	if commit != nil {
+		if err := commit(); err != nil {
+			return nil, status.Errorf(codes.Internal, "the switch holds the change, but keeping its passwords failed: %v", err)
+		}
+		commit = nil
 	}
 	if s.opts.Save {
 		if err := s.save(ctx, after.Tree); err != nil {

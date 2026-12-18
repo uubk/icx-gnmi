@@ -17,7 +17,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/uubk/gnxi-kit/gnmitest"
+	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/icx-gnmi/sim"
 )
 
@@ -58,6 +58,103 @@ func ownJSON(t *testing.T, value string) *gpb.TypedValue {
 	return &gpb.TypedValue{Value: &gpb.TypedValue_JsonIetfVal{JsonIetfVal: []byte(value)}}
 }
 
+func TestSetWithoutTargetsFile(t *testing.T) {
+	file := targetsFile(t, nil)
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	f := serveTargets(t, file, false, slog.New(slog.DiscardHandler))
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Fatalf("before Set: %v; want no targets file", err)
+	}
+	srv := listen(t, fake("first"), sim.SSHOptions{User: "admin", Password: "pw"})
+	value := fmt.Sprintf(`{"switch":%q,"user":"admin","save":false,"state":"none","password":"pw","host-key":%q}`, srv.Addr(), authorizedKey(srv.HostKey()))
+	path := gnmitest.Path("/gateway/target[name=first]")
+	req := &gpb.SetRequest{Update: []*gpb.Update{{Path: path, Val: ownJSON(t, value)}}}
+	// A file created since startup is an external edit, even if empty.
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.c.Set(t.Context(), req); status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("Set over an externally created file: %v", err)
+	}
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.c.Set(t.Context(), req); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(file)
+	if err != nil || !strings.Contains(string(data), `"name": "first"`) {
+		t.Fatalf("first Set did not persist its target: %v", err)
+	}
+	if got := f.hostname(t, "first"); got != `"first"` {
+		t.Errorf("hostname: %s; want first", got)
+	}
+}
+
+func TestRotateSwitchPasswords(t *testing.T) {
+	for _, tc := range []struct {
+		name, alias, command string
+	}{
+		{name: "confirmed"},
+		{name: "wrong-login", alias: "username admin password wrong", command: "username admin password new-login"},
+		{name: "wrong-enable", alias: "enable super-user-password wrong", command: "enable super-user-password new-enable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sw := fake("sw")
+			sw.TrackPasswords = true
+			sw.RunningConfig = "hostname sw\naaa authentication login privilege-mode\nusername admin password old-login\nend\n"
+			if tc.alias != "" {
+				sw.Deviate.Alias = map[string]string{tc.command: tc.alias}
+			}
+			srv := listen(t, sw, sim.SSHOptions{User: "admin", Password: "old-login"})
+			file := targetsFile(t, nil)
+			f := serveTargets(t, file, false, slog.New(slog.DiscardHandler))
+			update := func(path, value string) *gpb.Update {
+				return &gpb.Update{Path: gnmitest.Path(path), Val: ownJSON(t, value)}
+			}
+			const target = "/gateway/target[name=sw]"
+			entry := fmt.Sprintf(`{"switch":%q,"user":"admin","save":true,"reload-guard":"2m","state":"none","password":"old-login","host-key":%q}`, srv.Addr(), authorizedKey(srv.HostKey()))
+			if _, err := f.c.Set(t.Context(), &gpb.SetRequest{Update: []*gpb.Update{update(target, entry)}}); err != nil {
+				t.Fatal(err)
+			}
+			f.hostname(t, "sw")
+			_, err := f.c.Set(t.Context(), &gpb.SetRequest{Prefix: to("sw"), Update: []*gpb.Update{
+				update("/fastiron/username[name=admin]/password", `"new-login"`),
+				update("/fastiron/enable/super-user-password", `"new-enable"`),
+			}})
+			if (err != nil) != (tc.alias != "") {
+				t.Fatalf("rotation: %v", err)
+			}
+			secrets := filepath.Join(filepath.Dir(filepath.Dir(file)), "secrets")
+			want := "new-login"
+			if tc.alias != "" {
+				want = "old-login"
+				if !sw.Fire() {
+					t.Fatal("failed confirmation cancelled the guard")
+				}
+				if _, err := os.Stat(filepath.Join(secrets, "enable-password.sw")); !os.IsNotExist(err) {
+					t.Fatalf("unconfirmed enable password on disk: %v", err)
+				}
+			} else {
+				if _, armed := sw.Reload(); armed {
+					t.Fatal("successful rotation left the guard armed")
+				}
+				if b, err := os.ReadFile(filepath.Join(secrets, "enable-password.sw")); err != nil || string(b) != "new-enable" {
+					t.Fatalf("enable password not kept: %v", err)
+				}
+				if got := get(t, f.c, target+"/enable-password"); got != `"redacted"` {
+					t.Fatal("rotated enable password is missing or unmasked")
+				}
+			}
+			if b, err := os.ReadFile(filepath.Join(secrets, "password.sw")); err != nil || string(b) != want {
+				t.Fatalf("wrong password kept: %v", err)
+			}
+		})
+	}
+}
+
 func TestGatewayPasswords(t *testing.T) {
 	const passA, passB = "switch-pw-1", "switch-pw-2"
 	target := func(name, password string) object {
@@ -76,20 +173,20 @@ func TestGatewayPasswords(t *testing.T) {
 	update := func(path, value string) *gpb.Update {
 		return &gpb.Update{Path: gnmitest.Path(path), Val: ownJSON(t, value)}
 	}
-	for _, member := range []string{"password", "enable-password", "jump-password"} {
+	for _, member := range []string{"password", "enable-password"} {
 		u := update("/gateway/defaults/"+member, `"invalid"`)
 		if _, err := f.c.Set(t.Context(), &gpb.SetRequest{Update: []*gpb.Update{u}}); status.Code(err) != codes.InvalidArgument && status.Code(err) != codes.NotFound {
 			t.Fatalf("default %s: %v", member, err)
 		}
 	}
 	const a = "/gateway/target[name=a]/password"
-	set(update(a, `"`+passA+`"`), update(b, `{"password":"`+passB+`","enable-password":"privileged","jump-password":"bastion"}`))
+	set(update(a, `"`+passA+`"`), update(b, `{"password":"`+passB+`","enable-password":"privileged"}`))
 	for _, name := range []string{"a", "b"} {
 		if got := f.hostname(t, name); got != `"`+name+`"` {
 			t.Fatalf("%s hostname: %s", name, got)
 		}
 	}
-	for _, p := range []string{a, b + "/password", b + "/enable-password", b + "/jump-password"} {
+	for _, p := range []string{a, b + "/password", b + "/enable-password"} {
 		if got := get(t, f.c, p); got != `"redacted"` {
 			t.Fatalf("%s not redacted", p)
 		}
@@ -102,13 +199,32 @@ func TestGatewayPasswords(t *testing.T) {
 	if strings.Contains(string(data), "password") {
 		t.Fatal("password member in gateway.json")
 	}
-	keys := map[string]string{"password.a": passA, "password.b": passB, "enable-password.b": "privileged", "jump-password.b": "bastion"}
+	keys := map[string]string{"password.a": passA, "password.b": passB, "enable-password.b": "privileged"}
 	secrets := filepath.Join(filepath.Dir(filepath.Dir(file)), "secrets")
 	for k, want := range keys {
 		got, err := os.ReadFile(filepath.Join(secrets, k))
 		if err != nil || string(got) != want {
 			t.Fatalf("%s not preserved: %v", k, err)
 		}
+	}
+	srv := listen(t, fake("new-b"), sim.SSHOptions{User: "admin", Password: "new-pw"})
+	move := update(b+"/switch", fmt.Sprintf("%q", srv.Addr()))
+	login := update(b+"/password", `"new-pw"`)
+	enable := update(b+"/enable-password", `"new-enable"`)
+	for _, tc := range []struct {
+		updates []*gpb.Update
+		secret  string
+	}{
+		{[]*gpb.Update{move, enable}, "password.b"},
+		{[]*gpb.Update{move, login}, "enable-password.b"},
+	} {
+		if _, err := f.c.Set(t.Context(), &gpb.SetRequest{Update: tc.updates}); status.Code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), tc.secret) {
+			t.Errorf("moving b without restating %s: %v", tc.secret, err)
+		}
+	}
+	set(move, login, enable, update(b+"/host-key", fmt.Sprintf("%q", authorizedKey(srv.HostKey()))))
+	if got := f.hostname(t, "b"); got != `"new-b"` {
+		t.Errorf("b hostname after moving: %s; want new-b", got)
 	}
 	if _, err := f.c.Set(t.Context(), &gpb.SetRequest{Delete: []*gpb.Path{gnmitest.Path(b)}}); err != nil {
 		t.Fatal(err)
@@ -128,7 +244,7 @@ func TestSetTheGateway(t *testing.T) {
 	c := fake("sw-c")
 	srvC := listen(t, c, sim.SSHOptions{User: "admin", Password: "pw"})
 	objB := simTarget(t, "b", fake("sw-b"), nil)
-	// The defaults hold the host key of c, so that a Set may name it.
+	// The defaults hold the host key of c, so c inherits it.
 	g := serveOperated(t, true, object{"host-key": authorizedKey(srvC.HostKey())}, simTarget(t, "a", fake("sw-a"), nil), objB)
 	admin, writer := by(t.Context(), tokenAdmin), by(t.Context(), tokenWrite)
 	file := g.file
@@ -162,8 +278,6 @@ func TestSetTheGateway(t *testing.T) {
 		}
 	}
 	addC := update(pathC, `{"name": "`+added+`", "switch": "`+srvC.Addr()+`", "password":"pw"}`)
-	keyB, _ := json.Marshal(objB["host-key"])
-
 	before, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
@@ -178,9 +292,8 @@ func TestSetTheGateway(t *testing.T) {
 		{"by a caller limited to a switch", by(t.Context(), tokenOfA), addC, codes.PermissionDenied},
 		{"that names a secret the targets file does not", admin,
 			update("/gateway/target[name="+added+"]", `{"name": "`+added+`", "switch": "`+srvC.Addr()+`", "password-secret": "credentials"}`), codes.InvalidArgument},
-		{"that names a host key the targets file does not", admin,
-			update("/gateway/target[name=a]/host-key", `"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFvQkqsDhvLVdDVBeFUYVjFlPRgWzZRvpDCT0kYtKQCq"`), codes.InvalidArgument},
-		{"that gives a the host key the file states for b", admin, update("/gateway/target[name=a]/host-key", string(keyB)), codes.InvalidArgument},
+		{"that names a known_hosts file the targets file does not", admin,
+			update("/gateway/target[name=a]/known-hosts", `"untrusted_known_hosts"`), codes.InvalidArgument},
 		{"that names a record directory the targets file does not", admin, update("/gateway/target[name=a]/record", `"`+t.TempDir()+`"`), codes.InvalidArgument},
 		{"whose target fails the checks of its flags", admin, update("/gateway/target[name=a]/reread", `"0s"`), codes.InvalidArgument},
 	}
@@ -439,6 +552,29 @@ func TestHostKeyFirstUse(t *testing.T) {
 	until(t, "b's switch refused for another key than the one kept", func() bool {
 		return oper("b", stReachable) == "false" && strings.Contains(oper("b", stError), "host key")
 	})
+
+	srvC := listen(t, fake("c"), sim.SSHOptions{User: "admin", Password: "new-pw"})
+	value := fmt.Sprintf(`{"switch":%q,"password":"new-pw"}`, srvC.Addr())
+	if _, err := f.c.Set(t.Context(), &gpb.SetRequest{Update: []*gpb.Update{{Path: gnmitest.Path("/gateway/target[name=a]"), Val: ownJSON(t, value)}}}); err != nil {
+		t.Fatalf("moving a: %v", err)
+	}
+	if got := f.hostname(t, "a"); got != `"c"` {
+		t.Fatalf("a hostname after moving: %s; want c", got)
+	}
+	keyC := authorizedKey(srvC.HostKey())
+	if kept, err := os.ReadFile(filepath.Join(settings, hostKeyPrefix+"a")); err != nil || strings.TrimSpace(string(kept)) != keyC {
+		t.Errorf("the key kept of a after moving: %q, %v; want %q", kept, err, keyC)
+	}
+	keyB := fmt.Sprintf("%q", authorizedKey(srvB.HostKey()))
+	if _, err := f.c.Set(t.Context(), &gpb.SetRequest{Update: []*gpb.Update{{Path: gnmitest.Path("/gateway/target[name=b]/host-key"), Val: ownJSON(t, keyB)}}}); err != nil {
+		t.Fatalf("pinning b's key: %v", err)
+	}
+	if got := f.hostname(t, "b"); got != `"b"` {
+		t.Errorf("b hostname after pinning its key: %s; want b", got)
+	}
+	if _, err := os.Stat(filepath.Join(settings, hostKeyPrefix+"b")); !os.IsNotExist(err) {
+		t.Errorf("the key kept of b after pinning: %v; want no saved key", err)
+	}
 
 	if _, err := f.c.Set(t.Context(), &gpb.SetRequest{Delete: []*gpb.Path{gnmitest.Path("/gateway/target[name=a]")}}); err != nil {
 		t.Fatalf("removing a: %v", err)

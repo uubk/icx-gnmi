@@ -17,13 +17,12 @@ import (
 	spb "github.com/openconfig/gnoi/system"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	kitaccess "github.com/uubk/gnxi-kit/access"
-	"github.com/uubk/gnxi-kit/auth"
-	"github.com/uubk/gnxi-kit/gnmitest"
-	"github.com/uubk/gnxi-kit/metrics"
+	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/auth"
+	"github.com/uubk/gnxi-kit/v2/gnmitest"
+	"github.com/uubk/gnxi-kit/v2/metrics"
 	"github.com/uubk/icx-gnmi/fastiron"
 	"github.com/uubk/icx-gnmi/reach"
 	"github.com/uubk/icx-gnmi/sim"
@@ -144,7 +143,8 @@ func serveTargets(t *testing.T, file string, syslog bool, log *slog.Logger) mult
 	t.Helper()
 	l := listeners{}
 	f := multi{}
-	args := append([]string{"-insecure"}, targetsArgs(file)...)
+	p := newPKI(t)
+	args := append([]string{"-tls", p.tls}, targetsArgs(file)...)
 	var err error
 	if l.gnmi, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
 		t.Fatal(err)
@@ -164,7 +164,7 @@ func serveTargets(t *testing.T, file string, syslog bool, log *slog.Logger) mult
 		t.Fatal(err)
 	}
 	serving(t, o, l, log)
-	conn, err := grpc.NewClient(l.gnmi.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(l.gnmi.Addr().String(), tlsDial(p.ca.pool()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -419,7 +419,7 @@ func TestTargetsShareNoSyslogSender(t *testing.T) {
 	if l.syslog, err = net.ListenPacket("udp4", "127.0.0.1:0"); err != nil {
 		t.Fatal(err)
 	}
-	o, err := parseFlags(t.Context(), append([]string{"-insecure", "-syslog-listen", "127.0.0.1:0"}, targetsArgs(file)...), os.Stderr)
+	o, err := parseFlags(t.Context(), append([]string{"-tls", t.TempDir(), "-syslog-listen", "127.0.0.1:0"}, targetsArgs(file)...), os.Stderr)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -430,7 +430,8 @@ func TestTargetsShareNoSyslogSender(t *testing.T) {
 
 func TestOneTargetByName(t *testing.T) {
 	file := targetsFile(t, nil, object{flagName: captureName, flagConfig: captureFile})
-	o, err := parseFlags(t.Context(), append([]string{"-insecure"}, targetsArgs(file)...), os.Stderr)
+	p := newPKI(t)
+	o, err := parseFlags(t.Context(), append([]string{"-tls", p.tls}, targetsArgs(file)...), os.Stderr)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -439,7 +440,7 @@ func TestOneTargetByName(t *testing.T) {
 		t.Fatal(err)
 	}
 	serving(t, o, listeners{gnmi: lis}, slog.New(slog.DiscardHandler))
-	conn, err := grpc.NewClient(lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(lis.Addr().String(), tlsDial(p.ca.pool()))
 	if err != nil {
 		t.Fatal(err)
 	}

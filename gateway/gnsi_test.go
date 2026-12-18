@@ -29,14 +29,13 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/encoding/prototext"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	kitaccess "github.com/uubk/gnxi-kit/access"
-	"github.com/uubk/gnxi-kit/auth"
-	"github.com/uubk/gnxi-kit/gnmitest"
+	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/auth"
+	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/icx-gnmi/fastiron"
 	"github.com/uubk/icx-gnmi/reach"
 	"github.com/uubk/icx-gnmi/sim"
@@ -91,7 +90,7 @@ func (a authority) sign(t *testing.T, csrPEM []byte) ([]byte, *x509.Certificate)
 // fileGateway serves the capture file over the TLS of p.tlsCA, with client
 // certificates of the role read-only, the credentials of credentialsFile and
 // gNSI, its secrets and settings in dir, and returns its address. clientCA
-// false serves the TLS of p.tls, which verifies no client certificate.
+// false serves the TLS of p.tls, which starts without client CAs.
 func fileGateway(t *testing.T, p pki, dir string, clientCA ...bool) string {
 	t.Helper()
 	secrets := filepath.Join(dir, "secrets")
@@ -107,7 +106,7 @@ func fileGateway(t *testing.T, p pki, dir string, clientCA ...bool) string {
 	writeSecret(t, settings, gatewayKey, `{"gateway":{"target":[{"name":"lab","config":"`+captureFile+`"}]}}`)
 	args := []string{"-tls", p.tlsCA, "-client-cert-role", "read-only"}
 	if len(clientCA) > 0 && !clientCA[0] {
-		args = []string{"-tls", p.tls}
+		args = []string{"-tls", p.tls, "-client-cert-role", "read-only"}
 	}
 	o, err := parseFlags(t.Context(), append(args, "-secrets", secrets, "-settings", filepath.Join(dir, "settings")), io.Discard)
 	if err != nil {
@@ -121,8 +120,9 @@ func fileGateway(t *testing.T, p pki, dir string, clientCA ...bool) string {
 	return lis.Addr().String()
 }
 
-// gNSI is served without TLS too; Certz then has no server TLS to rotate.
-func TestGNSIWithoutTLS(t *testing.T) {
+// An unauthenticated loopback gateway still serves gNSI over TLS.
+func TestGNSILoopback(t *testing.T) {
+	p := newPKI(t)
 	dir := t.TempDir()
 	settings, secrets := filepath.Join(dir, "settings"), filepath.Join(dir, "secrets")
 	for _, d := range []string{settings, secrets} {
@@ -131,7 +131,7 @@ func TestGNSIWithoutTLS(t *testing.T) {
 		}
 	}
 	writeSecret(t, settings, gatewayKey, `{"gateway":{"target":[{"name":"lab","config":"`+captureFile+`"}]}}`)
-	o, err := parseFlags(t.Context(), []string{"-insecure", "-settings", settings, "-secrets", secrets}, io.Discard)
+	o, err := parseFlags(t.Context(), []string{"-tls", p.tls, "-settings", settings, "-secrets", secrets}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,17 +140,17 @@ func TestGNSIWithoutTLS(t *testing.T) {
 		t.Fatal(err)
 	}
 	serving(t, o, listeners{gnmi: lis}, slog.New(slog.DiscardHandler))
-	conn, err := grpc.NewClient(lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(lis.Addr().String(), tlsDial(p.ca.pool()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { conn.Close() })
 	if _, err := azpb.NewAuthzClient(conn).Get(t.Context(), &azpb.GetRequest{}); err != nil {
-		t.Errorf("Authz Get without TLS: %v", err)
+		t.Errorf("Authz Get: %v", err)
 	}
 	profiles, err := cpb.NewCertzClient(conn).GetProfileList(t.Context(), &cpb.GetProfileListRequest{})
 	if err != nil || len(profiles.GetSslProfileIds()) != 1 || profiles.GetSslProfileIds()[0] != "system_default_profile" {
-		t.Errorf("Certz profiles without TLS: %v, %v", profiles, err)
+		t.Errorf("Certz profiles: %v, %v", profiles, err)
 	}
 }
 
@@ -351,8 +351,8 @@ func TestCertz(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	client := p.ca.issue(t, "client", false)
-	clientKey, err := x509.MarshalPKCS8PrivateKey(client.PrivateKey)
+	clientCert := p.ca.issue(t, "client", false)
+	clientKey, err := x509.MarshalPKCS8PrivateKey(clientCert.PrivateKey)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -364,10 +364,10 @@ func TestCertz(t *testing.T) {
 	}
 	leafBundle := &cpb.Entity{Version: "ca3", Entity: &cpb.Entity_TrustBundle{TrustBundle: &cpb.CertificateChain{
 		Certificate: &cpb.Certificate{Type: cpb.CertificateType_CERTIFICATE_TYPE_X509, Encoding: cpb.CertificateEncoding_CERTIFICATE_ENCODING_DER,
-			CertificateType: &cpb.Certificate_RawCertificate{RawCertificate: client.Certificate[0]}}}}}
+			CertificateType: &cpb.Certificate_RawCertificate{RawCertificate: clientCert.Certificate[0]}}}}}
 	for name, e := range map[string]*cpb.Entity{
 		"an expired certificate":  withKey("v8", expiredDER, keyDER),
-		"a client certificate":    withKey("v9", client.Certificate[0], clientKey),
+		"a client certificate":    withKey("v9", clientCert.Certificate[0], clientKey),
 		"an RSA key of 1024 bits": withKey("v10", weakDER, weakKey),
 		"a trust bundle of no CA": leafBundle,
 	} {
@@ -380,21 +380,35 @@ func TestCertz(t *testing.T) {
 		}
 	}
 
-	// A gateway that authenticates no client certificate takes no trust
-	// bundle.
+	// An admin token can install the first client CA. The certificate
+	// cannot authenticate until the upload adds its CA to new handshakes.
 	q := newPKI(t)
-	plain, err := grpc.NewClient(fileGateway(t, q, t.TempDir(), false), grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{RootCAs: q.ca.pool()})))
+	bootstrap := fileGateway(t, q, t.TempDir(), false)
+	plain, err := grpc.NewClient(bootstrap, tlsDial(q.ca.pool()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { plain.Close() })
+	viewer := p.other.issue(t, "viewer", false)
+	checkViewer := func(want codes.Code) {
+		t.Helper()
+		client := dial(t, bootstrap, captureName, q.ca.pool(), client{cert: &viewer})
+		if _, err := client.Capabilities(t.Context(), &gpb.CapabilityRequest{}); status.Code(err) != want {
+			t.Fatalf("client certificate: %v; want %v", err, want)
+		}
+	}
+	checkViewer(codes.Unauthenticated)
 	s, err = cpb.NewCertzClient(plain).Rotate(admin)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := exchange(s, upload(false, bundle)); status.Code(err) != codes.FailedPrecondition {
-		t.Errorf("a trust bundle without a ca.crt in -tls: %v", err)
+	if _, err := exchange(s, upload(false, bundle)); err != nil {
+		t.Fatalf("install first client CA: %v", err)
 	}
+	if _, err := exchange(s, finalize); !errors.Is(err, io.EOF) {
+		t.Fatalf("finalize first client CA: %v", err)
+	}
+	checkViewer(codes.OK)
 }
 
 // Acctz records each call, admitted or refused, with its caller and the

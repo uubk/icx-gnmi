@@ -76,6 +76,9 @@ func mask(text string, secrets []string) string {
 type Options struct {
 	// EnablePassword answers the password question of "enable".
 	EnablePassword string
+	// Enable, when set, supplies the password for this login and whether
+	// the switch must challenge for it, even from a privileged login.
+	Enable func(context.Context) (password string, challenge bool)
 	// Timeout bounds each command, from typing it to the next prompt.
 	// Settle is how long the switch must stay silent after a prompt at login
 	// before the session takes it for the prompt, so that a banner which looks
@@ -171,13 +174,26 @@ func (s *Session) login(ctx context.Context) error {
 		return err
 	}
 	s.log.Debug("prompt", "host", s.host, "mode", s.mode)
+	password, challenge := s.opts.EnablePassword, false
+	if s.opts.Enable != nil {
+		password, challenge = s.opts.Enable(ctx)
+	}
 	switch {
-	case s.mode == ModeUser:
-		if err := s.enable(ctx); err != nil {
-			return err
-		}
 	case isConfig(s.mode):
 		if err := s.ExitConfig(ctx); err != nil {
+			return err
+		}
+	}
+	if challenge && s.mode == ModePrivileged {
+		if _, err := s.command(ctx, cmdExit, nil, nil); err != nil {
+			return err
+		}
+		if s.mode != ModeUser {
+			return fmt.Errorf("cannot enter user EXEC to verify the enable password: %w", ErrMode)
+		}
+	}
+	if s.mode == ModeUser {
+		if err := s.enable(ctx, password, challenge); err != nil {
 			return err
 		}
 	}
@@ -231,7 +247,7 @@ func (s *Session) awaitPrompt(ctx context.Context) error {
 }
 
 // enable moves from user EXEC to privileged EXEC.
-func (s *Session) enable(ctx context.Context) error {
+func (s *Session) enable(ctx context.Context, password string, challenge bool) error {
 	lines, err := s.send(ctx, cmdEnable, true, nil, func(text string) bool {
 		return s.prompted(text) || passwordPrompt(lastLine(text))
 	})
@@ -239,12 +255,14 @@ func (s *Session) enable(ctx context.Context) error {
 		return err
 	}
 	if passwordPrompt(lines[len(lines)-1]) {
-		if s.opts.EnablePassword == "" {
+		if password == "" {
 			return s.fail(fmt.Errorf("%s: the switch asks for a password and none is set", cmdEnable))
 		}
-		if lines, err = s.send(ctx, s.opts.EnablePassword, false, []string{s.opts.EnablePassword}, nil); err != nil {
+		if lines, err = s.send(ctx, password, false, []string{password}, nil); err != nil {
 			return err
 		}
+	} else if challenge {
+		return errors.New("enable did not ask for a password")
 	}
 	out := s.reply(lines)
 	if s.mode != ModePrivileged {

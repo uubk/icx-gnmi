@@ -131,7 +131,7 @@ func parseFlags(args []string, stderr io.Writer) (options, error) {
 	fs.BoolVar(&o.lab, "lab-switch", false, "confirm that -switch is a lab switch that the run may change; required for a run that changes anything")
 	fs.StringVar(&o.out, "out", "", "directory for the report, the starting configuration and the transcripts of every byte exchanged (required)")
 	fs.Var(&addrs, "mgmt-address", "addresses of the switch the session reaches, comma-separated; default the address of -switch")
-	fs.Var(&peers, "mgmt-peer", "addresses the switch sees the session come from (this host or the jump host), comma-separated (required with -switch)")
+	fs.Var(&peers, "mgmt-peer", "addresses the switch sees the session come from, comma-separated (required with -switch)")
 	fs.Var(&ports, "test-ports", "ports without a link that checks may configure, comma-separated; \"1/1/20-23\" names a range. A port may carry configuration: a check starts from its lines, and each check ends with the port back at them. "+
 		"Refused: a port with a link, one the switch does not list, a disabled one, one in a LAG, one in a VLAN that carries the session, one with a line the grammar does not know")
 	fs.BoolVar(&o.set.SessionVLANPorts, "allow-session-vlan-ports", false, "let -test-ports name ports that are members of a VLAN that carries the session; the VLAN itself stays excluded")

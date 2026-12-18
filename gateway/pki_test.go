@@ -15,8 +15,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/gnxi-kit/store"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
+
+	"github.com/uubk/gnxi-kit/v2/store"
 )
+
+func tlsDial(roots *x509.CertPool) grpc.DialOption {
+	return grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}))
+}
 
 // authority is a certificate authority of a test.
 type authority struct {

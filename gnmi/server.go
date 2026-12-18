@@ -11,8 +11,8 @@ import (
 	"log/slog"
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
-	kit "github.com/uubk/gnxi-kit/gnmi"
-	"github.com/uubk/gnxi-kit/schema"
+	kit "github.com/uubk/gnxi-kit/v2/gnmi"
+	"github.com/uubk/gnxi-kit/v2/schema"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/uubk/icx-gnmi/conf"

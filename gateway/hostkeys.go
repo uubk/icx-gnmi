@@ -10,7 +10,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"github.com/uubk/gnxi-kit/store"
+	"github.com/uubk/gnxi-kit/v2/store"
 )
 
 // hostKeyPrefix starts the name of the host key a switch presented first,
@@ -62,9 +62,13 @@ type keptKey struct {
 	settings store.Store
 	name     string
 	seen     *hostKeys
+	fresh    bool
 }
 
 func (k keptKey) Kept(ctx context.Context) (ssh.PublicKey, error) {
+	if k.fresh {
+		return nil, nil
+	}
 	raw, err := k.settings.Load(ctx, hostKeyPrefix+k.name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil

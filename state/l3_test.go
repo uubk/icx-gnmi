@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 func TestNeighbors(t *testing.T) {

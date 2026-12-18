@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // Files of a run's directory.

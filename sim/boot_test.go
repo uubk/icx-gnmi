@@ -9,8 +9,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // terminal is someone at the cable of a console: it keeps what the console

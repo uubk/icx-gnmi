@@ -18,9 +18,9 @@ import (
 	"time"
 
 	"github.com/uubk/gnxi-kit/v2/schema"
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/session"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/session"
 )
 
 // Shower runs a show command on the switch and returns what it prints.

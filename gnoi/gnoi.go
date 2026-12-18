@@ -24,7 +24,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/uubk/gnxi-kit/v2/auth"
-	"github.com/uubk/icx-gnmi/device"
+	"github.com/uubk/icx-gnmi/v2/device"
 )
 
 // Metadata keys of a call.

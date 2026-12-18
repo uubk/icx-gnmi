@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/session"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // A run stopped part-way, or that loses its session, gets the switch back

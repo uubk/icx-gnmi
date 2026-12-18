@@ -10,8 +10,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // memWriter is a Writer whose Change applies the edit to its tree.

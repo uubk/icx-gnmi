@@ -6,7 +6,7 @@ go_library(
         "credentialz.go",
         "gnsi.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/gnsi",
+    importpath = "github.com/uubk/icx-gnmi/v2/gnsi",
     visibility = ["//visibility:public"],
     deps = [
         "//conf",

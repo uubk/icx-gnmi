@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 // Address families, by the name vyos-neighbors-oper and vyos-routes-oper

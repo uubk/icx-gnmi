@@ -21,9 +21,9 @@ import (
 
 	"github.com/uubk/gnxi-kit/v2/access"
 	"github.com/uubk/gnxi-kit/v2/store"
-	"github.com/uubk/icx-gnmi/gateway"
-	"github.com/uubk/icx-gnmi/gnmi"
-	"github.com/uubk/icx-gnmi/reach"
+	"github.com/uubk/icx-gnmi/v2/gateway"
+	"github.com/uubk/icx-gnmi/v2/gnmi"
+	"github.com/uubk/icx-gnmi/v2/reach"
 )
 
 func main() {

@@ -8,7 +8,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/uubk/icx-gnmi/device"
+	"github.com/uubk/icx-gnmi/v2/device"
 )
 
 // A Set of an SNMPv3 user's passwords types the user again where they

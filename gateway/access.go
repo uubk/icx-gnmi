@@ -18,8 +18,8 @@ import (
 	"github.com/uubk/gnxi-kit/v2/auth"
 	"github.com/uubk/gnxi-kit/v2/gnmi"
 	kitgnsi "github.com/uubk/gnxi-kit/v2/gnsi"
-	"github.com/uubk/icx-gnmi/gnoi"
-	"github.com/uubk/icx-gnmi/gnsi"
+	"github.com/uubk/icx-gnmi/v2/gnoi"
+	"github.com/uubk/icx-gnmi/v2/gnsi"
 )
 
 // credentialsPoll is how often the credentials file is checked for changes.

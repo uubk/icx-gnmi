@@ -1,4 +1,4 @@
-module github.com/uubk/icx-gnmi
+module github.com/uubk/icx-gnmi/v2
 
 go 1.27.4
 

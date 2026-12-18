@@ -1,6 +1,6 @@
 package plan
 
-import "github.com/uubk/icx-gnmi/conf"
+import "github.com/uubk/icx-gnmi/v2/conf"
 
 // Script plans desired for a switch without configuration, in two parts:
 // first the settings that take effect after a reload only, then the rest.

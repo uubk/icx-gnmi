@@ -9,8 +9,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/uubk/icx-gnmi/device"
-	"github.com/uubk/icx-gnmi/fastiron"
+	"github.com/uubk/icx-gnmi/v2/device"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // A switch that runs a switch image refuses what only a router image has,

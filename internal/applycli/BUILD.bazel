@@ -6,7 +6,7 @@ go_library(
         "apply.go",
         "flags.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/internal/applycli",
+    importpath = "github.com/uubk/icx-gnmi/v2/internal/applycli",
     visibility = ["//:__subpackages__"],
     deps = [
         "//apply",

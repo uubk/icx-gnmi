@@ -6,9 +6,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/plan"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/plan"
 )
 
 // The vectors of RFC 3414 A.3.1 and A.3.2.

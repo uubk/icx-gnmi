@@ -24,7 +24,7 @@ go_library(
         "vlans.go",
         "vrf.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/state",
+    importpath = "github.com/uubk/icx-gnmi/v2/state",
     visibility = ["//visibility:public"],
     deps = [
         "//conf",

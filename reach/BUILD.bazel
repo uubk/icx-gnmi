@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "reach",
     srcs = ["reach.go"],
-    importpath = "github.com/uubk/icx-gnmi/reach",
+    importpath = "github.com/uubk/icx-gnmi/v2/reach",
     visibility = ["//visibility:public"],
     deps = [
         "//session",

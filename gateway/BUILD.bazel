@@ -17,7 +17,7 @@ go_library(
         "target.go",
         "targets.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/gateway",
+    importpath = "github.com/uubk/icx-gnmi/v2/gateway",
     visibility = ["//visibility:public"],
     x_defs = {
         "stampedRevision": "{STABLE_ICX_GNMI_REVISION}",

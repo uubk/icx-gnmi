@@ -14,10 +14,10 @@ import (
 
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/internal/transcript"
-	"github.com/uubk/icx-gnmi/reach"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/internal/transcript"
+	"github.com/uubk/icx-gnmi/v2/reach"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // lockedBuffer is a buffer the gateway's goroutines log to.

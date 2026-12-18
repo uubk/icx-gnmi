@@ -12,9 +12,9 @@ import (
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
 	"github.com/uubk/gnxi-kit/v2/metrics"
 	"github.com/uubk/gnxi-kit/v2/store"
-	"github.com/uubk/icx-gnmi/reach"
-	"github.com/uubk/icx-gnmi/session"
-	"github.com/uubk/icx-gnmi/state"
+	"github.com/uubk/icx-gnmi/v2/reach"
+	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/icx-gnmi/v2/state"
 )
 
 // options holds process settings or the resolved members of one target.

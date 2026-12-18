@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/session"
+	"github.com/uubk/icx-gnmi/v2/session"
 )
 
 // skipPageLine is a harmless EXEC command, which the session types at login.

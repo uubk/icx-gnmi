@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "syslog",
     srcs = ["syslog.go"],
-    importpath = "github.com/uubk/icx-gnmi/internal/syslog",
+    importpath = "github.com/uubk/icx-gnmi/v2/internal/syslog",
     visibility = ["//:__subpackages__"],
 )
 

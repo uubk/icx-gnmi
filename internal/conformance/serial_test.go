@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // A run as the command line states it, over a serial device: a

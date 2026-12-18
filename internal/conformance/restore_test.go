@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // A check that leaves lines the grammar does not read is undone by the

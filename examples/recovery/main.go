@@ -12,8 +12,8 @@ import (
 	"os"
 	"os/signal"
 
-	"github.com/uubk/icx-gnmi/apply"
-	"github.com/uubk/icx-gnmi/reach"
+	"github.com/uubk/icx-gnmi/v2/apply"
+	"github.com/uubk/icx-gnmi/v2/reach"
 )
 
 func main() {

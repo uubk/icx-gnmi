@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	. "github.com/uubk/icx-gnmi/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
+	. "github.com/uubk/icx-gnmi/v2/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
 )
 
 // Refusals that depend on other parts of the configuration, in the words

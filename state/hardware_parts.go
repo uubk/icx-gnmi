@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/session"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/session"
 )
 
 // unitHead starts the part of a unit in "show flash", "show memory" and

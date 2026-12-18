@@ -35,13 +35,13 @@ import (
 	kitgnsi "github.com/uubk/gnxi-kit/v2/gnsi"
 	"github.com/uubk/gnxi-kit/v2/metrics"
 	"github.com/uubk/gnxi-kit/v2/rpcguard"
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/gnmi"
-	"github.com/uubk/icx-gnmi/gnoi"
-	"github.com/uubk/icx-gnmi/gnsi"
-	"github.com/uubk/icx-gnmi/internal/syslog"
-	"github.com/uubk/icx-gnmi/state"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/gnmi"
+	"github.com/uubk/icx-gnmi/v2/gnoi"
+	"github.com/uubk/icx-gnmi/v2/gnsi"
+	"github.com/uubk/icx-gnmi/v2/internal/syslog"
+	"github.com/uubk/icx-gnmi/v2/state"
 )
 
 // shutdownGrace is how long open calls may run on after a stop signal.
@@ -190,7 +190,10 @@ func serve(ctx context.Context, l listeners, o options, log *slog.Logger) (err e
 	case <-ctx.Done():
 		log.Info("stopping")
 		stop(srv)
-		err = <-served
+		// A stop before Serve began makes it return ErrServerStopped.
+		if err = <-served; errors.Is(err, grpc.ErrServerStopped) {
+			err = nil
+		}
 	}
 	// A change to a switch in progress runs to its end first.
 	cancel()

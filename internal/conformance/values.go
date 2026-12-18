@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 // port is a test port the instance has not taken.

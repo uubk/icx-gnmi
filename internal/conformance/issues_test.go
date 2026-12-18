@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/fastiron"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 const knownIssues = "../../KNOWN_ISSUES.md"

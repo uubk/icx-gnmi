@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 // Commands of the scheduled reload, typed in privileged EXEC (admin guide

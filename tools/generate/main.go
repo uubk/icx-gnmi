@@ -10,7 +10,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/uubk/icx-gnmi/internal/cli"
+	"github.com/uubk/icx-gnmi/v2/internal/cli"
 )
 
 func main() {

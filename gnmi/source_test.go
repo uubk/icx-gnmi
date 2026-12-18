@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/fastiron"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // waitLoaded waits until src holds a configuration.

@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/uubk/gnxi-kit/v2/metrics"
-	"github.com/uubk/icx-gnmi/device"
-	"github.com/uubk/icx-gnmi/internal/syslog"
-	"github.com/uubk/icx-gnmi/state"
+	"github.com/uubk/icx-gnmi/v2/device"
+	"github.com/uubk/icx-gnmi/v2/internal/syslog"
+	"github.com/uubk/icx-gnmi/v2/state"
 )
 
 // Label names.

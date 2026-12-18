@@ -5,9 +5,9 @@ import (
 	"net/netip"
 	"slices"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/internal/sample"
-	"github.com/uubk/icx-gnmi/plan"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/internal/sample"
+	"github.com/uubk/icx-gnmi/v2/plan"
 )
 
 // builder makes the instances of the nodes that the node checks configure:

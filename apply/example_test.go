@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/uubk/icx-gnmi/apply"
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/apply"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // A fake switch stands in for the one that reach.Flags.Open dials; the tree

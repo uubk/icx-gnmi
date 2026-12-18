@@ -22,7 +22,7 @@ go_library(
         "ssh.go",
         "text.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/session",
+    importpath = "github.com/uubk/icx-gnmi/v2/session",
     visibility = ["//visibility:public"],
     deps = [
         "@org_golang_x_crypto//ssh",

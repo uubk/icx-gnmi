@@ -8,7 +8,7 @@ go_library(
         "script.go",
         "uncovered.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/internal/cli",
+    importpath = "github.com/uubk/icx-gnmi/v2/internal/cli",
     visibility = ["//:__subpackages__"],
     deps = [
         "//conf",

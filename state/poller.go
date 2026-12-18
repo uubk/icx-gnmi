@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/gnmi"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/gnmi"
 )
 
 const (

@@ -4,7 +4,7 @@ import (
 	"net/netip"
 	"slices"
 
-	. "github.com/uubk/icx-gnmi/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
+	. "github.com/uubk/icx-gnmi/v2/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
 )
 
 // Node and leaf names of the BGP part of the grammar.

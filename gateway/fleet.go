@@ -20,10 +20,10 @@ import (
 
 	"github.com/uubk/gnxi-kit/v2/auth"
 	"github.com/uubk/gnxi-kit/v2/gnsi"
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/gnmi"
-	"github.com/uubk/icx-gnmi/gnoi"
-	"github.com/uubk/icx-gnmi/internal/syslog"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/gnmi"
+	"github.com/uubk/icx-gnmi/v2/gnoi"
+	"github.com/uubk/icx-gnmi/v2/internal/syslog"
 )
 
 // gone answers a call of a target that a Set of the gateway changes or

@@ -7,7 +7,7 @@ go_library(
         "lines.go",
         "progress.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/apply",
+    importpath = "github.com/uubk/icx-gnmi/v2/apply",
     visibility = ["//visibility:public"],
     deps = [
         "//conf",

@@ -1,7 +1,7 @@
 load("@gazelle//:def.bzl", "gazelle")
 load("//bazel:release.bzl", "RELEASE_PLATFORMS", "release_binary")
 
-# gazelle:prefix github.com/uubk/icx-gnmi
+# gazelle:prefix github.com/uubk/icx-gnmi/v2
 # gazelle:resolve go github.com/uubk/gnxi-kit/v2/access @gnxi_kit//access
 # gazelle:resolve go github.com/uubk/gnxi-kit/v2/auth @gnxi_kit//auth
 # gazelle:resolve go github.com/uubk/gnxi-kit/v2/gnmi @gnxi_kit//gnmi

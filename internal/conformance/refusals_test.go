@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/session"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // The run refuses to start where it could do harm, before it types a line.

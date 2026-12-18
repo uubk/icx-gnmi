@@ -8,7 +8,7 @@ go_library(
         "verify.go",
         "walk.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/plan",
+    importpath = "github.com/uubk/icx-gnmi/v2/plan",
     visibility = ["//visibility:public"],
     deps = ["//conf"],
 )

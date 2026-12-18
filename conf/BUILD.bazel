@@ -24,7 +24,7 @@ go_library(
         "values.go",
         "yang.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/conf",
+    importpath = "github.com/uubk/icx-gnmi/v2/conf",
     visibility = ["//visibility:public"],
 )
 

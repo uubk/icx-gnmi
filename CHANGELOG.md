@@ -1,5 +1,28 @@
 # Changelog
 
+## [2.0.0](https://github.com/uubk/icx-gnmi/compare/v1.1.0...v2.0.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* require TLS for gateway connections
+* manage gateway targets through gNMI
+
+### Features
+
+* follow switch password changes after a fresh login ([c8967b6](https://github.com/uubk/icx-gnmi/commit/c8967b67f590ab4d6e71cfa69e6041dcd9bd8502))
+* manage gateway targets through gNMI ([4f7f4df](https://github.com/uubk/icx-gnmi/commit/4f7f4df795b2439345ad86527661871c9a249710))
+* require TLS for gateway connections ([620db8d](https://github.com/uubk/icx-gnmi/commit/620db8d73212fc0fafd13d11084b2787473de343))
+* serve no target, and trust a switch's host key on first use ([6364d3a](https://github.com/uubk/icx-gnmi/commit/6364d3a6249a71124b002cbcd194ecd272c06320))
+* Support starts with no targets ([41925ef](https://github.com/uubk/icx-gnmi/commit/41925ef15a38b443222967f0a686823bd4dffec5))
+
+
+### Bug Fixes
+
+* stopping before the gateway serves is no error ([c43c403](https://github.com/uubk/icx-gnmi/commit/c43c4031980d603d1207ac8ff312d57369d6240b))
+* use the /v2 module path ([6808240](https://github.com/uubk/icx-gnmi/commit/68082406330ea9d765187f05c671af96354bc560))
+* use the /v2 module path ([8d8d92d](https://github.com/uubk/icx-gnmi/commit/8d8d92db724635e0380b4f9d807d69877ae180a1))
+
 ## [1.1.0](https://github.com/uubk/icx-gnmi/compare/v1.0.0...v1.1.0) (2026-12-12)
 
 

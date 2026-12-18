@@ -2,18 +2,18 @@ load("@gazelle//:def.bzl", "gazelle")
 load("//bazel:release.bzl", "RELEASE_PLATFORMS", "release_binary")
 
 # gazelle:prefix github.com/uubk/icx-gnmi
-# gazelle:resolve go github.com/uubk/gnxi-kit/access @gnxi_kit//access
-# gazelle:resolve go github.com/uubk/gnxi-kit/auth @gnxi_kit//auth
-# gazelle:resolve go github.com/uubk/gnxi-kit/gnmi @gnxi_kit//gnmi
-# gazelle:resolve go github.com/uubk/gnxi-kit/gnmitest @gnxi_kit//gnmitest
-# gazelle:resolve go github.com/uubk/gnxi-kit/gnoi @gnxi_kit//gnoi
-# gazelle:resolve go github.com/uubk/gnxi-kit/gnsi @gnxi_kit//gnsi
-# gazelle:resolve go github.com/uubk/gnxi-kit/metrics @gnxi_kit//metrics
-# gazelle:resolve go github.com/uubk/gnxi-kit/rpcguard @gnxi_kit//rpcguard
-# gazelle:resolve go github.com/uubk/gnxi-kit/schema @gnxi_kit//schema
-# gazelle:resolve go github.com/uubk/gnxi-kit/store @gnxi_kit//store
-# gazelle:resolve go github.com/uubk/gnxi-kit/target @gnxi_kit//target
-# gazelle:resolve go github.com/uubk/gnxi-kit/tree @gnxi_kit//tree
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/access @gnxi_kit//access
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/auth @gnxi_kit//auth
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/gnmi @gnxi_kit//gnmi
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/gnmitest @gnxi_kit//gnmitest
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/gnoi @gnxi_kit//gnoi
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/gnsi @gnxi_kit//gnsi
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/metrics @gnxi_kit//metrics
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/rpcguard @gnxi_kit//rpcguard
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/schema @gnxi_kit//schema
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/store @gnxi_kit//store
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/target @gnxi_kit//target
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/tree @gnxi_kit//tree
 gazelle(name = "gazelle")
 
 # bazel run //:generate rewrites the generated YANG modules under yang/.

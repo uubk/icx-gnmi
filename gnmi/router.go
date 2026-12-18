@@ -7,9 +7,9 @@ import (
 	"sync/atomic"
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
-	"github.com/uubk/gnxi-kit/auth"
-	kit "github.com/uubk/gnxi-kit/gnmi"
-	targets "github.com/uubk/gnxi-kit/target"
+	"github.com/uubk/gnxi-kit/v2/auth"
+	kit "github.com/uubk/gnxi-kit/v2/gnmi"
+	targets "github.com/uubk/gnxi-kit/v2/target"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

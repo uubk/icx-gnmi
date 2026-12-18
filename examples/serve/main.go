@@ -19,8 +19,8 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 
-	"github.com/uubk/gnxi-kit/access"
-	"github.com/uubk/gnxi-kit/store"
+	"github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/store"
 	"github.com/uubk/icx-gnmi/gateway"
 	"github.com/uubk/icx-gnmi/gnmi"
 	"github.com/uubk/icx-gnmi/reach"

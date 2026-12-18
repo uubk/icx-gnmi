@@ -11,7 +11,7 @@ import (
 	"time"
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
-	kit "github.com/uubk/gnxi-kit/gnmi"
+	kit "github.com/uubk/gnxi-kit/v2/gnmi"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 

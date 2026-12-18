@@ -9,9 +9,9 @@ import (
 	"net/netip"
 	"time"
 
-	kitaccess "github.com/uubk/gnxi-kit/access"
-	"github.com/uubk/gnxi-kit/metrics"
-	"github.com/uubk/gnxi-kit/store"
+	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/metrics"
+	"github.com/uubk/gnxi-kit/v2/store"
 	"github.com/uubk/icx-gnmi/reach"
 	"github.com/uubk/icx-gnmi/session"
 	"github.com/uubk/icx-gnmi/state"

@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	kit "github.com/uubk/gnxi-kit/tree"
+	kit "github.com/uubk/gnxi-kit/v2/tree"
 	"github.com/uubk/icx-gnmi/conf"
 )
 

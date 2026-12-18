@@ -16,14 +16,14 @@ import (
 
 	ospb "github.com/openconfig/gnoi/os"
 	spb "github.com/openconfig/gnoi/system"
-	kit "github.com/uubk/gnxi-kit/gnoi"
+	kit "github.com/uubk/gnxi-kit/v2/gnoi"
 	"golang.org/x/crypto/ssh"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"github.com/uubk/gnxi-kit/auth"
+	"github.com/uubk/gnxi-kit/v2/auth"
 	"github.com/uubk/icx-gnmi/device"
 )
 

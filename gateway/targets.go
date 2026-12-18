@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode"
 
-	kitaccess "github.com/uubk/gnxi-kit/access"
+	kitaccess "github.com/uubk/gnxi-kit/v2/access"
 )
 
 // Members of the targets file.

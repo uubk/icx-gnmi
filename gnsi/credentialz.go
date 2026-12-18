@@ -14,7 +14,7 @@ import (
 	"time"
 
 	crpb "github.com/openconfig/gnsi/credentialz"
-	kit "github.com/uubk/gnxi-kit/gnsi"
+	kit "github.com/uubk/gnxi-kit/v2/gnsi"
 	"golang.org/x/crypto/ssh"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"

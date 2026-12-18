@@ -14,10 +14,10 @@ import (
 	cpb "github.com/openconfig/gnsi/certz"
 	"google.golang.org/grpc/credentials"
 
-	kitaccess "github.com/uubk/gnxi-kit/access"
-	"github.com/uubk/gnxi-kit/auth"
-	"github.com/uubk/gnxi-kit/gnmi"
-	kitgnsi "github.com/uubk/gnxi-kit/gnsi"
+	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/auth"
+	"github.com/uubk/gnxi-kit/v2/gnmi"
+	kitgnsi "github.com/uubk/gnxi-kit/v2/gnsi"
 	"github.com/uubk/icx-gnmi/gnoi"
 	"github.com/uubk/icx-gnmi/gnsi"
 )

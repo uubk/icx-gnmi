@@ -190,7 +190,10 @@ func serve(ctx context.Context, l listeners, o options, log *slog.Logger) (err e
 	case <-ctx.Done():
 		log.Info("stopping")
 		stop(srv)
-		err = <-served
+		// A stop before Serve began makes it return ErrServerStopped.
+		if err = <-served; errors.Is(err, grpc.ErrServerStopped) {
+			err = nil
+		}
 	}
 	// A change to a switch in progress runs to its end first.
 	cancel()

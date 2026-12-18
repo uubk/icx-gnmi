@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 // Group is a multicast group IGMP snooping has learned on a port.

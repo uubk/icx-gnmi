@@ -10,8 +10,8 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // A read-only model with a leaf of every kind of scalar.

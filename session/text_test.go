@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/session"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // Show returns what a show command prints whatever its lines read as, an

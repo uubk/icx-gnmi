@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/uubk/icx-gnmi/gateway"
+	"github.com/uubk/icx-gnmi/v2/gateway"
 )
 
 func main() {

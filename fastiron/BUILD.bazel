@@ -23,7 +23,7 @@ go_library(
         "snmpkeys.go",
         "stp.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/fastiron",
+    importpath = "github.com/uubk/icx-gnmi/v2/fastiron",
     visibility = ["//visibility:public"],
     deps = ["//conf"],
 )

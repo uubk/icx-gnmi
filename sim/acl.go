@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 // accessLists is what "show access-list all" prints: a line per IPv4

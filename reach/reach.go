@@ -19,7 +19,7 @@ import (
 	"golang.org/x/crypto/ssh/knownhosts"
 
 	"github.com/uubk/gnxi-kit/v2/store"
-	"github.com/uubk/icx-gnmi/session"
+	"github.com/uubk/icx-gnmi/v2/session"
 )
 
 // Flags say how to reach a switch.

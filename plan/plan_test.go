@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/plan"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/plan"
 )
 
 const base = `ver 08.0.30uT7f3

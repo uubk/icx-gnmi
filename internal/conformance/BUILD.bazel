@@ -38,7 +38,7 @@ go_library(
         "trees.go",
         "values.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/internal/conformance",
+    importpath = "github.com/uubk/icx-gnmi/v2/internal/conformance",
     visibility = ["//:__subpackages__"],
     deps = [
         "//apply",

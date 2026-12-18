@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/session"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/session"
 )
 
 // The removal forms the ladder derives for an object: from the lines the

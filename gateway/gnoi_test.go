@@ -24,8 +24,8 @@ import (
 	"github.com/uubk/gnxi-kit/v2/auth"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/gnxi-kit/v2/metrics"
-	"github.com/uubk/icx-gnmi/session"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // versionICX6430 is "show version" of an ICX6430 on 08.0.30u, without its

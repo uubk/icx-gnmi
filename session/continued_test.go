@@ -6,9 +6,9 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/session"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // A line with continuation lines is typed, then its lines once the switch

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 const yangFile = "../yang/icx-fastiron.yang"

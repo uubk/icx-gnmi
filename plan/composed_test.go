@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/plan"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/plan"
 )
 
 // The plans for changes of the configurations composed from the manuals.

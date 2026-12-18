@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // target is what the run learns of the switch from "show version", "show

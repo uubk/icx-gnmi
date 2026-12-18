@@ -8,7 +8,7 @@ go_library(
         "replay.go",
         "transcript.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/internal/transcript",
+    importpath = "github.com/uubk/icx-gnmi/v2/internal/transcript",
     visibility = ["//:__subpackages__"],
 )
 

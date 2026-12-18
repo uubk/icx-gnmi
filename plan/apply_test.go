@@ -11,13 +11,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/apply"
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/internal/sample"
-	"github.com/uubk/icx-gnmi/plan"
-	"github.com/uubk/icx-gnmi/session"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/apply"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/internal/sample"
+	"github.com/uubk/icx-gnmi/v2/plan"
+	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 const (

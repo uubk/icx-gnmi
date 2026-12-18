@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/internal/transcript"
-	"github.com/uubk/icx-gnmi/session"
+	"github.com/uubk/icx-gnmi/v2/internal/transcript"
+	"github.com/uubk/icx-gnmi/v2/session"
 )
 
 // knownRun is the recording, anonymised, of "-kind known -new-only" on the

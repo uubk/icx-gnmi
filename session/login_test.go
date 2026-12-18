@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/session"
+	"github.com/uubk/icx-gnmi/v2/session"
 )
 
 // farEnd is a switch the test plays step by step. Its writes and reads wait

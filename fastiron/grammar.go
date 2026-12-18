@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"sync"
 
-	. "github.com/uubk/icx-gnmi/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
+	. "github.com/uubk/icx-gnmi/v2/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
 )
 
 // Organization is the organization of the YANG modules of this module.

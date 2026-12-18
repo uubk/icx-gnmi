@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // withStratum is the capture with an NTP stratum, which the NTP units find

@@ -25,9 +25,9 @@ import (
 	"github.com/uubk/gnxi-kit/v2/auth"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/gnxi-kit/v2/store"
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/reach"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/reach"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // Secrets of the tests; none may appear in a log or an error.

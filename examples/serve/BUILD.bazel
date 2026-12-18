@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
 go_library(
     name = "serve_lib",
     srcs = ["main.go"],
-    importpath = "github.com/uubk/icx-gnmi/examples/serve",
+    importpath = "github.com/uubk/icx-gnmi/v2/examples/serve",
     visibility = ["//visibility:private"],
     deps = [
         "//gateway",

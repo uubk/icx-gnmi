@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/internal/transcript"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/internal/transcript"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // The command as its command line states it, over a serial device: a

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/device"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/device"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 func TestParsePackage(t *testing.T) {

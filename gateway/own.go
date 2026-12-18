@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // OwnModule names the YANG module of the gateway's own model, the targets

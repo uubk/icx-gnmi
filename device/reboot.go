@@ -10,7 +10,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/uubk/gnxi-kit/v2/auth"
-	"github.com/uubk/icx-gnmi/session"
+	"github.com/uubk/icx-gnmi/v2/session"
 )
 
 // reboot is the reboot a client asked for and what came of it, and the

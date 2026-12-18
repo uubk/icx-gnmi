@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/uubk/icx-gnmi/internal/conformance"
+	"github.com/uubk/icx-gnmi/v2/internal/conformance"
 )
 
 func main() {

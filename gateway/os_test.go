@@ -18,8 +18,8 @@ import (
 
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/gnxi-kit/v2/metrics"
-	"github.com/uubk/icx-gnmi/gnoi"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/gnoi"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // install runs an Install of image as version and returns what the gateway

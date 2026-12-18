@@ -10,7 +10,7 @@ go_library(
         "system.go",
         "traceroute.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/gnoi",
+    importpath = "github.com/uubk/icx-gnmi/v2/gnoi",
     visibility = ["//visibility:public"],
     deps = [
         "//conf",

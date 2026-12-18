@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/reach"
-	"github.com/uubk/icx-gnmi/session"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/reach"
+	"github.com/uubk/icx-gnmi/v2/session"
 )
 
 // settings are what a run does; the report keeps them, so that a resumed

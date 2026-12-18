@@ -15,7 +15,7 @@ import (
 	"regexp"
 	"slices"
 
-	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 // TopMode is the mode of the prompt outside every block, as session names

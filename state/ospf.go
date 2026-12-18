@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 func ospfNeighborNodes() []any {

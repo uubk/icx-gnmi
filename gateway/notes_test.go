@@ -11,9 +11,9 @@ import (
 
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/reach"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/reach"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // Lines the ICX6430 answers with a note, and values it takes over those it

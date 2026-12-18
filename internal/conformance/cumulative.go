@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // Runs add up: every result carries the hash of what its unit expects, and

@@ -5,7 +5,7 @@ import (
 	"os/exec"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/state"
+	"github.com/uubk/icx-gnmi/v2/state"
 	"strings"
 )
 

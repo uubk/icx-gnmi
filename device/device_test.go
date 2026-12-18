@@ -13,12 +13,12 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/device"
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/gnmi"
-	"github.com/uubk/icx-gnmi/plan"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/device"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/gnmi"
+	"github.com/uubk/icx-gnmi/v2/plan"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 var slogDiscard = slog.New(slog.DiscardHandler)

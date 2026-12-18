@@ -12,10 +12,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/fastiron"
-	"github.com/uubk/icx-gnmi/gateway"
-	"github.com/uubk/icx-gnmi/state"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
+	"github.com/uubk/icx-gnmi/v2/gateway"
+	"github.com/uubk/icx-gnmi/v2/state"
 )
 
 const usage = `usage: icxconf <command> [file]

@@ -9,7 +9,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/uubk/icx-gnmi/device"
+	"github.com/uubk/icx-gnmi/v2/device"
 )
 
 // system is gNOI System: Reboot, RebootStatus, CancelReboot, Time, Ping and

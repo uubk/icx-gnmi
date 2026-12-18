@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 func TestInterfacesICX6430(t *testing.T) {

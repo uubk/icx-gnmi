@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // Where the switch keeps what a check made after the grammar's removal,

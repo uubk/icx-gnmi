@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"slices"
 
-	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 // at yields a tree of the model as it is now, nil when the model has none

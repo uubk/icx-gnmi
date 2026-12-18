@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 // Snapshot is one configuration of the switch. Its Tree is never changed

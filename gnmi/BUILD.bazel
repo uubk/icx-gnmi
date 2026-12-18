@@ -11,7 +11,7 @@ go_library(
         "set.go",
         "source.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/gnmi",
+    importpath = "github.com/uubk/icx-gnmi/v2/gnmi",
     visibility = ["//visibility:public"],
     deps = [
         "//conf",

@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/internal/sample"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/internal/sample"
 )
 
 // spare holds values of each type for the random changes to draw from,

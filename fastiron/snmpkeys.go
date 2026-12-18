@@ -10,7 +10,7 @@ import (
 	"hash"
 	"strings"
 
-	. "github.com/uubk/icx-gnmi/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
+	. "github.com/uubk/icx-gnmi/v2/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
 )
 
 // expandedPassword is how many bytes of the password repeated RFC 3414

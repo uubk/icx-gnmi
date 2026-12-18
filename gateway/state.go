@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/uubk/icx-gnmi/gnmi"
-	"github.com/uubk/icx-gnmi/session"
-	"github.com/uubk/icx-gnmi/state"
+	"github.com/uubk/icx-gnmi/v2/gnmi"
+	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/icx-gnmi/v2/state"
 )
 
 // minStateInterval is the shortest time between two reads of an area.

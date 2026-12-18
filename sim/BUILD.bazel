@@ -28,7 +28,7 @@ go_library(
         "term.go",
         "uart.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/sim",
+    importpath = "github.com/uubk/icx-gnmi/v2/sim",
     visibility = ["//visibility:public"],
     deps = [
         "//conf",

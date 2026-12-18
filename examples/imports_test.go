@@ -12,11 +12,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/internal/runfiles"
+	"github.com/uubk/icx-gnmi/v2/internal/runfiles"
 )
 
 const (
-	module   = "github.com/uubk/icx-gnmi"
+	module   = "github.com/uubk/icx-gnmi/v2"
 	internal = "/internal/"
 	examples = "examples"
 	// sourceTree names the go.mod of the tree of Go files a test under Bazel

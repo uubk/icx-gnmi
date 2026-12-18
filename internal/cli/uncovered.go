@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 // inventoryEntry is a command of the command reference, one JSON object per

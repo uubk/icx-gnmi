@@ -12,10 +12,10 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
-	"github.com/uubk/icx-gnmi/conf"
-	"github.com/uubk/icx-gnmi/device"
-	"github.com/uubk/icx-gnmi/gnoi"
-	"github.com/uubk/icx-gnmi/sim"
+	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/icx-gnmi/v2/device"
+	"github.com/uubk/icx-gnmi/v2/gnoi"
+	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 // versionICX6450 is "show version" of an ICX6450 with PoE, as the manual

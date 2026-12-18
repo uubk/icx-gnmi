@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 // unit is a piece of work of a run: one or more checks run together, and

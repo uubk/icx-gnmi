@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/internal/syslog"
+	"github.com/uubk/icx-gnmi/v2/internal/syslog"
 )
 
 func TestListener(t *testing.T) {

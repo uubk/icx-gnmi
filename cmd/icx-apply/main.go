@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/uubk/icx-gnmi/internal/applycli"
+	"github.com/uubk/icx-gnmi/v2/internal/applycli"
 )
 
 func main() {

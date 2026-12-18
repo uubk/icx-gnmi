@@ -16,7 +16,7 @@ go_library(
         "state.go",
         "stats.go",
     ],
-    importpath = "github.com/uubk/icx-gnmi/device",
+    importpath = "github.com/uubk/icx-gnmi/v2/device",
     visibility = ["//visibility:public"],
     deps = [
         "//apply",

@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/uubk/icx-gnmi/internal/runfiles"
+	"github.com/uubk/icx-gnmi/v2/internal/runfiles"
 )
 
 // The variables that name golangci-lint and the go command of the build as

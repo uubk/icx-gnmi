@@ -26,7 +26,7 @@ func TestParseTargets(t *testing.T) {
 			`{"gateway":{"defaults": {"save": true, ` + reach + `}, "target": [{"name": "a", "switch": "192.0.2.1"}, {"name": "lab", "config": "lab.conf", "poll": "10s"}]}}`, ""},
 		{"every kind of value", `{"gateway":{"target": [{"name": "a", "switch": "192.0.2.1:22", "save": true, "reload-guard": "10m", "state-max-macs": "100",
 			"ssh-kex": "diffie-hellman-group14-sha1,diffie-hellman-group1-sha1", "ssh-ciphers": "aes128-ctr,aes256-ctr", "state": "interfaces=30s,lldp",
-			"syslog-sender": "192.0.2.1", "record": "transcripts/a", "jump": "bastion", "jump-user": "j", "jump-known-hosts": "k", ` + reach + `}]}}`,
+			"syslog-sender": "192.0.2.1", "record": "transcripts/a", ` + reach + `}]}}`,
 			"-syslog-sender needs -syslog-listen"},
 
 		{"not JSON", `targets:`, "JSON"},
@@ -56,7 +56,7 @@ func TestParseTargets(t *testing.T) {
 		{"save stated for one switch only", `{"gateway":{"defaults": {` + reach + `}, "target": [` + a + `, {"name": "b", "switch": "192.0.2.2"}]}}`, `target "b": -save is required`},
 		{"save that is no boolean", `{"gateway":{"target": [{"name": "a", "switch": "192.0.2.1", "save": "sometimes", ` + reach + `}]}}`, `target "a": "save": takes a boolean`},
 		{"a duration as a number", `{"gateway":{"target": [{"name": "a", "switch": "192.0.2.1", "save": false, "reread": 300, ` + reach + `}]}}`, `"reread": takes a string`},
-		{"a value that is an object", `{"gateway":{"target": [{"name": "a", "switch": "192.0.2.1", "save": false, "jump": {"user": "j"}, ` + reach + `}]}}`, `"jump": takes a string`},
+		{"a value that is an object", `{"gateway":{"target": [{"name": "a", "switch": "192.0.2.1", "save": false, "reread": {"seconds": 10}, ` + reach + `}]}}`, `"reread": takes a string`},
 		{"a null", `{"gateway":{"target": [{"name": "a", "switch": "192.0.2.1", "save": null, ` + reach + `}]}}`, `"save": takes a boolean`},
 		{"a list of numbers", `{"gateway":{"target": [{"name": "a", "switch": "192.0.2.1", "save": false, "ssh-kex": [1], ` + reach + `}]}}`, `"ssh-kex": takes a string`},
 		{"no user", `{"gateway":{"target": [{"name": "a", "switch": "192.0.2.1", "save": false, "host-key": "k"}]}}`, `target "a": -switch needs -user`},
@@ -77,7 +77,7 @@ func TestParseTargets(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			doc, err := readDoc([]byte(c.file))
 			if err == nil {
-				doc.passwords = passwords{"password.a": "pw", "password.b": "pw", "jump-password.a": "j"}
+				doc.passwords = passwords{"password.a": "pw", "password.b": "pw"}
 				_, err = doc.options(options{})
 			}
 			if c.err == "" && err != nil || c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)) {
@@ -95,7 +95,6 @@ func TestTargetsFile(t *testing.T) {
 	secrets := t.TempDir()
 	writeSecret(t, secrets, "password.sw-a1", "pw1")
 	writeSecret(t, secrets, "password.sw-a2", "pw2")
-	writeSecret(t, secrets, "jump-password.sw-a2", "jp")
 	text := `{"gateway":{
   "defaults": {
     "user": "gnmi", "known-hosts": "/etc/icx-gnmi/known_hosts",
@@ -104,7 +103,7 @@ func TestTargetsFile(t *testing.T) {
   "target": [
     {"name": "sw-a1", "switch": "192.0.2.11"},
     {"name": "sw-a2", "switch": "192.0.2.12:2222", "save": true, "state": "none", "syslog-sender": "192.0.2.12,2001:db8::12",
-     "jump": "bastion.example", "jump-user": "jump", "jump-host-key": "k", "record": "/var/lib/icx-gnmi/sw-a2"},
+     "record": "/var/lib/icx-gnmi/sw-a2"},
     {"name": "lab", "config": "/srv/lab.conf"}
   ]
 }}`
@@ -123,8 +122,8 @@ func TestTargetsFile(t *testing.T) {
 		a1.state.String() != "interfaces=30s,lldp" || a1.statePoll != 45*time.Second || a1.reread != 5*time.Minute || strings.Join(a1.reach.KeyExchanges, " ") != "diffie-hellman-group14-sha1" {
 		t.Errorf("sw-a1: %+v", a1)
 	}
-	if a2.name != "sw-a2" || !a2.save || a2.guard != 10*time.Minute || a2.state.String() != "none" || a2.reach.Jump.Addr != "bastion.example" ||
-		a2.reach.Target.Password != "password.sw-a2" || a2.reach.Jump.Password != "jump-password.sw-a2" || strings.Join(a2.syslogSenders, " ") != "192.0.2.12 2001:db8::12" || a2.record != "/var/lib/icx-gnmi/sw-a2" {
+	if a2.name != "sw-a2" || !a2.save || a2.guard != 10*time.Minute || a2.state.String() != "none" ||
+		a2.reach.Target.Password != "password.sw-a2" || strings.Join(a2.syslogSenders, " ") != "192.0.2.12 2001:db8::12" || a2.record != "/var/lib/icx-gnmi/sw-a2" {
 		t.Errorf("sw-a2: %+v", a2)
 	}
 	if lab.name != "lab" || lab.config != "/srv/lab.conf" || lab.poll != 2*time.Second || lab.reach.Target.User != "" {
@@ -136,7 +135,6 @@ func TestTargetsFile(t *testing.T) {
 		{"-insecure -settings " + settings + " -save=false", "flag provided but not defined: -save"},
 		{"-insecure -settings " + settings + " -name gw", "flag provided but not defined: -name"},
 		{"-insecure -settings " + settings + " -config c", "flag provided but not defined: -config"},
-		{"-insecure -settings " + t.TempDir() + " -secrets " + secrets, "gateway.json"},
 		{"-insecure -settings " + settings + " -syslog-sender 192.0.2.1", "flag provided but not defined: -syslog-sender"},
 	} {
 		if _, err := parseFlags(t.Context(), strings.Fields(c.args), io.Discard); err == nil || !strings.Contains(err.Error(), c.err) {
@@ -147,15 +145,12 @@ func TestTargetsFile(t *testing.T) {
 	if _, err := parseFlags(t.Context(), []string{"-insecure", "-settings", settings, "-secrets", secrets}, io.Discard); err == nil || !strings.Contains(err.Error(), `target "sw-a2": -syslog-sender needs -syslog-listen`) {
 		t.Errorf("parseFlags without -syslog-listen: %v", err)
 	}
-	for _, member := range []string{"jump-password", "password"} {
-		key := member + ".sw-a2"
-		if err := os.Remove(filepath.Join(secrets, key)); err != nil {
-			t.Fatal(err)
-		}
-		writeSecret(t, secrets, member, "unused")
-		if _, err := parseFlags(t.Context(), []string{"-settings", settings, "-secrets", secrets, "-syslog-listen", ":514"}, io.Discard); err == nil || !strings.Contains(err.Error(), key+" in -secrets") {
-			t.Fatalf("without %s: %v", key, err)
-		}
-		writeSecret(t, secrets, key, "restored")
+	const key = "password.sw-a2"
+	if err := os.Remove(filepath.Join(secrets, key)); err != nil {
+		t.Fatal(err)
+	}
+	writeSecret(t, secrets, "password", "unused")
+	if _, err := parseFlags(t.Context(), []string{"-settings", settings, "-secrets", secrets, "-syslog-listen", ":514"}, io.Discard); err == nil || !strings.Contains(err.Error(), key+" in -secrets") {
+		t.Fatalf("without %s: %v", key, err)
 	}
 }

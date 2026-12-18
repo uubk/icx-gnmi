@@ -18,22 +18,6 @@ module icx-gnmi-gateway {
         description "the host key of the switch, as a line of authorized_keys (\"ssh-ed25519 AAAA...\")";
         type string;
       }
-      leaf jump {
-        description "reach the switch through the SSH jump host at host[:port]";
-        type string;
-      }
-      leaf jump-host-key {
-        description "the host key of the jump host, as a line of authorized_keys (\"ssh-ed25519 AAAA...\")";
-        type string;
-      }
-      leaf jump-known-hosts {
-        description "known_hosts file that holds the host key of the jump host";
-        type string;
-      }
-      leaf jump-user {
-        description "user name on the jump host";
-        type string;
-      }
       leaf known-hosts {
         description "known_hosts file that holds the host key of the switch";
         type string;
@@ -123,22 +107,6 @@ module icx-gnmi-gateway {
         description "the host key of the switch, as a line of authorized_keys (\"ssh-ed25519 AAAA...\")";
         type string;
       }
-      leaf jump {
-        description "reach the switch through the SSH jump host at host[:port]";
-        type string;
-      }
-      leaf jump-host-key {
-        description "the host key of the jump host, as a line of authorized_keys (\"ssh-ed25519 AAAA...\")";
-        type string;
-      }
-      leaf jump-known-hosts {
-        description "known_hosts file that holds the host key of the jump host";
-        type string;
-      }
-      leaf jump-user {
-        description "user name on the jump host";
-        type string;
-      }
       leaf known-hosts {
         description "known_hosts file that holds the host key of the switch";
         type string;
@@ -220,15 +188,11 @@ module icx-gnmi-gateway {
         type string;
       }
       leaf password {
-        description "Stored in the gateway secrets; redacted keeps the current value.";
+        description "Stored in the gateway secrets; redacted keeps the current value only at the same switch address.";
         type string;
       }
       leaf enable-password {
-        description "Stored in the gateway secrets; redacted keeps the current value.";
-        type string;
-      }
-      leaf jump-password {
-        description "Stored in the gateway secrets; redacted keeps the current value.";
+        description "Stored in the gateway secrets; redacted keeps the current value only at the same switch address.";
         type string;
       }
     }

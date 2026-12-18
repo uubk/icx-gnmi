@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -20,7 +19,6 @@ import (
 
 const (
 	channelSession = "session"
-	channelForward = "direct-tcpip"
 	requestPty     = "pty-req"
 	requestShell   = "shell"
 	requestExec    = "exec"
@@ -33,9 +31,6 @@ type SSHOptions struct {
 	// keyboard-interactive authentication.
 	User     string
 	Password string
-	// Forward lets clients open TCP connections through the server, as a
-	// jump host does.
-	Forward bool
 	// IdleTimeout, when set, closes a connection that sends nothing for
 	// that long, as "ip ssh idle-time" does (command reference p576).
 	IdleTimeout time.Duration
@@ -50,9 +45,8 @@ type Server struct {
 	hostKey ssh.PublicKey
 	wg      sync.WaitGroup
 
-	mu        sync.Mutex
-	conns     map[io.Closer]struct{}
-	forwarded []string
+	mu    sync.Mutex
+	conns map[io.Closer]struct{}
 }
 
 // ListenSSH serves the switch over SSH on a free port of 127.0.0.1, with a
@@ -106,13 +100,6 @@ func (srv *Server) Addr() string { return srv.ln.Addr().String() }
 
 // HostKey is the server's host key.
 func (srv *Server) HostKey() ssh.PublicKey { return srv.hostKey }
-
-// Forwarded returns the addresses clients connected to through the server.
-func (srv *Server) Forwarded() []string {
-	srv.mu.Lock()
-	defer srv.mu.Unlock()
-	return append([]string(nil), srv.forwarded...)
-}
 
 // Close stops listening, closes every connection and waits for them to end.
 func (srv *Server) Close() error {
@@ -184,8 +171,6 @@ func (srv *Server) handle(nc net.Conn) {
 		switch {
 		case nch.ChannelType() == channelSession:
 			srv.goChannel(nch, func(ch ssh.Channel, reqs <-chan *ssh.Request) { srv.session(conn, ch, reqs) })
-		case nch.ChannelType() == channelForward && srv.opts.Forward:
-			srv.forward(nch)
 		default:
 			_ = nch.Reject(ssh.UnknownChannelType, nch.ChannelType())
 		}
@@ -254,55 +239,4 @@ func (srv *Server) session(conn io.Closer, ch ssh.Channel, reqs <-chan *ssh.Requ
 			_ = req.Reply(false, nil)
 		}
 	}
-}
-
-// directTCPIP is the payload of a direct-tcpip channel open (RFC 4254 7.2).
-type directTCPIP struct {
-	Host       string
-	Port       uint32
-	OriginHost string
-	OriginPort uint32
-}
-
-func (srv *Server) forward(nch ssh.NewChannel) {
-	var msg directTCPIP
-	if err := ssh.Unmarshal(nch.ExtraData(), &msg); err != nil {
-		_ = nch.Reject(ssh.ConnectionFailed, err.Error())
-		return
-	}
-	addr := net.JoinHostPort(msg.Host, strconv.Itoa(int(msg.Port)))
-	target, err := net.Dial("tcp", addr)
-	if err != nil {
-		_ = nch.Reject(ssh.ConnectionFailed, err.Error())
-		return
-	}
-	if !srv.track(target) {
-		_ = nch.Reject(ssh.ConnectionFailed, "server closed")
-		return
-	}
-	ch, reqs, err := nch.Accept()
-	if err != nil {
-		srv.untrack(target)
-		target.Close()
-		return
-	}
-	srv.mu.Lock()
-	srv.forwarded = append(srv.forwarded, addr)
-	srv.mu.Unlock()
-	srv.wg.Add(3)
-	go func() {
-		defer srv.wg.Done()
-		ssh.DiscardRequests(reqs)
-	}()
-	go func() {
-		defer srv.wg.Done()
-		_, _ = io.Copy(target, ch)
-		target.Close()
-	}()
-	go func() {
-		defer srv.wg.Done()
-		defer srv.untrack(target)
-		_, _ = io.Copy(ch, target)
-		ch.Close()
-	}()
 }

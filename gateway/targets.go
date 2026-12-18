@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"slices"
 	"strings"
 	"unicode"
@@ -26,7 +27,7 @@ const gatewayKey = "gateway.json"
 
 // ownFlags are the flags of a target that say what it alone is: no default
 // gives them.
-var ownFlags = []string{flagName, "switch", flagConfig}
+var ownFlags = []string{flagName, flagSwitch, flagConfig}
 
 // member is a member of a JSON object.
 type member struct {
@@ -36,6 +37,9 @@ type member struct {
 
 func (o *options) loadTargets(ctx context.Context) error {
 	data, err := o.gatewayAt.Load(ctx)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("-%s %s: %w", kitaccess.FlagSettings, gatewayKey, err)
 	}

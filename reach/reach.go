@@ -1,6 +1,5 @@
 // Package reach is the command-line flags that say how to reach and log in
-// to a switch, over SSH, possibly through a jump host, or over its serial
-// console, shared by the commands that talk to one.
+// to a switch, over SSH or its serial console.
 package reach
 
 import (
@@ -26,7 +25,6 @@ import (
 // Flags say how to reach a switch.
 type Flags struct {
 	Target Hop
-	Jump   Hop
 	// Serial is the serial device of the switch's console, and Baud its
 	// speed, where the command takes one (RegisterSerial).
 	Serial string
@@ -85,9 +83,6 @@ func (l *List) Set(s string) error {
 // Names of the flags.
 const (
 	flagSwitch = "switch"
-	flagJump   = "jump"
-	// jumpPrefix starts the names of the flags of the jump host.
-	jumpPrefix = "jump-"
 	flagSerial = "serial"
 
 	flagBaud    = "baud"
@@ -116,10 +111,11 @@ var networkFlags = []string{"known-hosts", "host-key"}
 // Register adds the flags to fs; switchUsage describes -switch.
 func (f *Flags) Register(fs *flag.FlagSet, switchUsage string) {
 	fs.StringVar(&f.Target.Addr, flagSwitch, "", switchUsage)
-	hopFlags(fs, &f.Target, "", "the switch")
+	fs.StringVar(&f.Target.User, flagUser, "", "user name on the switch")
+	fs.StringVar(&f.Target.Password, flagPassword, "", "the secret that holds the password of the user on the switch")
+	fs.StringVar(&f.Target.KnownHosts, "known-hosts", "", "known_hosts file that holds the host key of the switch")
+	fs.StringVar(&f.Target.HostKey, "host-key", "", "the host key of the switch, as a line of authorized_keys (\"ssh-ed25519 AAAA...\")")
 	fs.StringVar(&f.EnablePassword, "enable-"+flagPassword, "", "the secret that holds the enable password, if the switch asks for one")
-	fs.StringVar(&f.Jump.Addr, flagJump, "", "reach the switch through the SSH jump host at host[:port]")
-	hopFlags(fs, &f.Jump, jumpPrefix, "the jump host")
 	fs.Var(&f.KeyExchanges, "ssh-kex", "SSH key exchanges offered to the switch, comma-separated; empty offers the defaults")
 	fs.Var(&f.Ciphers, "ssh-ciphers", "SSH ciphers offered to the switch, comma-separated")
 	fs.Var(&f.MACs, "ssh-macs", "SSH MACs offered to the switch, comma-separated")
@@ -150,13 +146,6 @@ func (f *Flags) RegisterSecrets(fs *flag.FlagSet) {
 		})
 }
 
-func hopFlags(fs *flag.FlagSet, h *Hop, prefix, name string) {
-	fs.StringVar(&h.User, prefix+flagUser, "", "user name on "+name)
-	fs.StringVar(&h.Password, prefix+flagPassword, "", "the secret that holds the password of the user on "+name)
-	fs.StringVar(&h.KnownHosts, prefix+"known-hosts", "", "known_hosts file that holds the host key of "+name)
-	fs.StringVar(&h.HostKey, prefix+"host-key", "", "the host key of "+name+", as a line of authorized_keys (\"ssh-ed25519 AAAA...\")")
-}
-
 // Check checks the flags of a switch; set holds the names of the flags
 // given.
 func (f *Flags) Check(set map[string]bool) error {
@@ -171,18 +160,15 @@ func (f *Flags) Check(set map[string]bool) error {
 	case f.serial && f.Target.Addr == "":
 		return fmt.Errorf("-%s <host> or -%s <device> is required", flagSwitch, flagSerial)
 	}
-	if err := checkHop(f.Target, "", "-"+flagSwitch, f.FirstUse != nil); err != nil {
-		return err
+	switch h := f.Target; {
+	case h.User == "":
+		return fmt.Errorf("-%s needs -%s", flagSwitch, flagUser)
+	case h.Password == "":
+		return fmt.Errorf("-%s needs -%s", flagSwitch, flagPassword)
+	case h.KnownHosts != "" && h.HostKey != "", h.KnownHosts == "" && h.HostKey == "" && f.FirstUse == nil:
+		return fmt.Errorf("-%s needs one of -known-hosts and -host-key to check the host key", flagSwitch)
 	}
-	if f.Jump.Addr == "" {
-		for name := range set {
-			if strings.HasPrefix(name, jumpPrefix) {
-				return fmt.Errorf("-%s needs -%s", name, flagJump)
-			}
-		}
-		return nil
-	}
-	return checkHop(f.Jump, jumpPrefix, "-"+flagJump, false)
+	return nil
 }
 
 // checkSerial checks the flags of a switch reached over its console, where
@@ -192,7 +178,7 @@ func (f *Flags) checkSerial(set map[string]bool) error {
 		return fmt.Errorf("-%s and -%s exclude each other", flagSwitch, flagSerial)
 	}
 	for name := range set {
-		if name == flagJump || strings.HasPrefix(name, jumpPrefix) || strings.HasPrefix(name, sshPrefix) || slices.Contains(networkFlags, name) {
+		if strings.HasPrefix(name, sshPrefix) || slices.Contains(networkFlags, name) {
 			return fmt.Errorf("-%s is for -%s; -%s reaches the console", name, flagSwitch, flagSerial)
 		}
 	}
@@ -205,41 +191,33 @@ func (f *Flags) checkSerial(set map[string]bool) error {
 	return session.CheckBaud(f.Baud)
 }
 
-// checkHop checks the flags of h; firstUse lets it name no host key.
-func checkHop(h Hop, prefix, name string, firstUse bool) error {
-	switch {
-	case h.User == "":
-		return fmt.Errorf("%s needs -%suser", name, prefix)
-	case h.Password == "":
-		return fmt.Errorf("%s needs -%s%s", name, prefix, flagPassword)
-	case h.KnownHosts != "" && h.HostKey != "":
-		return fmt.Errorf("%s needs one of -%[2]sknown-hosts and -%[2]shost-key to check the host key", name, prefix)
-	case h.KnownHosts == "" && h.HostKey == "" && !firstUse:
-		return fmt.Errorf("%s needs one of -%[2]sknown-hosts and -%[2]shost-key to check the host key", name, prefix)
-	}
-	return nil
-}
-
 // Resolve reads the secrets and host keys the flags name and returns how to
 // dial the switch and the options of its session.
 func (f *Flags) Resolve(ctx context.Context) (session.SSH, session.Options, error) {
-	target, err := f.sshHop(ctx, f.Target, "switch", f.FirstUse)
-	if err != nil {
-		return session.SSH{}, session.Options{}, err
+	h := f.Target
+	addr := h.Addr
+	if _, _, err := net.SplitHostPort(addr); err != nil {
+		addr = net.JoinHostPort(addr, sshPort)
 	}
-	target.KeyExchanges, target.Ciphers, target.MACs, target.HostKeyAlgorithms = f.KeyExchanges, f.Ciphers, f.MACs, f.HostKeyAlgorithms
-	if f.Jump.Addr != "" {
-		jump, err := f.sshHop(ctx, f.Jump, "jump host", nil)
-		if err != nil {
-			return session.SSH{}, session.Options{}, err
-		}
-		target.Jump = &jump
+	password, err := f.secret(ctx, h.Password)
+	if err != nil {
+		return session.SSH{}, session.Options{}, fmt.Errorf("password of the switch: %w", err)
+	}
+	var check ssh.HostKeyCallback
+	if h.KnownHosts == "" && h.HostKey == "" && f.FirstUse != nil {
+		check, err = firstUse(ctx, f.FirstUse)
+	} else {
+		check, err = hostKey(h)
+	}
+	if err != nil {
+		return session.SSH{}, session.Options{}, fmt.Errorf("host key of the switch: %w", err)
 	}
 	opts := session.Options{Timeout: f.CommandTimeout}
 	if opts.EnablePassword, err = f.enable(ctx); err != nil {
 		return session.SSH{}, session.Options{}, err
 	}
-	return target, opts, nil
+	return session.SSH{Addr: addr, User: h.User, Auth: session.PasswordAuth(password), HostKey: check,
+		KeyExchanges: f.KeyExchanges, Ciphers: f.Ciphers, MACs: f.MACs, HostKeyAlgorithms: f.HostKeyAlgorithms}, opts, nil
 }
 
 // Open reads the secrets and host keys the flags name and returns how to
@@ -286,29 +264,6 @@ func (f *Flags) Host() string {
 		return h
 	}
 	return f.Target.Addr
-}
-
-// sshHop reads the secrets and host keys of h; first keeps its host key
-// where h names none.
-func (f *Flags) sshHop(ctx context.Context, h Hop, name string, first FirstUse) (session.SSH, error) {
-	addr := h.Addr
-	if _, _, err := net.SplitHostPort(addr); err != nil {
-		addr = net.JoinHostPort(addr, sshPort)
-	}
-	password, err := f.secret(ctx, h.Password)
-	if err != nil {
-		return session.SSH{}, fmt.Errorf("password of the %s: %w", name, err)
-	}
-	var check ssh.HostKeyCallback
-	if h.KnownHosts == "" && h.HostKey == "" && first != nil {
-		check, err = firstUse(ctx, first)
-	} else {
-		check, err = hostKey(h)
-	}
-	if err != nil {
-		return session.SSH{}, fmt.Errorf("host key of the %s: %w", name, err)
-	}
-	return session.SSH{Addr: addr, User: h.User, Auth: session.PasswordAuth(password), HostKey: check}, nil
 }
 
 // secret reads the secret of the name from Secrets.

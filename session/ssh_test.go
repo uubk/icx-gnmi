@@ -17,8 +17,6 @@ import (
 const (
 	sshUser     = "root"
 	sshPassword = "switchpw"
-	jumpUser    = "jump"
-	jumpPass    = "jumppw"
 )
 
 func listen(t *testing.T, sw *sim.Switch, opts sim.SSHOptions) *sim.Server {
@@ -34,7 +32,6 @@ func listen(t *testing.T, sw *sim.Switch, opts sim.SSHOptions) *sim.Server {
 func TestSSH(t *testing.T) {
 	sw := newSwitch(t)
 	target := listen(t, sw, sim.SSHOptions{User: sshUser, Password: sshPassword})
-	jump := listen(t, &sim.Switch{Hostname: "jumphost"}, sim.SSHOptions{User: jumpUser, Password: jumpPass, Forward: true})
 	other := listen(t, &sim.Switch{Hostname: "other"}, sim.SSHOptions{})
 
 	direct := func() session.SSH {
@@ -43,24 +40,14 @@ func TestSSH(t *testing.T) {
 			HostKey: ssh.FixedHostKey(target.HostKey()),
 		}
 	}
-	viaJump := func() session.SSH {
-		cfg := direct()
-		cfg.Jump = &session.SSH{
-			Addr: jump.Addr(), User: jumpUser, Auth: session.PasswordAuth(jumpPass),
-			HostKey: ssh.FixedHostKey(jump.HostKey()),
-		}
-		return cfg
-	}
 	cases := []struct {
-		name   string
-		cfg    func() session.SSH
-		ok     bool
-		jumped bool
+		name string
+		cfg  func() session.SSH
+		ok   bool
 	}{
 		{name: "direct", cfg: direct, ok: true},
-		{name: "through a jump host", cfg: viaJump, ok: true, jumped: true},
-		{name: "chosen algorithms", ok: true, jumped: true, cfg: func() session.SSH {
-			cfg := viaJump()
+		{name: "chosen algorithms", ok: true, cfg: func() session.SSH {
+			cfg := direct()
 			cfg.KeyExchanges = []string{"curve25519-sha256"}
 			cfg.Ciphers = []string{"aes128-ctr"}
 			cfg.MACs = []string{"hmac-sha2-256"}
@@ -77,25 +64,19 @@ func TestSSH(t *testing.T) {
 			cfg.HostKey = ssh.FixedHostKey(other.HostKey())
 			return cfg
 		}},
-		{name: "wrong jump host key", cfg: func() session.SSH {
-			cfg := viaJump()
-			cfg.Jump.HostKey = ssh.FixedHostKey(target.HostKey())
-			return cfg
-		}},
 		{name: "no host key check", cfg: func() session.SSH {
 			cfg := direct()
 			cfg.HostKey = nil
 			return cfg
 		}},
 		{name: "wrong password", cfg: func() session.SSH {
-			cfg := viaJump()
+			cfg := direct()
 			cfg.Auth = session.PasswordAuth("nope")
 			return cfg
 		}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			before := len(jump.Forwarded())
 			before0 := len(sw.Lines())
 			rw, err := session.DialSSH(t.Context(), c.cfg())
 			if !c.ok {
@@ -133,13 +114,6 @@ func TestSSH(t *testing.T) {
 			want := []sim.Line{{Mode: "config", Text: "interface ve 10"}, {Mode: "config-vif-10", Text: "disable"}, {Mode: "config-vif-10", Text: "end"}}
 			if got := sw.Lines()[before0:]; !reflect.DeepEqual(got, want) {
 				t.Errorf("switch received %+v; want %+v", got, want)
-			}
-			forwarded := jump.Forwarded()[before:]
-			if c.jumped && !reflect.DeepEqual(forwarded, []string{target.Addr()}) {
-				t.Errorf("jump host forwarded to %v; want %v", forwarded, target.Addr())
-			}
-			if !c.jumped && len(forwarded) != 0 {
-				t.Errorf("jump host forwarded to %v", forwarded)
 			}
 		})
 	}

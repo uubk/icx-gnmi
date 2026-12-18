@@ -57,20 +57,18 @@ func OwnGrammar() *conf.Node {
 		}
 	})
 	for _, name := range passwordMembers {
-		items = append(items, conf.Leaf(name, "", conf.Verbatim, conf.Secret(redacted), conf.Doc("Stored in the gateway secrets; redacted keeps the current value.")))
+		items = append(items, conf.Leaf(name, "", conf.Verbatim, conf.Secret(redacted),
+			conf.Doc("Stored in the gateway secrets; redacted keeps the current value only at the same switch address.")))
 	}
 	return conf.Container(ownTop, "", conf.Container(keyDefaults, "", defaults...), conf.List(ownTarget, "", flagName, items...))
 }
 
 // freeFlags are the flags of one target a Set of the gateway states as it
-// likes. Every other one is trusted: it names a host key, a
-// place on its host to read a host key from, or a file to read or write, and takes
-// only a value the targets file states for the same target or in its
-// defaults. So a caller makes the gateway read or write no file, and send no
-// secret to a host whose key it chose; a flag added later is trusted until
-// it is named here.
+// likes. Every other flag takes only a value the targets file states for
+// the same target or in its defaults, so a caller names no new file on the
+// gateway host.
 var freeFlags = map[string]bool{
-	flagName: true, "switch": true, "user": true, "jump": true, "jump-user": true,
+	flagName: true, flagSwitch: true, "user": true, "host-key": true,
 	"ssh-kex": true, "ssh-ciphers": true, "ssh-macs": true, "ssh-host-key-algorithms": true, "command-timeout": true,
 	flagPoll: true, flagReread: true, flagSave: true, flagGuard: true, flagSyslogSender: true,
 	flagState: true, flagStatePoll: true, flagStateTimeout: true, flagStateDetail: true, flagStateMaxMACs: true, flagStateRoutes: true,
@@ -170,6 +168,7 @@ func wantedDoc(was targetsDoc, tree conf.Tree) (targetsDoc, error) {
 	defaults, _ := tree[keyDefaults].(conf.Tree)
 	for i, e := range append([]conf.Tree{defaults}, entries...) {
 		name, _ := e[flagName].(string)
+		addr, _ := e[flagSwitch].(string)
 		names := slices.Sorted(maps.Keys(e))
 		before := order[name]
 		slices.SortStableFunc(names, func(a, b string) int {
@@ -194,6 +193,9 @@ func wantedDoc(was targetsDoc, tree conf.Tree) (targetsDoc, error) {
 				key := passwordKey(n, name)
 				v, _ := e[n].(string)
 				if v == redacted {
+					if addr != stated[name][flagSwitch] {
+						return doc, fmt.Errorf("restate %s when changing the switch address", key)
+					}
 					v = was.passwords[key]
 				}
 				if strings.ContainsAny(v, "\r\n") {
@@ -216,7 +218,7 @@ func wantedDoc(was targetsDoc, tree conf.Tree) (targetsDoc, error) {
 			shared, hasDefault := stated[""][n]
 			if mine, ok := stated[name][n]; !freeFlags[n] && (!ok || mine != text) && (!hasDefault || shared != text) {
 				return doc, fmt.Errorf("target %q: %q takes only a value the targets file states for it or in its defaults: "+
-					"a Set of the gateway names no file or host key the operator did not", name, n)
+					"a Set of the gateway names no file the operator did not", name, n)
 			}
 			own = append(own, member{name: n, value: value})
 		}

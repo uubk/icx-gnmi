@@ -67,6 +67,7 @@ const (
 	flagName   = "name"
 	flagConfig = "config"
 	flagPoll   = "poll"
+	flagSwitch = "switch"
 
 	flagSyslogListen = "syslog-listen"
 	flagSyslogSender = "syslog-sender"
@@ -109,7 +110,7 @@ func parseFlags(ctx context.Context, args []string, stderr io.Writer) (options, 
 func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs := flag.NewFlagSet("icx-gnmi", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	o.places.Register(fs, "device passwords and gNSI credentials. "+credentialsUsage, "the required "+gatewayKey+" file containing gateway defaults and named targets")
+	o.places.Register(fs, "device passwords and gNSI credentials. "+credentialsUsage, "the "+gatewayKey+" file containing gateway defaults and named targets")
 	fs.StringVar(&o.metricsListen, metrics.FlagListen, "", metrics.ListenUsage)
 	fs.StringVar(&o.syslogListen, flagSyslogListen, "", "take syslog messages over UDP at this host:port")
 	return fs
@@ -198,9 +199,6 @@ func checkSwitch(o options, set map[string]bool) error {
 	}
 	if o.reach.Target.Password == "" {
 		return fmt.Errorf("switch needs %s in -secrets", passwordKey("password", o.name))
-	}
-	if o.reach.Jump.Addr != "" && o.reach.Jump.Password == "" {
-		return fmt.Errorf("jump needs %s in -secrets", passwordKey("jump-password", o.name))
 	}
 	if err := o.reach.Check(set); err != nil {
 		return err

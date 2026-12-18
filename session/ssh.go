@@ -19,9 +19,7 @@ const (
 	ptyHeight = 24
 )
 
-// dialTimeout bounds connecting to a host and opening its shell, through
-// every jump host: a host that takes the connection and never answers holds
-// it for this long at most.
+// dialTimeout bounds connecting to a host and opening its shell.
 const dialTimeout = 30 * time.Second
 
 // SSH says how to reach a host over SSH.
@@ -38,22 +36,19 @@ type SSH struct {
 	Ciphers           []string
 	MACs              []string
 	HostKeyAlgorithms []string
-	// Jump is the host the connection goes through, if any.
-	Jump *SSH
 }
 
 // DialSSH opens a shell on target and returns it as a stream for New.
-// Closing the stream closes the connections to target and its jump hosts.
 func DialSSH(ctx context.Context, target SSH) (io.ReadWriteCloser, error) {
 	ctx, cancel := context.WithTimeout(ctx, dialTimeout)
 	defer cancel()
-	clients, err := dial(ctx, target)
+	client, err := dial(ctx, target)
 	if err != nil {
 		return nil, err
 	}
-	conn := &shell{clients: clients}
-	stop := context.AfterFunc(ctx, func() { closeClients(clients) })
-	err = conn.open(clients[len(clients)-1])
+	conn := &shell{client: client}
+	stop := context.AfterFunc(ctx, func() { client.Close() })
+	err = conn.open()
 	if !stop() {
 		err = errors.Join(ctx.Err(), err)
 	}
@@ -79,69 +74,49 @@ func PasswordAuth(password string) []ssh.AuthMethod {
 	}
 }
 
-// dial connects to hop through its jump hosts and returns the clients, the
-// one for hop last.
-func dial(ctx context.Context, hop SSH) ([]*ssh.Client, error) {
-	if hop.HostKey == nil {
-		return nil, fmt.Errorf("ssh %s: no host key check", hop.Addr)
+func dial(ctx context.Context, target SSH) (*ssh.Client, error) {
+	if target.HostKey == nil {
+		return nil, fmt.Errorf("ssh %s: no host key check", target.Addr)
 	}
-	var clients []*ssh.Client
-	var conn net.Conn
-	var err error
-	if hop.Jump != nil {
-		if clients, err = dial(ctx, *hop.Jump); err != nil {
-			return nil, err
-		}
-		conn, err = clients[len(clients)-1].DialContext(ctx, "tcp", hop.Addr)
-	} else {
-		var d net.Dialer
-		conn, err = d.DialContext(ctx, "tcp", hop.Addr)
-	}
+	var d net.Dialer
+	conn, err := d.DialContext(ctx, "tcp", target.Addr)
 	if err != nil {
-		closeClients(clients)
-		return nil, fmt.Errorf("ssh %s: %w", hop.Addr, err)
+		return nil, fmt.Errorf("ssh %s: %w", target.Addr, err)
 	}
 	cfg := &ssh.ClientConfig{
 		Config: ssh.Config{
-			KeyExchanges: hop.KeyExchanges,
-			Ciphers:      hop.Ciphers,
-			MACs:         hop.MACs,
+			KeyExchanges: target.KeyExchanges,
+			Ciphers:      target.Ciphers,
+			MACs:         target.MACs,
 		},
-		User:              hop.User,
-		Auth:              hop.Auth,
-		HostKeyCallback:   hop.HostKey,
-		HostKeyAlgorithms: hop.HostKeyAlgorithms,
+		User:              target.User,
+		Auth:              target.Auth,
+		HostKeyCallback:   target.HostKey,
+		HostKeyAlgorithms: target.HostKeyAlgorithms,
 	}
 	stop := context.AfterFunc(ctx, func() { conn.Close() })
-	c, chans, reqs, err := ssh.NewClientConn(conn, hop.Addr, cfg)
+	c, chans, reqs, err := ssh.NewClientConn(conn, target.Addr, cfg)
 	if !stop() {
 		err = errors.Join(ctx.Err(), err)
 	}
 	if err != nil {
 		conn.Close()
-		closeClients(clients)
-		return nil, fmt.Errorf("ssh %s: %w", hop.Addr, err)
+		return nil, fmt.Errorf("ssh %s: %w", target.Addr, err)
 	}
-	return append(clients, ssh.NewClient(c, chans, reqs)), nil
-}
-
-func closeClients(clients []*ssh.Client) {
-	for i := len(clients) - 1; i >= 0; i-- {
-		clients[i].Close()
-	}
+	return ssh.NewClient(c, chans, reqs), nil
 }
 
 // shell is an interactive shell on an SSH connection.
 type shell struct {
-	clients []*ssh.Client
+	client  *ssh.Client
 	session *ssh.Session
 	stdin   io.WriteCloser
 	stdout  io.Reader
 }
 
-func (c *shell) open(client *ssh.Client) error {
+func (c *shell) open() error {
 	var err error
-	if c.session, err = client.NewSession(); err != nil {
+	if c.session, err = c.client.NewSession(); err != nil {
 		return err
 	}
 	if c.stdin, err = c.session.StdinPipe(); err != nil {
@@ -166,6 +141,6 @@ func (c *shell) Close() error {
 	if c.session != nil {
 		c.session.Close()
 	}
-	closeClients(c.clients)
+	c.client.Close()
 	return nil
 }

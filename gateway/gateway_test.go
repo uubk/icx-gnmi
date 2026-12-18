@@ -97,7 +97,7 @@ func serving(t *testing.T, o options, l listeners, log *slog.Logger) {
 	if o.at, err = o.places.Open(); err != nil {
 		t.Fatal(err)
 	}
-	if len(o.targets) == 0 {
+	if o.gatewayAt.Store == nil {
 		o = singleFixture(o)
 	}
 	o.places.Listen = cmp.Or(o.places.Listen, l.gnmi.Addr().String())
@@ -173,8 +173,6 @@ func TestServeSwitch(t *testing.T) {
 	const (
 		user     = "admin"
 		password = "switchpw"
-		jumpUser = "jump"
-		jumpPass = "jumppw"
 	)
 	text, err := os.ReadFile(captureFile)
 	if err != nil {
@@ -182,16 +180,13 @@ func TestServeSwitch(t *testing.T) {
 	}
 	sw := &sim.Switch{Hostname: "sw", RunningConfig: string(text), Grammar: fastiron.Grammar(), Notes: true}
 	target := listen(t, sw, sim.SSHOptions{User: user, Password: password})
-	jump := listen(t, &sim.Switch{Hostname: "jumphost"}, sim.SSHOptions{User: jumpUser, Password: jumpPass, Forward: true})
-
 	dir := t.TempDir()
 	secrets := switchSecrets(t, password+"\n")
 	knownHosts := filepath.Join(dir, "known_hosts")
-	host, port, _ := net.SplitHostPort(jump.Addr())
-	if err := os.WriteFile(knownHosts, []byte("["+host+"]:"+port+" "+authorizedKey(jump.HostKey())+"\n"), 0o600); err != nil {
+	host, port, _ := net.SplitHostPort(target.Addr())
+	if err := os.WriteFile(knownHosts, []byte("["+host+"]:"+port+" "+authorizedKey(target.HostKey())+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	writeSecret(t, secrets, "jump-password", jumpPass)
 	record := filepath.Join(dir, "transcripts")
 
 	// With save, a reload guards the Set; it is cancelled before the save.
@@ -204,8 +199,7 @@ func TestServeSwitch(t *testing.T) {
 		c := start(t, options{
 			places: kitaccess.Flags{Insecure: true, Secrets: secrets},
 			reach: reach.Flags{
-				Target:         reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
-				Jump:           reach.Hop{Addr: jump.Addr(), User: jumpUser, Password: "jump-password", KnownHosts: knownHosts},
+				Target:         reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, KnownHosts: knownHosts},
 				CommandTimeout: 5 * time.Second,
 			},
 			reread: time.Hour,
@@ -238,9 +232,6 @@ func TestServeSwitch(t *testing.T) {
 		if got := get(t, c, "/gateway/reload/guard/status"); got != `"none"` {
 			t.Errorf("save %t: guard %s; want none", save, got)
 		}
-	}
-	if len(jump.Forwarded()) == 0 {
-		t.Error("the jump host forwarded nothing")
 	}
 	// Each session of the gateway is recorded, without the enable question
 	// the switch does not ask.

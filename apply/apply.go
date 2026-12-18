@@ -1,5 +1,5 @@
 // Package apply brings a switch to a given configuration over a session on
-// its CLI: over SSH, through a jump host, or over its serial console, as
+// its CLI: over SSH or over its serial console, as
 // package reach opens them. It is what a tool that restores a switch links.
 //
 // Read reads the configuration a switch runs as a tree of the YANG module,

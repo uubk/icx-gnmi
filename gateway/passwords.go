@@ -14,7 +14,7 @@ import (
 
 const redacted = "redacted"
 
-var passwordMembers = []string{"password", "enable-password", "jump-password"}
+var passwordMembers = []string{"password", "enable-password"}
 
 type passwords map[string]string
 
@@ -75,10 +75,7 @@ func (s passwordStore) Load(_ context.Context, key string) ([]byte, error) {
 
 func (p passwords) bind(o *options, s store.Store) {
 	selected := passwords{}
-	for i, dst := range []*string{&o.reach.Target.Password, &o.reach.EnablePassword, &o.reach.Jump.Password} {
-		if i == 2 && o.reach.Jump.Addr == "" {
-			continue
-		}
+	for i, dst := range []*string{&o.reach.Target.Password, &o.reach.EnablePassword} {
 		key := passwordKey(passwordMembers[i], o.name)
 		if value, ok := p[key]; ok {
 			*dst = key

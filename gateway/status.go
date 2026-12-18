@@ -46,6 +46,7 @@ const (
 	stAreaStatus      = "status"
 	stReadTime        = "read-time"
 	stSkipped         = "skipped"
+	stHostKey         = "host-key"
 
 	kindSwitch = "switch"
 	kindFile   = "file"
@@ -73,6 +74,8 @@ func StatusGrammar() *conf.Node {
 		flag(stSession, "A switch: whether a session on it is open."),
 		leaf(stGuardNode, conf.Enum(device.GuardStatuses()...), "A switch: the status of its reload guard, which /gateway/reload/guard of the switch tells in full."),
 		flag(stSavedDiffers, "A switch: whether its saved configuration differs from the running one; absent until both are read."),
+		leaf(stHostKey, conf.String, "A switch whose host key gateway.json names none of: the key it presented first, as a line of authorized_keys, "+
+			"which the gateway checks it against until the target is removed; absent until the switch is first reached."),
 		conf.List(stArea, "", flagName,
 			conf.Doc("A switch: the areas of operational state the gateway reads."),
 			leaf(flagName, conf.String, "The name of the area, as the state flag names it."),
@@ -106,8 +109,9 @@ func readingOf(t *Target) reading {
 	return reading{}
 }
 
-// statusTree is the tree of the status model for targets.
-func statusTree(targets []*fleetTarget) conf.Tree {
+// statusTree is the tree of the status model for targets, whose host keys
+// kept keys holds.
+func statusTree(targets []*fleetTarget, keys *hostKeys) conf.Tree {
 	entries := make([]conf.Tree, 0, len(targets))
 	for _, t := range targets {
 		e := conf.Tree{flagName: t.name, stKind: kindFile}
@@ -135,6 +139,9 @@ func statusTree(targets []*fleetTarget) conf.Tree {
 			}
 			if st.SavedKnown {
 				e[stSavedDiffers] = st.SavedDiffers
+			}
+			if k := keys.get(t.name); k != "" {
+				e[stHostKey] = k
 			}
 		}
 		if t.oper != nil {
@@ -165,7 +172,7 @@ func (f *fleet) publishStatus() {
 	targets := slices.Clone(f.targets)
 	last := f.status
 	f.mu.RUnlock()
-	tree := statusTree(targets)
+	tree := statusTree(targets, f.process.hostKeys)
 	if last != nil && reflect.DeepEqual(tree, last.Tree) {
 		return
 	}

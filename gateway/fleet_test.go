@@ -176,7 +176,6 @@ func TestSetTheGateway(t *testing.T) {
 	}{
 		{"by a caller of the role read-write", writer, addC, codes.PermissionDenied},
 		{"by a caller limited to a switch", by(t.Context(), tokenOfA), addC, codes.PermissionDenied},
-		{"that leaves no target", admin, &gpb.SetRequest{Delete: []*gpb.Path{gnmitest.Path("/")}}, codes.InvalidArgument},
 		{"that names a secret the targets file does not", admin,
 			update("/gateway/target[name="+added+"]", `{"name": "`+added+`", "switch": "`+srvC.Addr()+`", "password-secret": "credentials"}`), codes.InvalidArgument},
 		{"that names a host key the targets file does not", admin,
@@ -308,6 +307,20 @@ func TestSetTheGateway(t *testing.T) {
 	if err != nil || string(resp.GetNotification()[0].GetUpdate()[0].GetVal().GetJsonIetfVal()) != `"`+srvC.Addr()+`"` {
 		t.Errorf("Get of the switch of %s: %v, %v", added, resp, err)
 	}
+
+	// The last targets leave too.
+	if err := set(admin, &gpb.SetRequest{Delete: []*gpb.Path{gnmitest.Path("/gateway/target")}}); err != nil {
+		t.Fatalf("removing every target: %v", err)
+	}
+	if _, err := g.gnmi.Get(admin, &gpb.GetRequest{Prefix: to("a"), Path: []*gpb.Path{gnmitest.Path("/fastiron/hostname")}}); status.Code(err) != codes.NotFound {
+		t.Errorf("Get of the removed a: %v; want NotFound", err)
+	}
+	if data, err = os.ReadFile(file); err == nil {
+		err = json.Unmarshal(data, &fileDoc)
+	}
+	if err != nil || len(fileDoc.Gateway.Targets) != 0 {
+		t.Errorf("after removing every target, the targets file holds %s: %v", data, err)
+	}
 }
 
 // A Set that gives a switch the syslog sender of another is refused, as the
@@ -393,5 +406,44 @@ func TestGatewayStatus(t *testing.T) {
 	}
 	if st := statusOf(); len(st) != 2 || st["up"] == nil || st["file"] == nil {
 		t.Errorf("the status after down is removed: %v", st)
+	}
+}
+
+// A switch whose host key the targets file names none of is trusted on
+// first use: the gateway keeps the key it presents in the settings, tells
+// it, refuses another, and forgets it with the target.
+func TestHostKeyFirstUse(t *testing.T) {
+	srvA := listen(t, fake("a"), sim.SSHOptions{User: "admin", Password: "pw"})
+	srvB := listen(t, fake("b"), sim.SSHOptions{User: "admin", Password: "pw"})
+	file := targetsFile(t, nil, object{"name": "a", "switch": srvA.Addr()}, object{"name": "b", "switch": srvB.Addr()})
+	settings := filepath.Dir(file)
+	// b is said to have presented a's key before.
+	writeSecret(t, settings, hostKeyPrefix+"b", authorizedKey(srvA.HostKey())+"\n")
+	f := serveTargets(t, file, false, slog.New(slog.DiscardHandler))
+
+	if got := f.hostname(t, "a"); got != `"a"` {
+		t.Fatalf("a hostname: %s", got)
+	}
+	keyA := authorizedKey(srvA.HostKey())
+	if kept, err := os.ReadFile(filepath.Join(settings, hostKeyPrefix+"a")); err != nil || strings.TrimSpace(string(kept)) != keyA {
+		t.Errorf("the key kept of a: %q, %v; want %q", kept, err, keyA)
+	}
+	oper := func(target, leaf string) string {
+		resp, err := f.c.Get(t.Context(), &gpb.GetRequest{Path: []*gpb.Path{gnmitest.Path("/gateway-oper/target[name=" + target + "]/" + leaf)}, Encoding: gpb.Encoding_JSON_IETF})
+		if err != nil || len(resp.GetNotification()) == 0 || len(resp.GetNotification()[0].GetUpdate()) == 0 {
+			return ""
+		}
+		return string(resp.GetNotification()[0].GetUpdate()[0].GetVal().GetJsonIetfVal())
+	}
+	until(t, "the status model tells the key kept of a", func() bool { return oper("a", stHostKey) == `"`+keyA+`"` })
+	until(t, "b's switch refused for another key than the one kept", func() bool {
+		return oper("b", stReachable) == "false" && strings.Contains(oper("b", stError), "host key")
+	})
+
+	if _, err := f.c.Set(t.Context(), &gpb.SetRequest{Delete: []*gpb.Path{gnmitest.Path("/gateway/target[name=a]")}}); err != nil {
+		t.Fatalf("removing a: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(settings, hostKeyPrefix+"a")); !os.IsNotExist(err) {
+		t.Errorf("the key kept of the removed a: %v", err)
 	}
 }

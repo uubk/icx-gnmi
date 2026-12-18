@@ -274,16 +274,12 @@ func (f *fleet) busy(t *fleetTarget) string {
 // of it as Unavailable, waits for the change in progress on it, and refuses
 // the Set where one is busy. It then writes the targets to the file, unless
 // the file changed since the gateway read or wrote it, stops the targets
-// removed or changed, and starts those added or changed. A change that leaves no target is refused: a
-// Delete of the root without a target, as a client of one switch sends
-// it, reaches the gateway. The caller holds changing.
+// removed or changed, and starts those added or changed. The caller holds
+// changing.
 func (f *fleet) change(ctx context.Context, tree conf.Tree) error {
 	doc, err := wantedDoc(f.doc, tree)
 	if err != nil {
 		return status.Error(codes.InvalidArgument, err.Error())
-	}
-	if len(doc.targets) == 0 {
-		return status.Error(codes.InvalidArgument, "a change of the gateway leaves it a target; the last one is not removed")
 	}
 	opts, err := doc.options(f.process)
 	if err != nil {
@@ -402,10 +398,17 @@ func (f *fleet) change(ctx context.Context, tree conf.Tree) error {
 		wg.Go(func() { f.retire(t) })
 	}
 	wg.Wait()
+	var removedNames []string
 	for _, t := range stopped {
 		if !slices.ContainsFunc(next, func(n *fleetTarget) bool { return n.name == t.name }) {
 			f.router.Retire(t.name, gone(t.name).Err())
+			removedNames = append(removedNames, t.name)
 		}
+	}
+	// A target added again under its name trusts the key its switch
+	// presents then.
+	if err := f.process.hostKeys.forget(write, f.process.at.Settings, removedNames); err != nil {
+		f.log.Warn("removing the host keys of removed targets", "error", err)
 	}
 	// gNOI finds a target in f.targets once the router serves it: the
 	// targets are those of next before the router serves one added.

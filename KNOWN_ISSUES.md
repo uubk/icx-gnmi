@@ -2150,7 +2150,8 @@ Prometheus server has scraped it.
   its DSA host key, removing it is refused. Neither is taken back. A line
   the switch refuses is `FailedPrecondition`, a session that fails
   `Unavailable`. `GetPublicKeys` tells the `host-key` the gateway checks,
-  none with `known-hosts`. Versions and creation times are not kept; SSH
+  none with `known-hosts` or with a key kept on first use, whose removal
+  is not refused either. Versions and creation times are not kept; SSH
   CAs, principals, server certificates, allowed authentication types and
   GLOME are Unimplemented.
 - Acctz (and AcctzStream, `admin`) records each call when it is admitted

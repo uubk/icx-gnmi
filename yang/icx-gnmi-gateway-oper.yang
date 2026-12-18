@@ -63,6 +63,10 @@ module icx-gnmi-gateway-oper {
         description "A switch: whether its saved configuration differs from the running one; absent until both are read.";
         type boolean;
       }
+      leaf host-key {
+        description "A switch whose host key gateway.json names none of: the key it presented first, as a line of authorized_keys, which the gateway checks it against until the target is removed; absent until the switch is first reached.";
+        type string;
+      }
       list area {
         key "name";
         description "A switch: the areas of operational state the gateway reads.";

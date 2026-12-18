@@ -32,7 +32,7 @@ func TestSwitchNotesAndOverwrites(t *testing.T) {
 	target := listen(t, sw, sim.SSHOptions{User: user, Password: password})
 	secrets := switchSecrets(t, password)
 	c := start(t, options{
-		places: kitaccess.Flags{Insecure: true, Secrets: secrets},
+		places: kitaccess.Flags{Secrets: secrets},
 		reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			CommandTimeout: 5 * time.Second,

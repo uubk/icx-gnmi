@@ -18,7 +18,6 @@ import (
 	spb "github.com/openconfig/gnoi/system"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
 	kitaccess "github.com/uubk/gnxi-kit/access"
@@ -217,8 +216,9 @@ func TestGNOIAlwaysServed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	serving(t, options{config: captureFile, places: kitaccess.Flags{Insecure: true}, poll: time.Hour}, listeners{gnmi: lis}, slog.New(slog.DiscardHandler))
-	conn, err := grpc.NewClient(lis.Addr().String(), append(gnmitest.Targeted(captureName, auth.TargetKey), grpc.WithTransportCredentials(insecure.NewCredentials()))...)
+	p := newPKI(t)
+	serving(t, options{config: captureFile, places: kitaccess.Flags{TLS: p.tls}, poll: time.Hour}, listeners{gnmi: lis}, slog.New(slog.DiscardHandler))
+	conn, err := grpc.NewClient(lis.Addr().String(), append(gnmitest.Targeted(captureName, auth.TargetKey), tlsDial(p.ca.pool()))...)
 	if err != nil {
 		t.Fatal(err)
 	}

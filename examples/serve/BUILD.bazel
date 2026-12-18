@@ -10,7 +10,10 @@ go_library(
         "//gnmi",
         "//reach",
         "@com_github_openconfig_gnmi//proto/gnmi",
+        "@gnxi_kit//access",
+        "@gnxi_kit//store",
         "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//credentials",
     ],
 )
 
@@ -31,7 +34,7 @@ go_test(
         "@com_github_openconfig_gnmi//proto/gnmi",
         "@org_golang_google_grpc//:grpc",
         "@org_golang_google_grpc//codes",
-        "@org_golang_google_grpc//credentials/insecure",
+        "@org_golang_google_grpc//credentials",
         "@org_golang_google_grpc//status",
     ],
 )

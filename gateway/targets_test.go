@@ -110,7 +110,7 @@ func TestTargetsFile(t *testing.T) {
 	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	o, err := parseFlags(t.Context(), []string{"-insecure", "-settings", settings, "-secrets", secrets, "-syslog-listen", ":514", "-metrics-listen", ":9100"}, io.Discard)
+	o, err := parseFlags(t.Context(), []string{"-settings", settings, "-secrets", secrets, "-syslog-listen", ":514", "-metrics-listen", ":9100"}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,18 +131,18 @@ func TestTargetsFile(t *testing.T) {
 	}
 
 	for _, c := range []struct{ args, err string }{
-		{"-insecure -settings " + settings + " -switch 192.0.2.1", "flag provided but not defined: -switch"},
-		{"-insecure -settings " + settings + " -save=false", "flag provided but not defined: -save"},
-		{"-insecure -settings " + settings + " -name gw", "flag provided but not defined: -name"},
-		{"-insecure -settings " + settings + " -config c", "flag provided but not defined: -config"},
-		{"-insecure -settings " + settings + " -syslog-sender 192.0.2.1", "flag provided but not defined: -syslog-sender"},
+		{"-switch 192.0.2.1", "flag provided but not defined: -switch"},
+		{"-save=false", "flag provided but not defined: -save"},
+		{"-name gw", "flag provided but not defined: -name"},
+		{"-config c", "flag provided but not defined: -config"},
+		{"-syslog-sender 192.0.2.1", "flag provided but not defined: -syslog-sender"},
 	} {
 		if _, err := parseFlags(t.Context(), strings.Fields(c.args), io.Discard); err == nil || !strings.Contains(err.Error(), c.err) {
 			t.Errorf("parseFlags(t.Context(), %q) = %v; want %q", c.args, err, c.err)
 		}
 	}
 	// A sender of syslog messages needs the listener of the process.
-	if _, err := parseFlags(t.Context(), []string{"-insecure", "-settings", settings, "-secrets", secrets}, io.Discard); err == nil || !strings.Contains(err.Error(), `target "sw-a2": -syslog-sender needs -syslog-listen`) {
+	if _, err := parseFlags(t.Context(), []string{"-settings", settings, "-secrets", secrets}, io.Discard); err == nil || !strings.Contains(err.Error(), `target "sw-a2": -syslog-sender needs -syslog-listen`) {
 		t.Errorf("parseFlags without -syslog-listen: %v", err)
 	}
 	const key = "password.sw-a2"

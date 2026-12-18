@@ -2052,6 +2052,7 @@ Prometheus server has scraped it.
   refused to everyone, also by a gateway without authentication. The gNOI
   methods that are not implemented state `admin`, so that a caller below it
   gets PermissionDenied and not Unimplemented.
+- `-tls` is required. An empty TLS directory gets a self-signed server certificate.
 - A gateway without authentication (neither `ca.crt` in `-tls` nor credentials in `-secrets`)
   gives every caller the highest role, `admin`, and so serves the host
   alone: it starts only where `-listen` is a loopback address given as an
@@ -2073,11 +2074,6 @@ Prometheus server has scraped it.
 - The credentials file holds secrets as text unless the operator writes
   `sha256:<hex>`; the hash is unsalted, which is fine for a random token and
   weak for a password a person chose. A secret holds no blank.
-- A token or password reaches the gateway in clear text with `-insecure`.
-  That is refused, except on a loopback address given as an address
-  (`127.0.0.1`, `[::1]`; not `localhost`, which a resolver may answer with
-  another one), where it never leaves the host, and with
-  `-allow-cleartext-credentials`.
 - Credentials sent with a call come before the certificate of its
   connection: they name the caller and give the role, also a lower one than
   the certificate's. Where the gateway has a credentials file, credentials
@@ -2093,18 +2089,18 @@ Prometheus server has scraped it.
   its `cert` line where roles come from lines, by a new CA otherwise. The
   credentials file is read again when it changes; the server certificate,
   its key and the client CA change only through gNSI Certz (below).
-- gNSI is always served and keeps what was rotated in `-tls`, `-secrets`
-  and `-settings`. With TLS, Certz has one profile,
+- gNSI keeps what was rotated in `-tls`, `-secrets` and `-settings`.
+  Certz has one profile,
   `system_default_profile`, the TLS of the gateway: its certificate, from a
   key sent with it or one the gateway made for a CSR (RSA, ECDSA, Ed25519),
-  and, with `ca.crt` in `-tls`, the CAs of client certificates. Without
-  TLS, gNSI has no server TLS profile to rotate. An upload is
+  and the CAs of client certificates. An admin token or password can
+  install the first CAs through Certz. An upload is
   served to new connections at once and taken back when the stream ends
   without Finalize, so it is in force for as long as a client holds its
   stream open, as gNSI has it; a finalized one is written to `tls.crt`,
   `tls.key` and `ca.crt` in `-tls`, and its versions to `certz.json` in
-  `-secrets`. Connections that are open keep the TLS they began with. A
-  gateway whose `-tls` holds no `ca.crt` takes no trust bundle. Refused: a certificate not valid now, whose extended key
+  `-secrets`. Connections that are open keep the TLS they began with.
+  Refused: a certificate not valid now, whose extended key
   usage lacks serverAuth or with an RSA key under 2048 bits, a trust
   bundle with a certificate that is no CA, further profiles, PKCS#7
   bundles, revocation lists, authentication policies and existing
@@ -2220,10 +2216,10 @@ Prometheus server has scraped it.
 gnmic 0.50.0 and Telegraf 1.40.4 (`inputs.gnmi`, `inputs.prometheus`) were
 run against the gateway in front of two `sim` switches (the ICX6430 capture
 on a switch image, the ICX6610 stack capture on a router image, both with
-operational state): one target on a loopback address without TLS, and two
-targets with TLS, tokens, a password, client certificates and the metrics
-listener. No `gnoic`, no Prometheus server. Against the ICX6430,
-through the gateway on a loopback address without TLS and reading only:
+operational state): one target on loopback using the old cleartext
+transport, and two targets with TLS, tokens, a password, client
+certificates and the metrics listener. No `gnoic`, no Prometheus server.
+Against the ICX6430 on the old loopback transport, reading only:
 gnmic Get of every area of state, of the configuration and of both models
 of the empty target; a stream on change of a leaf of the configuration,
 which ended `Unavailable` when a Set of the gateway changed the switch's

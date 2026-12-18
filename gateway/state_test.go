@@ -81,7 +81,7 @@ func stateGateway(t *testing.T, sw *sim.Switch, log *slog.Logger) gpb.GNMIClient
 		areas[i].interval = statePoll
 	}
 	return startLogged(t, options{
-		places: kitaccess.Flags{Insecure: true, Secrets: secrets},
+		places: kitaccess.Flags{Secrets: secrets},
 		reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: "admin", Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			CommandTimeout: 5 * time.Second,

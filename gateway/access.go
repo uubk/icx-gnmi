@@ -12,9 +12,7 @@ import (
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	cpb "github.com/openconfig/gnsi/certz"
-	crpb "github.com/openconfig/gnsi/credentialz"
 	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/credentials/insecure"
 
 	kitaccess "github.com/uubk/gnxi-kit/access"
 	"github.com/uubk/gnxi-kit/auth"
@@ -55,17 +53,14 @@ type access struct {
 	gate  *auth.Gate
 	// store is the credentials file, nil for none.
 	store *auth.Store
-	// certz is the TLS profile, gnsi the services of a gateway without
-	// one; authz is the policy that narrows the roles.
+	// certz is the TLS profile and authz the policy that narrows the roles.
 	certz cpb.CertzServer
-	gnsi  *kitgnsi.Server
 	authz *kitgnsi.Restriction
 }
 
-// newAccess reads the TLS and the credentials of o. deviceCredentials
-// serves Credentialz on the switches. failed is told of each call refused.
-func newAccess(ctx context.Context, o options, deviceCredentials crpb.CredentialzServer, failed func(context.Context, auth.Call), log *slog.Logger) (access, error) {
-	a := access{creds: insecure.NewCredentials()}
+// newAccess reads the TLS and the credentials of o. failed is told of each call refused.
+func newAccess(ctx context.Context, o options, failed func(context.Context, auth.Call), log *slog.Logger) (access, error) {
+	var a access
 	if err := checkAccess(o); err != nil {
 		return a, err
 	}
@@ -74,18 +69,11 @@ func newAccess(ctx context.Context, o options, deviceCredentials crpb.Credential
 		return a, err
 	}
 	a.store = loaded.Credentials
-	if o.places.Insecure {
-		gnsiOpts := kitgnsi.Options{Settings: o.at.Settings, Secrets: o.at.Secrets, Log: log, Credentialz: deviceCredentials}
-		if a.gnsi, err = kitgnsi.New(ctx, gnsiOpts); err != nil {
-			return a, err
-		}
-	} else {
-		var cfg *tls.Config
-		if a.certz, cfg, err = kitgnsi.ServerProfile(ctx, o.at.Secrets, loaded.TLS); err != nil {
-			return a, err
-		}
-		a.creds = credentials.NewTLS(cfg)
+	var cfg *tls.Config
+	if a.certz, cfg, err = kitgnsi.ServerProfile(ctx, o.at.Secrets, loaded.TLS); err != nil {
+		return a, err
 	}
+	a.creds = credentials.NewTLS(cfg)
 	if a.authz, err = kitgnsi.NewRestriction(ctx, o.at.Settings, log); err != nil {
 		return a, err
 	}
@@ -112,11 +100,6 @@ func newAccess(ctx context.Context, o options, deviceCredentials crpb.Credential
 		},
 		Log: log,
 	})
-	if a.gnsi != nil {
-		a.gnsi.Bind(a.gate)
-		// Authz only narrows the roles; its own service owns that policy.
-		a.gate.SetPolicy(nil)
-	}
 	for m := range roles {
 		if !targeted[m] && m != gpb.GNMI_Capabilities_FullMethodName {
 			a.gate.GatewayOnly(m)
@@ -159,15 +142,9 @@ func (r refusing) Clone() credentials.TransportCredentials {
 
 // warn logs what the access leaves open.
 func (a access) warn(o options, log *slog.Logger) {
-	if o.places.Insecure {
-		log.Warn("serving without TLS")
-	}
-	switch {
-	case !a.gate.Enabled():
+	if !a.gate.Enabled() {
 		log.Warn("serving without authentication on a loopback address: every process of this host has the role admin, "+
 			"which reads, changes and restarts a switch and replaces its software, boot code and PoE firmware; "+
 			"the credentials of -"+kitaccess.FlagSecrets+" and the client CAs of -"+kitaccess.FlagTLS+" authenticate clients", "listen", o.places.Listen)
-	case o.places.Insecure && a.store != nil:
-		log.Warn("tokens and passwords cross in clear text: the gateway serves without TLS")
 	}
 }

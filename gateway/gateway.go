@@ -22,7 +22,6 @@ import (
 	"time"
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
-	apb "github.com/openconfig/gnsi/acctz"
 	azpb "github.com/openconfig/gnsi/authz"
 	cpb "github.com/openconfig/gnsi/certz"
 	crpb "github.com/openconfig/gnsi/credentialz"
@@ -103,18 +102,6 @@ func (l listeners) close() {
 	}
 }
 
-// localGNSI leaves Acctz and Authz to the implementations that account for
-// CLI commands and narrow the roles; the kit server supplies the rest.
-type localGNSI struct{ grpc.ServiceRegistrar }
-
-func (r localGNSI) RegisterService(desc *grpc.ServiceDesc, impl any) {
-	switch desc.ServiceName {
-	case apb.Acctz_ServiceDesc.ServiceName, apb.AcctzStream_ServiceDesc.ServiceName, azpb.Authz_ServiceDesc.ServiceName:
-		return
-	}
-	r.ServiceRegistrar.RegisterService(desc, impl)
-}
-
 // serve serves on l until ctx is done, and closes its listeners.
 func serve(ctx context.Context, l listeners, o options, log *slog.Logger) (err error) {
 	started := false
@@ -132,7 +119,7 @@ func serve(ctx context.Context, l listeners, o options, log *slog.Logger) (err e
 		return f.operations(ctx, name)
 	})
 	const unauthenticated = "unauthenticated"
-	acc, err := newAccess(ctx, o, deviceCredentials, func(ctx context.Context, r auth.Call) {
+	acc, err := newAccess(ctx, o, func(ctx context.Context, r auth.Call) {
 		reason := "permission_denied"
 		if status.Code(r.Err) == codes.Unauthenticated {
 			reason = unauthenticated
@@ -162,13 +149,10 @@ func serve(ctx context.Context, l listeners, o options, log *slog.Logger) (err e
 	stream := []grpc.StreamServerInterceptor{m.calls.Stream, acc.gate.Stream(), acct.Stream()}
 	// Stop waits for the handlers it cancels: a rotation of client keys
 	// copies the keys before back as it ends.
-	creds := acc.creds
-	if !o.places.Insecure {
-		creds = refusing{TransportCredentials: creds, refused: func(addr net.Addr, method string, err error) {
-			m.calls.AuthFailures.Inc(metrics.GatewayLabel, method, unauthenticated)
-			log.Info("TLS handshake refused for the client certificate", "from", addr.String(), "method", method, "error", err)
-		}}
-	}
+	creds := refusing{TransportCredentials: acc.creds, refused: func(addr net.Addr, method string, err error) {
+		m.calls.AuthFailures.Inc(metrics.GatewayLabel, method, unauthenticated)
+		log.Info("TLS handshake refused for the client certificate", "from", addr.String(), "method", method, "error", err)
+	}}
 	srv := grpc.NewServer(grpc.Creds(creds), grpc.WaitForHandlers(true),
 		grpc.KeepaliveEnforcementPolicy(keepalive.EnforcementPolicy{MinTime: 30 * time.Second}),
 		grpc.ChainUnaryInterceptor(append(unary, rec.Unary)...),
@@ -177,12 +161,8 @@ func serve(ctx context.Context, l listeners, o options, log *slog.Logger) (err e
 	gnoi.Register(srv, f.operations, m.operated)
 	acct.Register(srv)
 	azpb.RegisterAuthzServer(srv, acc.authz)
-	if acc.certz != nil {
-		cpb.RegisterCertzServer(srv, acc.certz)
-		crpb.RegisterCredentialzServer(srv, deviceCredentials)
-	} else {
-		acc.gnsi.Register(localGNSI{ServiceRegistrar: srv})
-	}
+	cpb.RegisterCertzServer(srv, acc.certz)
+	crpb.RegisterCredentialzServer(srv, deviceCredentials)
 
 	var wg sync.WaitGroup
 	started = true

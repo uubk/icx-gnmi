@@ -68,7 +68,7 @@ func TestSecretsStayOut(t *testing.T) {
 	record := filepath.Join(dir, "transcripts")
 	var logged lockedBuffer
 	c := startLogged(t, options{
-		places: kitaccess.Flags{Insecure: true, Secrets: held},
+		places: kitaccess.Flags{Secrets: held},
 		reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			EnablePassword: "enable",

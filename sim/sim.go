@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/fastiron"
 )
 
 // Session prefixes of the prompt.
@@ -77,6 +78,9 @@ type Switch struct {
 	// Hostname is the name in the prompt where the configuration sets none.
 	Hostname       string
 	EnablePassword string
+	// TrackPasswords uses CLI-configured passwords in place of the fixture
+	// defaults once a password is configured.
+	TrackPasswords bool
 	// Banner is printed before the first prompt of an SSH or telnet
 	// session. The ICX6430 prints no "banner motd" there.
 	Banner string
@@ -154,9 +158,10 @@ type Switch struct {
 	model *conf.Node
 	// startup is what "write memory" saved last; written tells that it did.
 	// initial is the starting configuration as the switch prints it.
-	startup string
-	written bool
-	initial string
+	startup    string
+	startupRaw string
+	written    bool
+	initial    string
 	// reload is the time a scheduled reload was set for, reloadAt when it
 	// runs.
 	reload   time.Duration
@@ -429,7 +434,18 @@ func (c *conn) user(cmd string) (known, quit bool, err error) {
 }
 
 func (c *conn) enable() error {
-	if c.sw.EnablePassword == "" {
+	want := c.sw.EnablePassword
+	known := true
+	if s := c.sw; s.TrackPasswords {
+		s.config()
+		s.mu.Lock()
+		configured := fastiron.EnablePassword(s.cfg.Tree())
+		s.mu.Unlock()
+		if configured != "" {
+			want, known = fastiron.ClearPassword(configured)
+		}
+	}
+	if want == "" {
 		c.enabled = true
 		return c.print(noEnablePassword)
 	}
@@ -443,7 +459,7 @@ func (c *conn) enable() error {
 	if err != nil {
 		return err
 	}
-	if password != c.sw.EnablePassword {
+	if !known || password != want {
 		return c.print(badPassword)
 	}
 	c.enabled = true
@@ -523,6 +539,9 @@ func (c *conn) save() error {
 	c.sw.mu.Lock()
 	c.sw.saves++
 	c.sw.startup, c.sw.written = text, true
+	if c.sw.TrackPasswords {
+		c.sw.startupRaw = conf.Render(c.sw.model, c.sw.cfg.Tree())
+	}
 	if f := c.sw.Flash; f != nil {
 		f.saved = slices.Clone(f.preference)
 	}

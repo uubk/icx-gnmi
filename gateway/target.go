@@ -17,6 +17,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/uubk/icx-gnmi/conf"
 	"github.com/uubk/icx-gnmi/device"
 	"github.com/uubk/icx-gnmi/fastiron"
 	"github.com/uubk/icx-gnmi/gnmi"
@@ -100,7 +101,8 @@ type SwitchOptions struct {
 	HostKey ssh.PublicKey
 	// Logger takes the log of the target, with its name added; nil for
 	// none.
-	Logger *slog.Logger
+	Logger           *slog.Logger
+	preparePasswords func(context.Context, conf.Tree, conf.Tree) (context.Context, func() error, func(), error)
 }
 
 // NewSwitch returns the target name for the switch o describes. Nothing
@@ -134,17 +136,18 @@ func NewSwitch(name string, o SwitchOptions) (*Target, error) {
 	}
 	root := fastiron.Grammar()
 	t.sw = device.New(root, device.Options{
-		Dial:      o.Dial,
-		Session:   o.Session,
-		Interval:  o.Reread,
-		Save:      o.Save,
-		Guard:     o.ReloadGuard,
-		Image:     fastiron.ImageOf,
-		Logger:    t.log,
-		Changed:   o.Changed,
-		Typed:     o.Typed,
-		Upload:    o.Upload,
-		Restarted: t.restarted,
+		Dial:             o.Dial,
+		Session:          o.Session,
+		Interval:         o.Reread,
+		Save:             o.Save,
+		Guard:            o.ReloadGuard,
+		Image:            fastiron.ImageOf,
+		Logger:           t.log,
+		Changed:          o.Changed,
+		Typed:            o.Typed,
+		Upload:           o.Upload,
+		Restarted:        t.restarted,
+		PreparePasswords: o.preparePasswords,
 	})
 	t.source = t.sw
 	save := gnmi.Action{Path: device.SavePath(), Run: func(ctx context.Context) error {

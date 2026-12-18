@@ -32,6 +32,7 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//conf",
+        "//fastiron",
         "@org_golang_x_crypto//ssh",
     ] + select({
         "@rules_go//go/platform:android": [

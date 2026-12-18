@@ -36,6 +36,7 @@ import (
 	kitgnsi "github.com/uubk/gnxi-kit/gnsi"
 	"github.com/uubk/gnxi-kit/metrics"
 	"github.com/uubk/gnxi-kit/rpcguard"
+	"github.com/uubk/icx-gnmi/conf"
 	"github.com/uubk/icx-gnmi/fastiron"
 	"github.com/uubk/icx-gnmi/gnmi"
 	"github.com/uubk/icx-gnmi/gnoi"
@@ -235,7 +236,7 @@ func (f *fleet) newTargets(ctx context.Context, opts []options) []built {
 	var wg sync.WaitGroup
 	for i, o := range opts {
 		wg.Go(func() {
-			out[i].t, out[i].what, out[i].err = newTarget(ctx, o, f.m, f.acct, f.listener != nil, f.log)
+			out[i].t, out[i].what, out[i].err = f.newTarget(ctx, o)
 		})
 	}
 	wg.Wait()
@@ -246,10 +247,10 @@ func (f *fleet) newTargets(ctx context.Context, opts []options) []built {
 // m is told of its Sets, acct of the lines typed on it, and where routed
 // its senders are those of its syslog messages, which
 // the fleet routes to it.
-func newTarget(ctx context.Context, o options, m *instruments, acct *kitgnsi.Accounting, routed bool, log *slog.Logger) (*Target, []any, error) {
+func (f *fleet) newTarget(ctx context.Context, o options) (*Target, []any, error) {
 	name := o.name
 	if o.config != "" {
-		t, err := NewFile(name, o.config, o.poll, log)
+		t, err := NewFile(name, o.config, o.poll, f.log)
 		return t, []any{"config", o.config}, err
 	}
 	d, err := newDialer(ctx, o)
@@ -269,7 +270,7 @@ func newTarget(ctx context.Context, o options, m *instruments, acct *kitgnsi.Acc
 			return nil, nil, fmt.Errorf("host key: %w", err)
 		}
 	}
-	typed := func(ctx context.Context, lines []string) { acct.Command(ctx, name, lines) }
+	typed := func(ctx context.Context, lines []string) { f.acct.Command(ctx, name, lines) }
 	t, err := NewSwitch(name, SwitchOptions{
 		Dial:         d.dial,
 		Session:      d.opts,
@@ -279,19 +280,22 @@ func newTarget(ctx context.Context, o options, m *instruments, acct *kitgnsi.Acc
 		State:        areas,
 		StateOptions: state.Options{DetailEvery: o.stateDetail, MaxMACs: o.stateMaxMACs, MaxRoutes: o.stateMaxRoutes},
 		StateTimeout: o.stateTimeout,
-		Changed:      m.changed(name),
+		Changed:      f.m.changed(name),
 		Typed:        typed,
 		Upload:       d.upload,
-		Operated:     m.operated,
+		Operated:     f.m.operated,
 		Login:        o.reach.Target.User,
 		HostKey:      hostKey,
-		Logger:       log,
+		Logger:       f.log,
+		preparePasswords: func(ctx context.Context, before, desired conf.Tree) (context.Context, func() error, func(), error) {
+			return f.preparePasswords(ctx, o, d, before, desired)
+		},
 	})
 	if err != nil {
 		return nil, nil, err
 	}
 	what := []any{"switch", o.reach.Target.Addr, "save", o.save, "reload-guard", o.guard, "state", o.state.String()}
-	if routed {
+	if f.listener != nil {
 		if t.senders, err = senders(ctx, o, net.DefaultResolver, resolveTimeout); err != nil {
 			return nil, nil, err
 		}

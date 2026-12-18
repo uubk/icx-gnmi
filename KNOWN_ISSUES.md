@@ -2351,6 +2351,14 @@ two switches.
   opened at the start, and those of a target a Set of the gateway adds or
   changes when it is made. A switch missing `password.<target>` prevents
   startup or causes the Set to fail with `InvalidArgument`.
+- A switch Set that changes the gateway's login or super-user password
+  needs the clear value. The gateway checks it on a fresh SSH session
+  before keeping it. Failed confirmation leaves the old secrets and any
+  guard reload in place. Without a guard, a failed rotation may need
+  console recovery. A stop before the guard is cancelled leaves the old
+  secrets for the reload; a stop after cancellation can leave the gateway
+  secrets, running configuration and startup configuration out of sync.
+  With `save: false`, save the switch before reloading it.
 - The switches share the process: its memory, and the limits of the gRPC
   server. No limit keeps the subscriptions or the Sets of one switch from
   using what the others need. A panic in a call is answered `Internal`, one

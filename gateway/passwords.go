@@ -6,10 +6,18 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"slices"
 	"strings"
+	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/uubk/gnxi-kit/store"
+	"github.com/uubk/icx-gnmi/conf"
+	"github.com/uubk/icx-gnmi/fastiron"
+	"github.com/uubk/icx-gnmi/gnmi"
 )
 
 const redacted = "redacted"
@@ -106,3 +114,85 @@ func isPasswordKeyFlag(name string) bool {
 }
 
 func isPassword(name string) bool { return slices.Contains(passwordMembers, name) }
+
+type switchPasswords struct {
+	login, enable string
+	challenge     bool
+}
+
+type confirmPasswords struct{}
+
+func (f *fleet) preparePasswords(ctx context.Context, o options, d dialer, before, desired conf.Tree) (context.Context, func() error, func(), error) {
+	if _, managed := o.reach.Secrets.(passwordStore); !managed {
+		return ctx, nil, nil, nil
+	}
+	p := *d.passwords.Load()
+	user := o.reach.Target.User
+	var changed map[string][]byte
+	for i, v := range []struct {
+		old, next string
+		dest      *string
+	}{
+		{fastiron.LoginPassword(before, user), fastiron.LoginPassword(desired, user), &p.login},
+		{fastiron.EnablePassword(before), fastiron.EnablePassword(desired), &p.enable},
+	} {
+		if v.old == v.next || v.next == "" {
+			continue
+		}
+		if conf.Key.Encrypted(v.next) {
+			return ctx, nil, nil, status.Errorf(codes.InvalidArgument, "rotating %s requires its clear value for a fresh login", passwordMembers[i])
+		}
+		if clear, ok := fastiron.ClearPassword(v.next); ok {
+			if changed == nil {
+				changed = map[string][]byte{}
+			}
+			changed[passwordKey(passwordMembers[i], o.name)] = []byte(clear)
+			*v.dest = clear
+			p.challenge = p.challenge || v.dest == &p.enable
+		}
+	}
+	if changed == nil {
+		return ctx, nil, nil, nil
+	}
+	// Gateway Set holds changing before it waits for the device turn. This
+	// Set already has the turn, so it can only try to take changing.
+	if !f.changing.TryLock() {
+		return ctx, nil, nil, status.Error(codes.Aborted, "the gateway is changing targets; retry the password change")
+	}
+	if f.stopped {
+		f.changing.Unlock()
+		return ctx, nil, nil, errStopping
+	}
+	doc := f.doc
+	doc.passwords = maps.Clone(doc.passwords)
+	for k, v := range changed {
+		doc.passwords[k] = string(v)
+	}
+	tree, err := doc.tree()
+	if err != nil {
+		f.changing.Unlock()
+		return ctx, nil, nil, status.Errorf(codes.Internal, "cannot reflect the new passwords in the gateway model: %v", err)
+	}
+	commit := func() error {
+		if err := f.process.at.Secrets.Save(ctx, changed); err != nil {
+			return fmt.Errorf("writing device passwords: %w", err)
+		}
+		active := p
+		active.challenge = false
+		d.passwords.Store(&active)
+		f.doc = doc
+		for _, t := range f.targets {
+			if t.name == o.name {
+				doc.passwords.bind(&t.o, f.process.at.Secrets)
+				break
+			}
+		}
+		f.mu.Lock()
+		f.own = &gnmi.Snapshot{Tree: tree, Time: time.Now()}
+		close(f.changed)
+		f.changed = make(chan struct{})
+		f.mu.Unlock()
+		return nil
+	}
+	return context.WithValue(ctx, confirmPasswords{}, &p), commit, f.changing.Unlock, nil
+}

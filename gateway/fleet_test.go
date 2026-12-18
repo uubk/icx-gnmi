@@ -93,6 +93,68 @@ func TestSetWithoutTargetsFile(t *testing.T) {
 	}
 }
 
+func TestRotateSwitchPasswords(t *testing.T) {
+	for _, tc := range []struct {
+		name, alias, command string
+	}{
+		{name: "confirmed"},
+		{name: "wrong-login", alias: "username admin password wrong", command: "username admin password new-login"},
+		{name: "wrong-enable", alias: "enable super-user-password wrong", command: "enable super-user-password new-enable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sw := fake("sw")
+			sw.TrackPasswords = true
+			sw.RunningConfig = "hostname sw\naaa authentication login privilege-mode\nusername admin password old-login\nend\n"
+			if tc.alias != "" {
+				sw.Deviate.Alias = map[string]string{tc.command: tc.alias}
+			}
+			srv := listen(t, sw, sim.SSHOptions{User: "admin", Password: "old-login"})
+			file := targetsFile(t, nil)
+			f := serveTargets(t, file, false, slog.New(slog.DiscardHandler))
+			update := func(path, value string) *gpb.Update {
+				return &gpb.Update{Path: gnmitest.Path(path), Val: ownJSON(t, value)}
+			}
+			const target = "/gateway/target[name=sw]"
+			entry := fmt.Sprintf(`{"switch":%q,"user":"admin","save":true,"reload-guard":"2m","state":"none","password":"old-login","host-key":%q}`, srv.Addr(), authorizedKey(srv.HostKey()))
+			if _, err := f.c.Set(t.Context(), &gpb.SetRequest{Update: []*gpb.Update{update(target, entry)}}); err != nil {
+				t.Fatal(err)
+			}
+			f.hostname(t, "sw")
+			_, err := f.c.Set(t.Context(), &gpb.SetRequest{Prefix: to("sw"), Update: []*gpb.Update{
+				update("/fastiron/username[name=admin]/password", `"new-login"`),
+				update("/fastiron/enable/super-user-password", `"new-enable"`),
+			}})
+			if (err != nil) != (tc.alias != "") {
+				t.Fatalf("rotation: %v", err)
+			}
+			secrets := filepath.Join(filepath.Dir(filepath.Dir(file)), "secrets")
+			want := "new-login"
+			if tc.alias != "" {
+				want = "old-login"
+				if !sw.Fire() {
+					t.Fatal("failed confirmation cancelled the guard")
+				}
+				if _, err := os.Stat(filepath.Join(secrets, "enable-password.sw")); !os.IsNotExist(err) {
+					t.Fatalf("unconfirmed enable password on disk: %v", err)
+				}
+			} else {
+				if _, armed := sw.Reload(); armed {
+					t.Fatal("successful rotation left the guard armed")
+				}
+				if b, err := os.ReadFile(filepath.Join(secrets, "enable-password.sw")); err != nil || string(b) != "new-enable" {
+					t.Fatalf("enable password not kept: %v", err)
+				}
+				if got := get(t, f.c, target+"/enable-password"); got != `"redacted"` {
+					t.Fatal("rotated enable password is missing or unmasked")
+				}
+			}
+			if b, err := os.ReadFile(filepath.Join(secrets, "password.sw")); err != nil || string(b) != want {
+				t.Fatalf("wrong password kept: %v", err)
+			}
+		})
+	}
+}
+
 func TestGatewayPasswords(t *testing.T) {
 	const passA, passB = "switch-pw-1", "switch-pw-2"
 	target := func(name, password string) object {

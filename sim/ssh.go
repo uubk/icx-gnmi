@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"golang.org/x/crypto/ssh"
+
+	"github.com/uubk/icx-gnmi/fastiron"
 )
 
 // Errors answering a client are dropped here: they mean the client is gone,
@@ -89,7 +91,24 @@ func (s *Switch) ListenSSH(opts SSHOptions) (*Server, error) {
 var errBadLogin = errors.New("wrong user or password")
 
 func (srv *Server) check(user, password string) error {
-	if user != srv.opts.User || password != srv.opts.Password {
+	if user != srv.opts.User {
+		return errBadLogin
+	}
+	want := srv.opts.Password
+	if s := srv.sw; s.TrackPasswords {
+		s.config()
+		s.mu.Lock()
+		configured := fastiron.LoginPassword(s.cfg.Tree(), user)
+		s.mu.Unlock()
+		if configured != "" {
+			clear, ok := fastiron.ClearPassword(configured)
+			if !ok {
+				return errBadLogin
+			}
+			want = clear
+		}
+	}
+	if password != want {
 		return errBadLogin
 	}
 	return nil

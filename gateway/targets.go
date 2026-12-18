@@ -108,9 +108,6 @@ func readDoc(data []byte) (targetsDoc, error) {
 // options are the targets of the file, each with its flags set and
 // checked.
 func (doc targetsDoc) options(process options) ([]options, error) {
-	if len(doc.targets) == 0 {
-		return nil, fmt.Errorf("%q lists no target", keyTargets)
-	}
 	for _, m := range doc.defaults {
 		if slices.Contains(ownFlags, m.name) {
 			return nil, fmt.Errorf("%q: %q is stated for each target", keyDefaults, m.name)
@@ -212,6 +209,7 @@ func (doc targetsDoc) targetOf(own []member, process options) (options, error) {
 	}
 	if !file {
 		doc.passwords.bind(&o, process.at.Secrets)
+		o.reach.FirstUse = keptKey{settings: process.at.Settings, name: o.name, seen: process.hostKeys}
 	}
 	o.syslogListen = process.syslogListen
 	return o, checkTarget(&o, set)

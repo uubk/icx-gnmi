@@ -8,6 +8,7 @@ go_library(
         "flags.go",
         "fleet.go",
         "gateway.go",
+        "hostkeys.go",
         "metrics.go",
         "own.go",
         "passwords.go",

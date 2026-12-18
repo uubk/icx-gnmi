@@ -1,6 +1,7 @@
 package reach
 
 import (
+	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"flag"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/crypto/ssh"
 )
@@ -63,6 +65,49 @@ func TestHostKey(t *testing.T) {
 	}
 }
 
+// kept is a FirstUse in memory.
+type kept struct{ key ssh.PublicKey }
+
+func (k *kept) Kept(context.Context) (ssh.PublicKey, error)     { return k.key, nil }
+func (k *kept) Keep(_ context.Context, key ssh.PublicKey) error { k.key = key; return nil }
+
+// The key a switch presents first is kept and checked from then on, also
+// by a dialer made after it was kept.
+func TestFirstUse(t *testing.T) {
+	a, b := newKey(t), newKey(t)
+	addr := &net.TCPAddr{IP: net.ParseIP("192.0.2.1"), Port: 22}
+	k := &kept{}
+	check, err := firstUse(t.Context(), k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := check("192.0.2.1:22", addr, a); err != nil {
+		t.Fatalf("the first key: %v", err)
+	}
+	if k.key == nil || authorizedKey(k.key) != authorizedKey(a) {
+		t.Fatalf("kept %v; want the first key", k.key)
+	}
+	for _, c := range []struct {
+		name string
+		key  ssh.PublicKey
+		ok   bool
+	}{{"the first key again", a, true}, {"another key", b, false}} {
+		if err := check("192.0.2.1:22", addr, c.key); (err == nil) != c.ok {
+			t.Errorf("%s: %v", c.name, err)
+		}
+	}
+	later, err := firstUse(t.Context(), k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := later("192.0.2.1:22", addr, b); err == nil {
+		t.Error("a later dialer takes another key than the one kept")
+	}
+	if authorizedKey(k.key) != authorizedKey(a) {
+		t.Error("another key replaced the one kept")
+	}
+}
+
 func TestCheck(t *testing.T) {
 	const sw = "-switch 192.0.2.1 -user admin -password-secret pw -host-key k "
 	cases := []struct {
@@ -95,6 +140,24 @@ func TestCheck(t *testing.T) {
 		if c.err == "" && err != nil || c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)) {
 			t.Errorf("Check(%q) = %v; want %q", c.args, err, c.err)
 		}
+	}
+	// A switch with a FirstUse may name no host key, but not two; its jump
+	// host still names one.
+	for _, c := range []struct {
+		h   Hop
+		err string
+	}{
+		{Hop{Addr: "s", User: "u", Password: "pw"}, ""},
+		{Hop{Addr: "s", User: "u", Password: "pw", HostKey: "k", KnownHosts: "f"}, "-known-hosts and -host-key"},
+	} {
+		f := Flags{Target: c.h, CommandTimeout: time.Second, FirstUse: &kept{}}
+		if err := f.Check(map[string]bool{}); c.err == "" && err != nil || c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)) {
+			t.Errorf("Check(%+v) with FirstUse = %v; want %q", c.h, err, c.err)
+		}
+	}
+	f := Flags{Target: Hop{Addr: "s", User: "u", Password: "pw"}, Jump: Hop{Addr: "j", User: "j", Password: "jp"}, CommandTimeout: time.Second, FirstUse: &kept{}}
+	if err := f.Check(map[string]bool{}); err == nil || !strings.Contains(err.Error(), "-jump-known-hosts") {
+		t.Errorf("a jump host without a host key: %v", err)
 	}
 }
 

@@ -30,6 +30,9 @@ type options struct {
 
 	doc  targetsDoc
 	read []byte
+	// hostKeys are the host keys kept of the switches whose key the
+	// targets file names none of.
+	hostKeys *hostKeys
 
 	// metricsListen is where the metrics are served over HTTP; empty for
 	// nowhere.
@@ -97,6 +100,7 @@ func parseFlags(ctx context.Context, args []string, stderr io.Writer) (options, 
 		return o, err
 	}
 	o.gatewayAt = store.Value{Store: o.at.Settings, Name: gatewayKey}
+	o.hostKeys = &hostKeys{keys: map[string]string{}}
 	err = o.loadTargets(ctx)
 	return o, err
 }

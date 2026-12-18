@@ -13,6 +13,7 @@ import (
 	"net"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/crypto/ssh"
@@ -43,6 +44,17 @@ type Flags struct {
 	HostKeyAlgorithms List
 	// CommandTimeout bounds one CLI command.
 	CommandTimeout time.Duration
+	// FirstUse, where not nil, keeps the host key of a switch whose key
+	// neither -known-hosts nor -host-key names; nil requires one of them.
+	FirstUse FirstUse
+}
+
+// FirstUse keeps the host key a switch presents first, which every later
+// connection is checked against.
+type FirstUse interface {
+	// Kept returns the key kept, nil for none.
+	Kept(ctx context.Context) (ssh.PublicKey, error)
+	Keep(ctx context.Context, key ssh.PublicKey) error
 }
 
 // Hop is how to reach and log in to one SSH host.
@@ -159,7 +171,7 @@ func (f *Flags) Check(set map[string]bool) error {
 	case f.serial && f.Target.Addr == "":
 		return fmt.Errorf("-%s <host> or -%s <device> is required", flagSwitch, flagSerial)
 	}
-	if err := checkHop(f.Target, "", "-"+flagSwitch); err != nil {
+	if err := checkHop(f.Target, "", "-"+flagSwitch, f.FirstUse != nil); err != nil {
 		return err
 	}
 	if f.Jump.Addr == "" {
@@ -170,7 +182,7 @@ func (f *Flags) Check(set map[string]bool) error {
 		}
 		return nil
 	}
-	return checkHop(f.Jump, jumpPrefix, "-"+flagJump)
+	return checkHop(f.Jump, jumpPrefix, "-"+flagJump, false)
 }
 
 // checkSerial checks the flags of a switch reached over its console, where
@@ -193,13 +205,16 @@ func (f *Flags) checkSerial(set map[string]bool) error {
 	return session.CheckBaud(f.Baud)
 }
 
-func checkHop(h Hop, prefix, name string) error {
+// checkHop checks the flags of h; firstUse lets it name no host key.
+func checkHop(h Hop, prefix, name string, firstUse bool) error {
 	switch {
 	case h.User == "":
 		return fmt.Errorf("%s needs -%suser", name, prefix)
 	case h.Password == "":
 		return fmt.Errorf("%s needs -%s%s", name, prefix, flagPassword)
-	case (h.KnownHosts == "") == (h.HostKey == ""):
+	case h.KnownHosts != "" && h.HostKey != "":
+		return fmt.Errorf("%s needs one of -%[2]sknown-hosts and -%[2]shost-key to check the host key", name, prefix)
+	case h.KnownHosts == "" && h.HostKey == "" && !firstUse:
 		return fmt.Errorf("%s needs one of -%[2]sknown-hosts and -%[2]shost-key to check the host key", name, prefix)
 	}
 	return nil
@@ -208,13 +223,13 @@ func checkHop(h Hop, prefix, name string) error {
 // Resolve reads the secrets and host keys the flags name and returns how to
 // dial the switch and the options of its session.
 func (f *Flags) Resolve(ctx context.Context) (session.SSH, session.Options, error) {
-	target, err := f.sshHop(ctx, f.Target, "switch")
+	target, err := f.sshHop(ctx, f.Target, "switch", f.FirstUse)
 	if err != nil {
 		return session.SSH{}, session.Options{}, err
 	}
 	target.KeyExchanges, target.Ciphers, target.MACs, target.HostKeyAlgorithms = f.KeyExchanges, f.Ciphers, f.MACs, f.HostKeyAlgorithms
 	if f.Jump.Addr != "" {
-		jump, err := f.sshHop(ctx, f.Jump, "jump host")
+		jump, err := f.sshHop(ctx, f.Jump, "jump host", nil)
 		if err != nil {
 			return session.SSH{}, session.Options{}, err
 		}
@@ -273,8 +288,9 @@ func (f *Flags) Host() string {
 	return f.Target.Addr
 }
 
-// sshHop reads the secrets and host keys of h.
-func (f *Flags) sshHop(ctx context.Context, h Hop, name string) (session.SSH, error) {
+// sshHop reads the secrets and host keys of h; first keeps its host key
+// where h names none.
+func (f *Flags) sshHop(ctx context.Context, h Hop, name string, first FirstUse) (session.SSH, error) {
 	addr := h.Addr
 	if _, _, err := net.SplitHostPort(addr); err != nil {
 		addr = net.JoinHostPort(addr, sshPort)
@@ -283,7 +299,12 @@ func (f *Flags) sshHop(ctx context.Context, h Hop, name string) (session.SSH, er
 	if err != nil {
 		return session.SSH{}, fmt.Errorf("password of the %s: %w", name, err)
 	}
-	check, err := hostKey(h)
+	var check ssh.HostKeyCallback
+	if h.KnownHosts == "" && h.HostKey == "" && first != nil {
+		check, err = firstUse(ctx, first)
+	} else {
+		check, err = hostKey(h)
+	}
 	if err != nil {
 		return session.SSH{}, fmt.Errorf("host key of the %s: %w", name, err)
 	}
@@ -311,4 +332,28 @@ func hostKey(h Hop) (ssh.HostKeyCallback, error) {
 		return nil, errors.New("more than one key")
 	}
 	return ssh.FixedHostKey(key), nil
+}
+
+// firstUse checks a host against the key first kept, and keeps the key it
+// presents where none is.
+func firstUse(ctx context.Context, first FirstUse) (ssh.HostKeyCallback, error) {
+	kept, err := first.Kept(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// A key is kept for as long as the dialer lives, past the call that
+	// made it.
+	ctx = context.WithoutCancel(ctx)
+	var mu sync.Mutex
+	return func(host string, remote net.Addr, key ssh.PublicKey) error {
+		mu.Lock()
+		defer mu.Unlock()
+		if kept == nil {
+			if err := first.Keep(ctx, key); err != nil {
+				return fmt.Errorf("keeping the host key: %w", err)
+			}
+			kept = key
+		}
+		return ssh.FixedHostKey(kept)(host, remote, key)
+	}, nil
 }

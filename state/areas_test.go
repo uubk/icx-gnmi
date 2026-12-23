@@ -8,17 +8,18 @@ import (
 	"time"
 
 	"github.com/uubk/gnxi-kit/v2/cli/oper"
+	"github.com/uubk/gnxi-kit/v2/cli/oper/opertest"
 
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 func TestInterfacesICX6430(t *testing.T) {
 	q := icx6430()
-	tree, skipped := read(t, areaNamed(t, "interfaces", Options{DetailEvery: 2}), q, nil)
+	tree, skipped := opertest.Read(t, areaNamed(t, "interfaces", Options{DetailEvery: 2}), q, nil)
 	if len(skipped) > 0 {
 		t.Errorf("skipped %q", skipped)
 	}
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"interface":                                           `"17 entries"`,
 		"lag":                                                 `null`,
 		"interface | name=1/1/1 | type":                       `"ethernet"`,
@@ -58,11 +59,11 @@ func TestInterfacesICX6430(t *testing.T) {
 }
 
 func TestInterfacesICX6610(t *testing.T) {
-	tree, skipped := read(t, areaNamed(t, "interfaces", Options{DetailEvery: 2}), icx6610(), nil)
+	tree, skipped := opertest.Read(t, areaNamed(t, "interfaces", Options{DetailEvery: 2}), icx6610(), nil)
 	if len(skipped) > 0 {
 		t.Errorf("skipped %q", skipped)
 	}
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"interface":                                      `"136 entries"`,
 		"lag":                                            `"3 entries"`,
 		"lag | name=core | type":                         `"dynamic"`,
@@ -140,30 +141,30 @@ func TestInterfacesIndexWithoutBriefRow(t *testing.T) {
 func TestInterfacesDetailEvery(t *testing.T) {
 	q := icx6430()
 	a := areaNamed(t, "interfaces", Options{DetailEvery: 3})
-	first, _ := read(t, a, q, nil)
+	first, _ := opertest.Read(t, a, q, nil)
 	q.asked = nil
 	tree := first
 	for range 2 {
-		tree, _ = read(t, a, q, tree)
+		tree, _ = opertest.Read(t, a, q, tree)
 	}
 	if got := q.asked; slices.Contains(got, showInterfaces) || len(got) != 4 {
 		t.Errorf("two polls after the first asked %q", got)
 	}
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"interface | name=1/1/1 | counters | rx-bytes": `"877972304"`,
 		"interface | name=1/1/1 | mtu":                 `"10200"`,
 		"interface | name=1/1/1 | oper-state":          `"up"`,
 	})
 	q.asked = nil
-	read(t, a, q, tree)
+	opertest.Read(t, a, q, tree)
 	if !slices.Contains(q.asked, showInterfaces) {
 		t.Errorf("the third poll after the first asked %q", q.asked)
 	}
 
 	q.asked = nil
 	never := areaNamed(t, "interfaces", Options{})
-	tree, _ = read(t, never, q, nil)
-	if slices.Contains(q.asked, showInterfaces) || at(tree, "interface", "name=1/1/1", "counters") != nil {
+	tree, _ = opertest.Read(t, never, q, nil)
+	if slices.Contains(q.asked, showInterfaces) || opertest.At(tree, "interface", "name=1/1/1", "counters") != nil {
 		t.Errorf("without detail: asked %q", q.asked)
 	}
 }
@@ -173,12 +174,12 @@ func TestLLDP(t *testing.T) {
 	if _, _, err := a.Read(t.Context(), icx6430(), nil); !errors.Is(err, oper.ErrUnconfigured) {
 		t.Errorf("ICX6430 without LLDP: %v", err)
 	}
-	tree, skipped := read(t, a, icx6610(), nil)
+	tree, skipped := opertest.Read(t, a, icx6610(), nil)
 	if len(skipped) > 0 {
 		t.Errorf("skipped %q", skipped)
 	}
 	const n = "interface | name=1/1/48 | neighbor | name=srv2.example.net | "
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"interface":           `"5 entries"`,
 		n + "chassis-id":      `"02e0.5200.0003"`,
 		n + "chassis-id-type": `"mac"`,
@@ -246,21 +247,21 @@ func TestMACTable(t *testing.T) {
 		}},
 		{icx6610(), 10, map[string]string{"total-entries": `"48"`, "truncated": `true`, "entry": `"10 entries"`}},
 	} {
-		tree, skipped := read(t, areaNamed(t, "mac", Options{MaxMACs: c.limit}), c.q, nil)
+		tree, skipped := opertest.Read(t, areaNamed(t, "mac", Options{MaxMACs: c.limit}), c.q, nil)
 		if len(skipped) > 0 {
 			t.Errorf("%s: skipped %q", c.q.model, skipped)
 		}
-		want(t, tree, c.want)
+		opertest.Want(t, tree, c.want)
 	}
 }
 
 func TestPoE(t *testing.T) {
 	a := areaNamed(t, "poe", Options{})
-	tree, skipped := read(t, a, icx6430(), nil)
+	tree, skipped := opertest.Read(t, a, icx6430(), nil)
 	if len(skipped) > 0 {
 		t.Errorf("skipped %q", skipped)
 	}
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"capacity": `"68000"`, "free": `"31000"`, "port": `"4 entries"`,
 		"port | name=1/1/1 | admin-state": `"on"`,
 		"port | name=1/1/1 | oper-state":  `"on"`,
@@ -279,20 +280,20 @@ func TestPoE(t *testing.T) {
 		"unit | id=1 | firmware-version":  `"02.3.9.b036"`,
 	})
 	// An ICX6610 without PoE prints nothing.
-	if tree, _ = read(t, a, icx6610(), nil); len(tree) != 0 {
+	if tree, _ = opertest.Read(t, a, icx6610(), nil); len(tree) != 0 {
 		t.Errorf("ICX6610: %v", tree)
 	}
 }
 
 func TestHardwareICX6430(t *testing.T) {
-	tree, skipped := read(t, areaNamed(t, "hardware", Options{}), icx6430(), nil)
+	tree, skipped := opertest.Read(t, areaNamed(t, "hardware", Options{}), icx6430(), nil)
 	// The ICX6430 does not know "show stack", "show stack stack-ports" and
 	// "show license", and the fixtures have no "show version" of it: what
 	// they tell is left out, and nothing is said not to fit.
 	if len(skipped) > 0 {
 		t.Errorf("skipped %q", skipped)
 	}
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"boot-preference":                                        `["flash primary","flash secondary"]`,
 		"unit | id=1 | stack-port":                               `null`,
 		"unit | id=1 | license":                                  `null`,
@@ -324,11 +325,11 @@ func TestHardwareICX6430(t *testing.T) {
 }
 
 func TestHardwareICX6610(t *testing.T) {
-	tree, skipped := read(t, areaNamed(t, "hardware", Options{}), icx6610(), nil)
+	tree, skipped := opertest.Read(t, areaNamed(t, "hardware", Options{}), icx6610(), nil)
 	if len(skipped) > 0 {
 		t.Errorf("skipped %q", skipped)
 	}
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"model":                       `"ICX6610-48"`,
 		"started":                     `"14:05:01 GMT+00 Mon Sep 07 2026"`,
 		"unit":                        `"2 entries"`,
@@ -392,12 +393,12 @@ func TestBGP(t *testing.T) {
 		t.Errorf("ICX6430, a switch image: %v", err)
 	}
 	q := icx6610()
-	tree, skipped := read(t, a, q, nil)
+	tree, skipped := opertest.Read(t, a, q, nil)
 	if len(skipped) > 0 {
 		t.Errorf("skipped %q", skipped)
 	}
 	const v4, v6 = "vrf | name=blue | neighbor | address=192.0.2.4 | ", "vrf | name=blue | neighbor | address=2001:db8:1:a001:1000:1000:1000:1003 | "
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"family":                                  `"2 entries"`,
 		"family | name=ipv4_unicast | as":         `"64504"`,
 		"family | name=ipv4_unicast | vrf-name":   `"default"`,
@@ -454,11 +455,11 @@ func TestBGP(t *testing.T) {
 
 	// A second later the sessions came up when they did.
 	now = now.Add(time.Second)
-	next, _ := read(t, a, q, tree)
-	want(t, next, map[string]string{v4 + "bgp-timer-up-established-epoch": `"1799403536"`})
+	next, _ := opertest.Read(t, a, q, tree)
+	opertest.Want(t, next, map[string]string{v4 + "bgp-timer-up-established-epoch": `"1799403536"`})
 	now = now.Add(time.Hour)
-	next, _ = read(t, a, q, next)
-	want(t, next, map[string]string{v4 + "bgp-timer-up-established-epoch": `"1799407137"`})
+	next, _ = opertest.Read(t, a, q, next)
+	opertest.Want(t, next, map[string]string{v4 + "bgp-timer-up-established-epoch": `"1799407137"`})
 }
 
 func TestOSPF(t *testing.T) {
@@ -478,7 +479,7 @@ func TestOSPF(t *testing.T) {
 		"what is this",
 	}, "\n"))
 	tree := conf.Tree{nodeNeighbor: entries}
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"neighbor":                                 `"2 entries"`,
 		"neighbor | interface=v10 | address":       `"192.0.2.2"`,
 		"neighbor | interface=v10 | local-address": `"192.0.2.1"`,

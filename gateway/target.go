@@ -18,10 +18,10 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
 	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/device"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/gnmi"
 	"github.com/uubk/icx-gnmi/v2/gnoi"
 	"github.com/uubk/icx-gnmi/v2/internal/syslog"
 	"github.com/uubk/icx-gnmi/v2/state"

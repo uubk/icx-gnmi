@@ -1,4 +1,4 @@
-package gnmi
+package gnmi_test
 
 import (
 	"context"
@@ -7,11 +7,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
+
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // waitLoaded waits until src holds a configuration.
-func waitLoaded(t *testing.T, src Source) *Snapshot {
+func waitLoaded(t *testing.T, src gnmi.Source) *gnmi.Snapshot {
 	t.Helper()
 	deadline := time.After(5 * time.Second)
 	for {
@@ -49,7 +51,7 @@ func TestFileSourceReloads(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	src := NewFileSource(fastiron.Grammar(), file, 5*time.Millisecond, quiet)
+	src := gnmi.NewFileSource(fastiron.Grammar(), file, 5*time.Millisecond, quiet)
 	go src.Run(ctx)
 	snap := waitLoaded(t, src)
 	if snap.Tree["hostname"] != "first" || !snap.Time.Equal(start) {
@@ -84,7 +86,7 @@ func TestFileSourceReloads(t *testing.T) {
 
 func TestFileSourceWithoutFile(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	src := NewFileSource(fastiron.Grammar(), filepath.Join(t.TempDir(), "missing"), time.Millisecond, quiet)
+	src := gnmi.NewFileSource(fastiron.Grammar(), filepath.Join(t.TempDir(), "missing"), time.Millisecond, quiet)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)

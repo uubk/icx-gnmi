@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
 	"github.com/uubk/icx-gnmi/v2/device"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/gnmi"
 )
 
 // quiet is how long a test waits for a read that must not come.

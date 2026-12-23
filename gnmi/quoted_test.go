@@ -1,4 +1,4 @@
-package gnmi
+package gnmi_test
 
 import (
 	"context"

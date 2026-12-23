@@ -8,9 +8,9 @@ go_library(
     deps = [
         "//fastiron",
         "//gateway",
-        "//gnmi",
         "@com_github_openconfig_gnmi//proto/gnmi",
         "@gnxi_kit//access",
+        "@gnxi_kit//cli/gnmi",
         "@gnxi_kit//cli/reach",
         "@gnxi_kit//store",
         "@org_golang_google_grpc//:grpc",

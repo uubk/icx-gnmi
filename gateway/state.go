@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
 	"github.com/uubk/gnxi-kit/v2/cli/session"
-	"github.com/uubk/icx-gnmi/v2/gnmi"
 	"github.com/uubk/icx-gnmi/v2/state"
 )
 

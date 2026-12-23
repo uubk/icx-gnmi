@@ -1,4 +1,4 @@
-package gnmi
+package gnmi_test
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	"google.golang.org/grpc/codes"
@@ -24,10 +26,10 @@ var (
 )
 
 // stateServer serves the capture as configuration and st as state.
-func stateServer(t *testing.T, st *memSource) *Server {
+func stateServer(t *testing.T, st *memSource) *gnmi.Server {
 	t.Helper()
-	cfg := Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: memWriter{newMemSource(captureTree(t))}}
-	return NewServer(cfg, quiet, Model{Root: statusRoot, Module: statusModule, Source: st})
+	cfg := gnmi.Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: memWriter{newMemSource(captureTree(t))}}
+	return gnmi.NewServer(cfg, quiet, gnmi.Model{Root: statusRoot, Module: statusModule, Source: st})
 }
 
 // dialState serves stateServer over gRPC.

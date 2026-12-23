@@ -20,8 +20,8 @@ import (
 
 	"github.com/uubk/gnxi-kit/v2/auth"
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
 	"github.com/uubk/gnxi-kit/v2/gnsi"
-	"github.com/uubk/icx-gnmi/v2/gnmi"
 	"github.com/uubk/icx-gnmi/v2/gnoi"
 	"github.com/uubk/icx-gnmi/v2/internal/syslog"
 )

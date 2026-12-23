@@ -28,8 +28,8 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//fastiron",
-        "//gnmi",
         "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/gnmi",
         "@gnxi_kit//cli/session",
         "@gnxi_kit//schema",
     ],

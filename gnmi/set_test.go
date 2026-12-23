@@ -1,10 +1,12 @@
-package gnmi
+package gnmi_test
 
 import (
 	"context"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	"google.golang.org/grpc/codes"
@@ -14,12 +16,12 @@ import (
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
-// memWriter is a Writer whose Change applies the edit to its tree.
+// memWriter is a gnmi.Writer whose Change applies the edit to its tree.
 type memWriter struct {
 	*memSource
 }
 
-func (m memWriter) Change(ctx context.Context, edit func(conf.Tree) (conf.Tree, error), then func(context.Context) error) (*Snapshot, error) {
+func (m memWriter) Change(ctx context.Context, edit func(conf.Tree) (conf.Tree, error), then func(context.Context) error) (*gnmi.Snapshot, error) {
 	snap, _ := m.Current()
 	next, err := edit(snap.Tree)
 	if err != nil {
@@ -33,13 +35,13 @@ func (m memWriter) Change(ctx context.Context, edit func(conf.Tree) (conf.Tree, 
 	return snap, nil
 }
 
-// failWriter is a Writer whose Change fails.
+// failWriter is a gnmi.Writer whose Change fails.
 type failWriter struct {
 	*memSource
 	err error
 }
 
-func (f failWriter) Change(context.Context, func(conf.Tree) (conf.Tree, error), func(context.Context) error) (*Snapshot, error) {
+func (f failWriter) Change(context.Context, func(conf.Tree) (conf.Tree, error), func(context.Context) error) (*gnmi.Snapshot, error) {
 	return nil, f.err
 }
 
@@ -136,13 +138,13 @@ func TestSetRejects(t *testing.T) {
 	aborted := status.Error(codes.Aborted, "line 1 failed")
 	cases := []struct {
 		name string
-		src  Source
+		src  gnmi.Source
 		req  *gpb.SetRequest
 		code codes.Code
 		// msg is part of the message.
 		msg string
 	}{
-		{"a file", NewFileSource(fastiron.Grammar(), capture, time.Hour, quiet), &gpb.SetRequest{}, codes.Unimplemented, "configuration file"},
+		{"a file", gnmi.NewFileSource(fastiron.Grammar(), capture, time.Hour, quiet), &gpb.SetRequest{}, codes.Unimplemented, "configuration file"},
 		{"union_replace", nil, &gpb.SetRequest{UnionReplace: []*gpb.Update{update("/", ietf(`{}`))}}, codes.Unimplemented, "union_replace"},
 		{"an unknown node", nil, &gpb.SetRequest{Delete: []*gpb.Path{path("/fastiron/nonsense")}}, codes.NotFound, "nonsense"},
 		{"a bad key", nil, &gpb.SetRequest{Update: []*gpb.Update{update("/fastiron/vlan[id=5000]/name", ietf(`"x"`))}}, codes.InvalidArgument, "5000"},

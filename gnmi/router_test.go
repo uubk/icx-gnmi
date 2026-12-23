@@ -1,10 +1,12 @@
-package gnmi
+package gnmi_test
 
 import (
 	"context"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	"google.golang.org/grpc/codes"
@@ -19,16 +21,16 @@ import (
 // first has the state model too.
 func routed(t *testing.T, names ...string) (gpb.GNMIClient, map[string]*memSource) {
 	t.Helper()
-	r := NewRouter(nil)
+	r := gnmi.NewRouter(nil)
 	sources := map[string]*memSource{}
 	for i, name := range names {
 		src := newMemSource(conf.Tree{"hostname": name})
 		sources[name] = src
-		var state []Model
+		var state []gnmi.Model
 		if i == 0 {
-			state = append(state, Model{Root: statusRoot, Module: statusModule, Source: newMemSource(conf.Tree{"note": name})})
+			state = append(state, gnmi.Model{Root: statusRoot, Module: statusModule, Source: newMemSource(conf.Tree{"note": name})})
 		}
-		if err := r.Add(name, NewServer(Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: memWriter{src}}, quiet, state...)); err != nil {
+		if err := r.Add(name, gnmi.NewServer(gnmi.Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: memWriter{src}}, quiet, state...)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -57,8 +59,8 @@ func hostnameOf(t *testing.T, c gpb.GNMIClient, prefix *gpb.Path) (string, error
 }
 
 func TestRouterAdd(t *testing.T) {
-	r := NewRouter(nil)
-	s := NewServer(Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: newMemSource(nil)}, quiet)
+	r := gnmi.NewRouter(nil)
+	s := gnmi.NewServer(gnmi.Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: newMemSource(nil)}, quiet)
 	if err := r.Add("", s); err == nil {
 		t.Error("a target without a name is taken")
 	}
@@ -68,7 +70,7 @@ func TestRouterAdd(t *testing.T) {
 	if err := r.Add("a", s); err == nil || !strings.Contains(err.Error(), "twice") {
 		t.Errorf("a second target a: %v", err)
 	}
-	if _, err := NewRouter(nil).Resolve(t.Context(), ""); status.Code(err) != codes.NotFound {
+	if _, err := gnmi.NewRouter(nil).Resolve(t.Context(), ""); status.Code(err) != codes.NotFound {
 		t.Errorf("a router without targets: %v", err)
 	}
 }

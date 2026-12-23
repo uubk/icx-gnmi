@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
-	"github.com/uubk/icx-gnmi/v2/gnmi"
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
 )
 
 const (

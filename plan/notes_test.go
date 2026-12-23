@@ -7,7 +7,6 @@ import (
 
 	"github.com/uubk/gnxi-kit/v2/cli/plan"
 	"github.com/uubk/gnxi-kit/v2/cli/session"
-	"github.com/uubk/icx-gnmi/v2/apply"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
@@ -106,7 +105,7 @@ func TestNotes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			typed := apply.Lines(p)
+			typed := session.Planned(p)
 			i := slices.IndexFunc(typed, func(l session.Line) bool { return l.Text == c.line })
 			if i < 0 {
 				t.Fatalf("the plan %q lacks %q", lines(p), c.line)

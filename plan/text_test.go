@@ -7,7 +7,6 @@ import (
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/gnxi-kit/v2/cli/plan"
 	"github.com/uubk/gnxi-kit/v2/cli/session"
-	"github.com/uubk/icx-gnmi/v2/apply"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
@@ -41,7 +40,7 @@ func TestText(t *testing.T) {
 	if err := s.EnterConfig(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	results, err := s.Configure(t.Context(), apply.Lines(p))
+	results, err := s.Configure(t.Context(), session.Planned(p))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	core "github.com/uubk/gnxi-kit/v2/cli/device"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
@@ -102,7 +104,7 @@ func newBench(t *testing.T, running string, opts device.Options, setup func(*ben
 		<-done
 	})
 	b.c = gnmitest.Serve(t, gnmi.NewServer(gnmi.Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: b.dev}, slogDiscard,
-		gnmi.Model{Root: device.StateGrammar(), Module: device.StateModule(), Source: b.dev.State()}))
+		gnmi.Model{Root: core.StateGrammar(), Module: device.StateModule(), Source: b.dev.State()}))
 	return b
 }
 

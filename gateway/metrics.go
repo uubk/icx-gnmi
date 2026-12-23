@@ -5,10 +5,11 @@ import (
 	"sync"
 	"time"
 
+	core "github.com/uubk/gnxi-kit/v2/cli/device"
+
 	"github.com/uubk/gnxi-kit/v2/cli/oper"
 
 	"github.com/uubk/gnxi-kit/v2/metrics"
-	"github.com/uubk/icx-gnmi/v2/device"
 	"github.com/uubk/icx-gnmi/v2/internal/syslog"
 )
 
@@ -181,7 +182,7 @@ func (m *instruments) sessions(r *metrics.Registry) {
 // config registers the metrics of the configuration cached.
 func (m *instruments) config(r *metrics.Registry) {
 	byTarget := []string{labelTarget}
-	stats := func(emit func(t *Target, st device.Stats)) {
+	stats := func(emit func(t *Target, st core.Stats)) {
 		for _, t := range m.all() {
 			if t.sw != nil {
 				emit(t, t.sw.Stats())
@@ -190,26 +191,26 @@ func (m *instruments) config(r *metrics.Registry) {
 	}
 	r.GaugeFunc("icx_gnmi_config_stale", "Whether the switch was said to have changed since the configuration served was read.",
 		byTarget, func(emit metrics.Emit) {
-			stats(func(t *Target, st device.Stats) { emit(flag01(st.Stale), t.name) })
+			stats(func(t *Target, st core.Stats) { emit(flag01(st.Stale), t.name) })
 		})
 	r.GaugeFunc("icx_gnmi_config_unparsed_lines", "Lines of the configuration the grammar has no command for.", byTarget, func(emit metrics.Emit) {
-		stats(func(t *Target, st device.Stats) { emit(float64(st.Unparsed), t.name) })
+		stats(func(t *Target, st core.Stats) { emit(float64(st.Unparsed), t.name) })
 	})
 	r.GaugeFunc("icx_gnmi_config_saved_differs",
 		"Whether the saved configuration differs from the running one. Absent until both are read.", byTarget, func(emit metrics.Emit) {
-			stats(func(t *Target, st device.Stats) {
+			stats(func(t *Target, st core.Stats) {
 				if st.SavedKnown {
 					emit(flag01(st.SavedDiffers), t.name)
 				}
 			})
 		})
 	r.CounterFunc("icx_gnmi_restarts_seen_total", "Restarts of the switch the gateway has seen.", byTarget, func(emit metrics.Emit) {
-		stats(func(t *Target, st device.Stats) { emit(float64(st.Restarts), t.name) })
+		stats(func(t *Target, st core.Stats) { emit(float64(st.Restarts), t.name) })
 	})
 	r.GaugeFunc("icx_gnmi_reload_guard_status", "The status of the reload: 1 for the one that holds; requested is a reboot a client asked for.",
 		[]string{labelTarget, labelStatus}, func(emit metrics.Emit) {
-			stats(func(t *Target, st device.Stats) {
-				for _, s := range device.GuardStatuses() {
+			stats(func(t *Target, st core.Stats) {
+				for _, s := range core.GuardStatuses() {
 					emit(flag01(s == st.Guard), t.name, s)
 				}
 			})
@@ -267,8 +268,8 @@ func (m *instruments) areas(r *metrics.Registry) {
 }
 
 // changed returns what a switch tells its changes to.
-func (m *instruments) changed(name string) func(device.ChangeReport) {
-	return func(r device.ChangeReport) {
+func (m *instruments) changed(name string) func(core.ChangeReport) {
+	return func(r core.ChangeReport) {
 		m.targetMetrics.Set(name, r.Outcome)
 		m.setDuration.Observe(r.Took.Seconds(), name)
 		m.setCommands.Add(float64(r.Commands), name)
@@ -279,7 +280,7 @@ func (m *instruments) changed(name string) func(device.ChangeReport) {
 }
 
 // operated counts an operation on a switch.
-func (m *instruments) operated(op device.Operation) {
+func (m *instruments) operated(op core.Operation) {
 	m.operations.Inc(op.Target, op.Kind, op.Outcome)
 	m.opDuration.Observe(op.Took.Seconds(), op.Target, op.Kind)
 	if op.Bytes > 0 {

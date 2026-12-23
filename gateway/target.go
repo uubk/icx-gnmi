@@ -13,6 +13,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	core "github.com/uubk/gnxi-kit/v2/cli/device"
+
 	"golang.org/x/crypto/ssh"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -85,7 +87,7 @@ type SwitchOptions struct {
 	StateOptions state.Options
 	StateTimeout time.Duration
 	// Changed, when set, is told of each Set that had its turn.
-	Changed func(device.ChangeReport)
+	Changed func(core.ChangeReport)
 	// Typed, when set, is told of the config lines typed for a call, as
 	// device.Options.Typed says.
 	Typed func(ctx context.Context, lines []string)
@@ -94,7 +96,7 @@ type SwitchOptions struct {
 	// gNOI OS is refused.
 	Upload func(context.Context, session.Upload) error
 	// Operated, when set, is told of each save a Set asked for.
-	Operated func(device.Operation)
+	Operated func(core.Operation)
 	// Login is the account the gateway logs in to the switch with, and
 	// HostKey the host key it checks the switch against, nil where none is
 	// given as one.
@@ -152,15 +154,15 @@ func NewSwitch(name string, o SwitchOptions) (*Target, error) {
 		PreparePasswords: o.preparePasswords,
 	})
 	t.source = t.sw
-	save := gnmi.Action{Path: device.SavePath(), Run: func(ctx context.Context) error {
+	save := gnmi.Action{Path: core.SavePath(), Run: func(ctx context.Context) error {
 		started := time.Now()
 		err := t.sw.Save(ctx)
 		if o.Operated != nil {
-			o.Operated(device.Operation{Target: name, Kind: device.KindSave, Outcome: device.OutcomeOf(err), Took: time.Since(started)})
+			o.Operated(core.Operation{Target: name, Kind: core.KindSave, Outcome: core.OutcomeOf(err), Took: time.Since(started)})
 		}
 		return err
 	}}
-	models := []gnmi.Model{{Root: device.StateGrammar(), Module: device.StateModule(), Source: t.sw.State(), Actions: []gnmi.Action{save}}}
+	models := []gnmi.Model{{Root: core.StateGrammar(), Module: device.StateModule(), Source: t.sw.State(), Actions: []gnmi.Action{save}}}
 	if len(o.State) > 0 {
 		var areas stateAreas
 		for name, every := range o.State {

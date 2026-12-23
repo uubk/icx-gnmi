@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	core "github.com/uubk/gnxi-kit/v2/cli/device"
+
 	ospb "github.com/openconfig/gnoi/os"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -63,12 +65,12 @@ func (o *software) Install(stream ospb.OS_InstallServer) error {
 	}
 	started := time.Now()
 	sent, err := o.install(ctx, stream, t, req)
-	op := device.Operation{Target: o.s.name, Kind: device.KindInstall, Outcome: device.OutcomeOf(err), Took: time.Since(started), Bytes: sent}
+	op := core.Operation{Target: o.s.name, Kind: core.KindInstall, Outcome: core.OutcomeOf(err), Took: time.Since(started), Bytes: sent}
 	var refusal installError
 	if errors.As(err, &refusal) {
-		op.Outcome = device.OperationFailed
+		op.Outcome = core.OperationFailed
 		if sent == 0 {
-			op.Outcome = device.OperationRefused
+			op.Outcome = core.OperationRefused
 		}
 		o.s.done(op)
 		t.Log.Warn("software image not installed", "type", refusal.msg.GetType().String(), "detail", refusal.msg.GetDetail())
@@ -255,9 +257,9 @@ func (o *software) Activate(ctx context.Context, req *ospb.ActivateRequest) (*os
 	t := o.s.target
 	started := time.Now()
 	resp, err := activate(ctx, t, req)
-	op := device.Operation{Target: o.s.name, Kind: device.KindActivate, Outcome: device.OutcomeOf(err), Took: time.Since(started)}
+	op := core.Operation{Target: o.s.name, Kind: core.KindActivate, Outcome: core.OutcomeOf(err), Took: time.Since(started)}
 	if resp.GetActivateError() != nil {
-		op.Outcome = device.OperationRefused
+		op.Outcome = core.OperationRefused
 	}
 	o.s.done(op)
 	return resp, err
@@ -302,7 +304,7 @@ func activate(ctx context.Context, t *Target, req *ospb.ActivateRequest) (*ospb.
 		return nil, err
 	}
 	if !req.GetNoReboot() {
-		err := t.Switch.Reboot(ctx, device.RebootOptions{Message: fmt.Sprintf("gNOI OS Activate of %s in the %s flash", label, flash)})
+		err := t.Switch.Reboot(ctx, core.RebootOptions{Message: fmt.Sprintf("gNOI OS Activate of %s in the %s flash", label, flash)})
 		if err != nil {
 			st, _ := status.FromError(err)
 			return nil, status.Errorf(st.Code(), "%s is activated in the %s flash, but the switch is not restarted: %s", label, flash, st.Message())

@@ -19,6 +19,7 @@ go_library(
         "@com_github_openconfig_gnoi//types",
         "@gnxi_kit//auth",
         "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/device",
         "@gnxi_kit//cli/session",
         "@gnxi_kit//gnoi",
         "@org_golang_google_grpc//:grpc",

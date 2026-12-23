@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 
+	core "github.com/uubk/gnxi-kit/v2/cli/device"
+
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -150,18 +152,18 @@ func (f Firmware) Holds(name, label string) bool {
 // Firmware reads the software of the switch with "show version", "show
 // flash" and "show boot-preference".
 func (s *Switch) Firmware(ctx context.Context) (Firmware, error) {
-	if err := s.acquire(ctx); err != nil {
+	if err := s.Acquire(ctx); err != nil {
 		return Firmware{}, err
 	}
-	defer s.release()
+	defer s.Release()
 	return s.firmware(ctx)
 }
 
 // firmware is Firmware with turn held.
 func (s *Switch) firmware(ctx context.Context) (Firmware, error) {
-	fresh := s.sess == nil
+	fresh := s.Open() == nil
 	fw, err := s.readFirmware(ctx)
-	if err != nil && !fresh && ctx.Err() == nil && s.sess == nil {
+	if err != nil && !fresh && ctx.Err() == nil && s.Open() == nil {
 		fw, err = s.readFirmware(ctx)
 	}
 	if err != nil {
@@ -171,21 +173,21 @@ func (s *Switch) firmware(ctx context.Context) (Firmware, error) {
 }
 
 func (s *Switch) readFirmware(ctx context.Context) (Firmware, error) {
-	sess, err := s.session(ctx)
+	sess, err := s.Session(ctx)
 	if err != nil {
 		return Firmware{}, err
 	}
 	show := func(command string) (string, error) {
 		text, err := sess.Exec(ctx, command)
 		if err != nil {
-			s.dropUnlessSynced(err)
+			s.DropUnlessSynced(err)
 		}
 		return text, err
 	}
 	// The uptime is not needed: one without is no failure.
 	version, _, err := sess.Version(ctx)
 	if err != nil && !errors.Is(err, session.ErrUnknownOutput) {
-		s.dropUnlessSynced(err)
+		s.DropUnlessSynced(err)
 		return Firmware{}, err
 	}
 	s.learnRunning(version)
@@ -236,12 +238,12 @@ func (s *Switch) preferredFlash(ctx context.Context) string {
 // image of another kind or release than the one the switch runs is checked
 // as Install checks it, against acks and the boot code the units hold.
 func (s *Switch) Activate(ctx context.Context, label string, acks []Ack) (string, error) {
-	if err := s.acquire(ctx); err != nil {
+	if err := s.Acquire(ctx); err != nil {
 		return "", err
 	}
-	defer s.release()
-	if s.rebootAwaited() {
-		return "", errRestarting
+	defer s.Release()
+	if s.RebootAwaited() {
+		return "", core.ErrRestarting
 	}
 	if s.installing.Load() {
 		return "", errCopying
@@ -267,17 +269,17 @@ func (s *Switch) Activate(ctx context.Context, label string, acks []Ack) (string
 	if err := fw.admitsImage(p, acks); err != nil {
 		return "", err
 	}
-	if !s.asked(ctx) {
+	if !s.Asked(ctx) {
 		return "", status.Error(codes.Unavailable, "the switch cannot be asked whether a reload is scheduled")
 	}
-	if s.guardStatus() != guardNone {
-		return "", status.Errorf(codes.FailedPrecondition, "nothing is activated: %s", s.guardState())
+	if s.GuardStatus() != core.GuardNone {
+		return "", status.Errorf(codes.FailedPrecondition, "nothing is activated: %s", s.GuardState())
 	}
-	if _, err := s.read(ctx); err != nil {
+	if _, err := s.Reread(ctx); err != nil {
 		return "", status.Errorf(codes.Unavailable, "cannot read the configuration of the switch: %v", err)
 	}
-	s.readSaved(ctx)
-	if differs, known := s.savedState(); !known || differs {
+	s.ReadSaved(ctx)
+	if differs, known := s.SavedState(); !known || differs {
 		return "", status.Error(codes.FailedPrecondition,
 			"activating saves the configuration, and the running configuration differs from the saved one, or the saved one cannot be read: save or undo the changes first")
 	}
@@ -299,11 +301,11 @@ func (s *Switch) Activate(ctx context.Context, label string, acks []Ack) (string
 		lines = append(lines, session.Line{Text: bootSystem + flash})
 	}
 	if len(lines) > 0 {
-		if err := typedStatus(s.typeConfig(ctx, lines), "the boot preference is not typed, and nothing is saved"); err != nil {
+		if err := core.TypedStatus(s.TypeConfig(ctx, lines), "the boot preference is not typed, and nothing is saved"); err != nil {
 			return "", err
 		}
 		// The boot preference read back below checks what is saved.
-		if err := s.writeMemory(ctx, nil); err != nil {
+		if err := s.WriteMemory(ctx, nil); err != nil {
 			return "", status.Errorf(codes.Internal, "the boot preference is typed, but write memory failed, so a reload may not follow it: %v", err)
 		}
 		after, err := s.firmware(ctx)
@@ -317,6 +319,6 @@ func (s *Switch) Activate(ctx context.Context, label string, acks []Ack) (string
 	s.mu.Lock()
 	s.activation = activation{label: label, flash: flash, pending: !strings.EqualFold(label, fw.Label) || flash != fw.Flash}
 	s.mu.Unlock()
-	s.logOf(ctx).Warn("software activated: the switch boots it at its next reload", "image", label, "flash", flash)
+	s.LogOf(ctx).Warn("software activated: the switch boots it at its next reload", "image", label, "flash", flash)
 	return flash, nil
 }

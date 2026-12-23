@@ -14,6 +14,8 @@ import (
 	"sync"
 	"time"
 
+	core "github.com/uubk/gnxi-kit/v2/cli/device"
+
 	ospb "github.com/openconfig/gnoi/os"
 	spb "github.com/openconfig/gnoi/system"
 	kit "github.com/uubk/gnxi-kit/v2/gnoi"
@@ -68,7 +70,7 @@ type Resolver func(ctx context.Context, name string) (string, *Target, error)
 type backend struct {
 	name   string
 	target *Target
-	done   func(device.Operation)
+	done   func(core.Operation)
 	// installing holds each switch an Install runs for, from before it
 	// takes the file until it ends, so that a second one is refused before
 	// its file is held in memory.
@@ -76,7 +78,7 @@ type backend struct {
 }
 
 // Register serves System and OS over the switches resolve selects.
-func Register(srv grpc.ServiceRegistrar, resolve Resolver, done func(device.Operation)) {
+func Register(srv grpc.ServiceRegistrar, resolve Resolver, done func(core.Operation)) {
 	var installing sync.Map
 	s := kit.New(func(ctx context.Context, _ string) (kit.Backend, context.Context, error) {
 		name, t, err := resolve.Of(ctx)
@@ -164,5 +166,5 @@ func acknowledged(ctx context.Context) ([]device.Ack, error) {
 // operated tells of the operation kind on the target name that started at
 // started and ended with err.
 func (s *backend) operated(kind string, started time.Time, err error) {
-	s.done(device.Operation{Target: s.name, Kind: kind, Outcome: device.OutcomeOf(err), Took: time.Since(started)})
+	s.done(core.Operation{Target: s.name, Kind: kind, Outcome: core.OutcomeOf(err), Took: time.Since(started)})
 }

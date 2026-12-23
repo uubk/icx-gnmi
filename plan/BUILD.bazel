@@ -17,7 +17,6 @@ go_test(
         "//fastiron:testdata",
     ],
     deps = [
-        "//apply",
         "//fastiron",
         "//internal/sample",
         "//sim",

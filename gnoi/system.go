@@ -5,11 +5,11 @@ import (
 	"math"
 	"time"
 
+	core "github.com/uubk/gnxi-kit/v2/cli/device"
+
 	spb "github.com/openconfig/gnoi/system"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-
-	"github.com/uubk/icx-gnmi/v2/device"
 )
 
 // system is gNOI System: Reboot, RebootStatus, CancelReboot, Time, Ping and
@@ -27,7 +27,7 @@ func (y *system) Reboot(ctx context.Context, req *spb.RebootRequest) (*spb.Reboo
 	t := y.s.target
 	started := time.Now()
 	err := reboot(ctx, t, req)
-	y.s.operated(device.KindReboot, started, err)
+	y.s.operated(core.KindReboot, started, err)
 	if err != nil {
 		return nil, err
 	}
@@ -43,7 +43,7 @@ func reboot(ctx context.Context, t *Target, req *spb.RebootRequest) error {
 	case req.GetDelay() > math.MaxInt64:
 		return status.Error(codes.InvalidArgument, "the delay is longer than the switch takes")
 	}
-	return t.Switch.Reboot(ctx, device.RebootOptions{Delay: time.Duration(req.GetDelay()), Force: req.GetForce(), Message: req.GetMessage()})
+	return t.Switch.Reboot(ctx, core.RebootOptions{Delay: time.Duration(req.GetDelay()), Force: req.GetForce(), Message: req.GetMessage()})
 }
 
 // RebootStatus tells of the reload scheduled on the switch, from "show
@@ -67,9 +67,9 @@ func (y *system) RebootStatus(ctx context.Context, req *spb.RebootStatusRequest)
 	}
 	resp.Status = &spb.RebootStatus{Status: spb.RebootStatus_STATUS_UNKNOWN}
 	switch st.Outcome {
-	case device.RebootDone:
+	case core.RebootDone:
 		resp.Status.Status = spb.RebootStatus_STATUS_SUCCESS
-	case device.RebootFailed:
+	case core.RebootFailed:
 		resp.Status.Status, resp.Status.Message = spb.RebootStatus_STATUS_FAILURE, st.Failure
 	}
 	return resp, nil
@@ -86,7 +86,7 @@ func (y *system) CancelReboot(ctx context.Context, req *spb.CancelRebootRequest)
 	} else {
 		err = t.Switch.CancelReboot(ctx, req.GetMessage())
 	}
-	y.s.operated(device.KindCancelReboot, started, err)
+	y.s.operated(core.KindCancelReboot, started, err)
 	if err != nil {
 		return nil, err
 	}

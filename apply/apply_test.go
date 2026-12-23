@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/apply"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
@@ -88,7 +89,7 @@ func TestReadAndPlan(t *testing.T) {
 		t.Fatal(err)
 	}
 	var lines []string
-	for _, l := range apply.Lines(c.All) {
+	for _, l := range session.Planned(c.All) {
 		lines = append(lines, l.Text)
 	}
 	if got := strings.Join(lines, "; "); got != "no vlan 99; hostname sw-a1" || c.NeedsReload() {

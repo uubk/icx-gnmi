@@ -14,7 +14,6 @@ import (
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/gnxi-kit/v2/cli/plan"
 	"github.com/uubk/gnxi-kit/v2/cli/session"
-	"github.com/uubk/icx-gnmi/v2/apply"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/internal/sample"
 	"github.com/uubk/icx-gnmi/v2/sim"
@@ -171,7 +170,7 @@ func (b *bench) configure(p plan.Plan) {
 	if err := b.s.EnterConfig(ctx); err != nil {
 		b.t.Fatal(err)
 	}
-	if _, err := b.s.Configure(ctx, apply.Lines(p)); err != nil {
+	if _, err := b.s.Configure(ctx, session.Planned(p)); err != nil {
 		b.t.Fatalf("plan %q: %v", lines(p), err)
 	}
 	if err := b.s.ExitConfig(ctx); err != nil {

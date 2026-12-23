@@ -6,11 +6,12 @@ import (
 	"strconv"
 	"time"
 
+	core "github.com/uubk/gnxi-kit/v2/cli/device"
+
 	"github.com/uubk/gnxi-kit/v2/cli/oper"
 
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
-	"github.com/uubk/icx-gnmi/v2/device"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
@@ -73,7 +74,7 @@ func StatusGrammar() *conf.Node {
 		leaf(stKind, conf.Enum(kindSwitch, kindFile), "Whether the target is a switch or a configuration file."),
 		flag(stStaleNode, "A switch: whether it was said to have changed since the configuration served was read."),
 		flag(stSession, "A switch: whether a session on it is open."),
-		leaf(stGuardNode, conf.Enum(device.GuardStatuses()...), "A switch: the status of its reload guard, which /gateway/reload/guard of the switch tells in full."),
+		leaf(stGuardNode, conf.Enum(core.GuardStatuses()...), "A switch: the status of its reload guard, which /gateway/reload/guard of the switch tells in full."),
 		flag(stSavedDiffers, "A switch: whether its saved configuration differs from the running one; absent until both are read."),
 		leaf(stHostKey, conf.String, "A switch whose host key gateway.json names none of: the key it presented first, as a line of authorized_keys, "+
 			"which the gateway checks it against until the target is removed; absent until the switch is first reached."),

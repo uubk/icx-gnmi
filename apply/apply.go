@@ -374,7 +374,7 @@ func (a *applier) change(ctx context.Context, p plan.Plan, want conf.Tree) (conf
 		if err := a.sess.EnterConfig(ctx); err != nil {
 			return nil, err
 		}
-		results, err := a.sess.Configure(ctx, Lines(p))
+		results, err := a.sess.Configure(ctx, session.Planned(p))
 		// A line the switch refuses leaves the session in config mode.
 		if a.sess.Mode() != session.ModePrivileged {
 			if xerr := a.sess.ExitConfig(ctx); xerr != nil && err == nil {

@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	core "github.com/uubk/gnxi-kit/v2/cli/device"
+
 	"golang.org/x/crypto/ssh"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -149,7 +151,7 @@ func TestInstallAwaitsTheFlash(t *testing.T) {
 		if _, err := c.dev.Install(t.Context(), request(t, "FCXR08030v"), image, nil); !errors.Is(err, device.ErrInstalling) {
 			t.Errorf("a second Install: %v; want ErrInstalling", err)
 		}
-		if err := c.dev.Reboot(t.Context(), device.RebootOptions{Force: true}); status.Code(err) != codes.FailedPrecondition {
+		if err := c.dev.Reboot(t.Context(), core.RebootOptions{Force: true}); status.Code(err) != codes.FailedPrecondition {
 			t.Errorf("Reboot during an Install: %v; want FailedPrecondition", err)
 		}
 		if _, err := c.dev.Activate(t.Context(), "FCXR08030u", nil); status.Code(err) != codes.FailedPrecondition {
@@ -221,7 +223,7 @@ func TestRebootFails(t *testing.T) {
 	t.Run("the switch stays away", func(t *testing.T) {
 		b := flashBench(t, device.Options{RebootWait: 200 * time.Millisecond, RebootPoll: 10 * time.Millisecond}, nil)
 		b.limit.Store(b.dials.Load())
-		if err := b.dev.Reboot(t.Context(), device.RebootOptions{Message: "test"}); err != nil {
+		if err := b.dev.Reboot(t.Context(), core.RebootOptions{Message: "test"}); err != nil {
 			t.Fatal(err)
 		}
 		// What was read before the reload is not served while it lasts.
@@ -233,7 +235,7 @@ func TestRebootFails(t *testing.T) {
 				t.Fatal(err)
 			}
 			if !st.Active {
-				if st.Outcome != device.RebootFailed || !strings.Contains(st.Failure, "not seen restarted within 200ms") || st.Count != 0 {
+				if st.Outcome != core.RebootFailed || !strings.Contains(st.Failure, "not seen restarted within 200ms") || st.Count != 0 {
 					t.Errorf("the reboot ended as %+v", st)
 				}
 				break
@@ -250,31 +252,31 @@ func TestRebootFails(t *testing.T) {
 	t.Run("the switch refuses", func(t *testing.T) {
 		b := flashBench(t, device.Options{}, nil)
 		b.sw.Responses = map[string]sim.Response{"reload": {Output: "Error - not now", Reject: true}}
-		if err := b.dev.Reboot(t.Context(), device.RebootOptions{}); status.Code(err) != codes.FailedPrecondition {
+		if err := b.dev.Reboot(t.Context(), core.RebootOptions{}); status.Code(err) != codes.FailedPrecondition {
 			t.Errorf("Reboot: %v; want FailedPrecondition", err)
 		}
-		if st, err := b.dev.RebootStatus(t.Context()); err != nil || st.Active || st.Outcome != device.RebootNone {
+		if st, err := b.dev.RebootStatus(t.Context()); err != nil || st.Active || st.Outcome != core.RebootNone {
 			t.Errorf("RebootStatus: %+v, %v", st, err)
 		}
 		b.cached()
 	})
 	t.Run("cancelled on the switch", func(t *testing.T) {
 		b := flashBench(t, device.Options{}, nil)
-		if err := b.dev.Reboot(t.Context(), device.RebootOptions{Delay: 10 * time.Minute}); err != nil {
+		if err := b.dev.Reboot(t.Context(), core.RebootOptions{Delay: 10 * time.Minute}); err != nil {
 			t.Fatal(err)
 		}
 		if err := b.session().CancelReload(t.Context()); err != nil {
 			t.Fatal(err)
 		}
 		st, err := b.dev.RebootStatus(t.Context())
-		if err != nil || st.Active || st.Outcome != device.RebootFailed || !strings.Contains(st.Failure, "cancelled on the switch") {
+		if err != nil || st.Active || st.Outcome != core.RebootFailed || !strings.Contains(st.Failure, "cancelled on the switch") {
 			t.Errorf("RebootStatus: %+v, %v", st, err)
 		}
 	})
 	t.Run("a delay the switch does not take", func(t *testing.T) {
 		b := flashBench(t, device.Options{}, nil)
 		for _, d := range []time.Duration{-time.Second, fastiron.MaxReload + time.Minute} {
-			if err := b.dev.Reboot(t.Context(), device.RebootOptions{Delay: d}); status.Code(err) != codes.InvalidArgument {
+			if err := b.dev.Reboot(t.Context(), core.RebootOptions{Delay: d}); status.Code(err) != codes.InvalidArgument {
 				t.Errorf("Reboot after %v: %v; want InvalidArgument", d, err)
 			}
 		}
@@ -308,7 +310,7 @@ func TestInstallRefusedWithoutSCP(t *testing.T) {
 // A reload that is scheduled cuts a copy off: Install refuses to start one.
 func TestInstallRefusedBeforeAReload(t *testing.T) {
 	b := flashBench(t, device.Options{}, nil)
-	if err := b.dev.Reboot(t.Context(), device.RebootOptions{Delay: 10 * time.Minute}); err != nil {
+	if err := b.dev.Reboot(t.Context(), core.RebootOptions{Delay: 10 * time.Minute}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := b.dev.Install(t.Context(), request(t, "FCXR08030v"), sim.Image("FCXR08030v", "08.0.30vT7f3", 5000), nil); status.Code(err) != codes.FailedPrecondition {

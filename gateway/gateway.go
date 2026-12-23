@@ -13,6 +13,7 @@ import (
 	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
 	kitgnsi "github.com/uubk/gnxi-kit/v2/cli/gnsi"
 	"github.com/uubk/gnxi-kit/v2/cli/oper"
+	"github.com/uubk/gnxi-kit/v2/metrics"
 
 	"github.com/uubk/icx-gnmi/v2/device"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
@@ -28,12 +29,17 @@ const (
 	flagStateRoutes  = "state-max-routes"
 )
 
+// stampedVersion and stampedRevision are what a stamped Bazel build sets
+// through x_defs, from bazel/workspace_status.sh.
+var stampedVersion, stampedRevision string
+
 // Kind is FastIron as the gateway serves it.
 var Kind = sync.OnceValue(func() *kit.Kind {
 	return &kit.Kind{
 		Name:           "icx-gnmi",
 		Prefix:         "icx",
 		Organization:   fastiron.Organization,
+		Build:          metrics.Build{Version: stampedVersion, Revision: stampedRevision},
 		Grammar:        fastiron.Grammar,
 		Module:         fastiron.YANGModule,
 		Dialect:        fastiron.Dialect,

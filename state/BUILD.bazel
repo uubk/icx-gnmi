@@ -56,7 +56,7 @@ go_test(
         "//sim",
         "@gnxi_kit//cli/conf",
         "@gnxi_kit//cli/oper",
+        "@gnxi_kit//cli/oper/opertest",
         "@gnxi_kit//cli/session",
-        "@gnxi_kit//tree",
     ],
 )

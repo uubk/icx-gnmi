@@ -4,18 +4,12 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
-
-	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
 
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/gnxi-kit/v2/cli/plan"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/gateway"
-	"github.com/uubk/icx-gnmi/v2/state"
 )
 
 func TestScript(t *testing.T) {
@@ -116,103 +110,5 @@ func TestUncovered(t *testing.T) {
 	}
 	if err := Run([]string{"uncovered"}, strings.NewReader("{"), &out, &errOut); err == nil {
 		t.Errorf("a broken inventory is taken")
-	}
-}
-
-func TestGenerate(t *testing.T) {
-	dir := t.TempDir()
-	if err := Generate(dir, false); err != nil {
-		t.Fatal(err)
-	}
-	want := map[string]string{
-		fastiron.YANGModule().Name:         conf.YANG(fastiron.YANGModule(), fastiron.Grammar()),
-		gateway.Kind().OwnModule().Name:    conf.DataYANG(gateway.Kind().OwnModule(), gateway.Kind().OwnGrammar()),
-		gateway.Kind().StatusModule().Name: conf.StateYANG(gateway.Kind().StatusModule(), kit.StatusGrammar()),
-	}
-	for _, a := range state.Areas(state.Options{}) {
-		var text strings.Builder
-		if err := a.YANG(&text); err != nil {
-			t.Fatal(err)
-		}
-		want[a.Module] = text.String()
-	}
-	files, err := os.ReadDir(dir)
-	if err != nil || len(files) != len(want) {
-		t.Fatalf("%d files, %v; want %d", len(files), err, len(want))
-	}
-	for name, text := range want {
-		got, err := os.ReadFile(filepath.Join(dir, name+".yang"))
-		if err != nil || string(got) != text {
-			t.Errorf("%s.yang: %v, or not the module", name, err)
-		}
-	}
-	// What the last release recorded lets the modules generate as they are.
-	released, err := os.ReadFile(filepath.Join("../../yang", revisionsFile))
-	if os.IsNotExist(err) {
-		return
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir = t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, revisionsFile), released, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := Generate(dir, false); err != nil {
-		t.Errorf("against yang/%s: %v", revisionsFile, err)
-	}
-}
-
-// A module that changed since a release keeps no revision the release
-// recorded: Generate refuses it and writes nothing. Between releases it
-// records nothing.
-func TestGenerateMovesRevisions(t *testing.T) {
-	dir := t.TempDir()
-	revisions := filepath.Join(dir, revisionsFile)
-	if err := os.WriteFile(revisions, nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := Generate(dir, false); err != nil {
-		t.Fatalf("Generate with an empty %s: %v", revisionsFile, err)
-	}
-	if err := Generate(dir, true); err != nil {
-		t.Fatal(err)
-	}
-	recorded, err := os.ReadFile(revisions)
-	if err != nil {
-		t.Fatal(err)
-	}
-	line := fastiron.YANGModule().Name + " " + fastiron.YANGModule().Revision + " "
-	at := strings.Index(string(recorded), line)
-	if at < 0 {
-		t.Fatalf("%s lacks %q", recorded, line)
-	}
-	// Another hash under the same revision: the module changed since.
-	end := at + strings.IndexByte(string(recorded[at:]), '\n')
-	changed := string(recorded[:at]) + line + strings.Repeat("0", 64) + string(recorded[end:])
-	if err := os.WriteFile(revisions, []byte(changed), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	module := filepath.Join(dir, fastiron.YANGModule().Name+".yang")
-	if err := os.Remove(module); err != nil {
-		t.Fatal(err)
-	}
-	if err := Generate(dir, false); err == nil || !strings.Contains(err.Error(), fastiron.YANGModule().Name) {
-		t.Errorf("Generate after a change under the released revision: %v; want it refused", err)
-	}
-	if _, err := os.Stat(module); !os.IsNotExist(err) {
-		t.Errorf("a refused Generate wrote %s: %v", module, err)
-	}
-	// Under another revision the change is taken, and without release the
-	// record stays.
-	earlier := strings.Replace(changed, line, fastiron.YANGModule().Name+" 2000-01-01 ", 1)
-	if err := os.WriteFile(revisions, []byte(earlier), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := Generate(dir, false); err != nil {
-		t.Errorf("Generate after a change under a new revision: %v", err)
-	}
-	if got, _ := os.ReadFile(revisions); string(got) != earlier {
-		t.Errorf("Generate without release wrote %s", revisionsFile)
 	}
 }

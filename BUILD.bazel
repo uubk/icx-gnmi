@@ -4,15 +4,25 @@ load("//bazel:release.bzl", "RELEASE_PLATFORMS", "release_binary")
 # gazelle:prefix github.com/uubk/icx-gnmi/v2
 # gazelle:resolve go github.com/uubk/gnxi-kit/v2/access @gnxi_kit//access
 # gazelle:resolve go github.com/uubk/gnxi-kit/v2/auth @gnxi_kit//auth
-# gazelle:resolve go github.com/uubk/gnxi-kit/v2/gnmi @gnxi_kit//gnmi
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/cli/conf @gnxi_kit//cli/conf
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/cli/device @gnxi_kit//cli/device
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/cli/fake @gnxi_kit//cli/fake
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/cli/gateway @gnxi_kit//cli/gateway
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/cli/gateway/gatewaytest @gnxi_kit//cli/gateway/gatewaytest
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/cli/gnmi @gnxi_kit//cli/gnmi
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/cli/gnoi @gnxi_kit//cli/gnoi
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/cli/gnsi @gnxi_kit//cli/gnsi
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/cli/oper @gnxi_kit//cli/oper
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/cli/oper/opertest @gnxi_kit//cli/oper/opertest
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/cli/plan @gnxi_kit//cli/plan
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/cli/reach @gnxi_kit//cli/reach
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/cli/session @gnxi_kit//cli/session
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/cli/transcript @gnxi_kit//cli/transcript
 # gazelle:resolve go github.com/uubk/gnxi-kit/v2/gnmitest @gnxi_kit//gnmitest
-# gazelle:resolve go github.com/uubk/gnxi-kit/v2/gnoi @gnxi_kit//gnoi
-# gazelle:resolve go github.com/uubk/gnxi-kit/v2/gnsi @gnxi_kit//gnsi
 # gazelle:resolve go github.com/uubk/gnxi-kit/v2/metrics @gnxi_kit//metrics
-# gazelle:resolve go github.com/uubk/gnxi-kit/v2/rpcguard @gnxi_kit//rpcguard
 # gazelle:resolve go github.com/uubk/gnxi-kit/v2/schema @gnxi_kit//schema
 # gazelle:resolve go github.com/uubk/gnxi-kit/v2/store @gnxi_kit//store
-# gazelle:resolve go github.com/uubk/gnxi-kit/v2/target @gnxi_kit//target
+# gazelle:resolve go github.com/uubk/gnxi-kit/v2/testkit @gnxi_kit//testkit
 # gazelle:resolve go github.com/uubk/gnxi-kit/v2/tree @gnxi_kit//tree
 gazelle(name = "gazelle")
 

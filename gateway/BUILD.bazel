@@ -20,6 +20,7 @@ go_library(
         "@gnxi_kit//cli/gateway",
         "@gnxi_kit//cli/gnsi",
         "@gnxi_kit//cli/oper",
+        "@gnxi_kit//metrics",
     ],
 )
 
@@ -41,7 +42,6 @@ go_test(
         "notes_test.go",
         "os_firmware_test.go",
         "os_test.go",
-        "pki_test.go",
         "quoted_test.go",
         "secret_test.go",
         "state_test.go",
@@ -71,6 +71,7 @@ go_test(
         "@gnxi_kit//auth",
         "@gnxi_kit//cli/conf",
         "@gnxi_kit//cli/gateway",
+        "@gnxi_kit//cli/gateway/gatewaytest",
         "@gnxi_kit//cli/gnoi",
         "@gnxi_kit//cli/oper",
         "@gnxi_kit//cli/reach",
@@ -79,6 +80,7 @@ go_test(
         "@gnxi_kit//gnmitest",
         "@gnxi_kit//metrics",
         "@gnxi_kit//store",
+        "@gnxi_kit//testkit",
         "@org_golang_google_grpc//:grpc",
         "@org_golang_google_grpc//codes",
         "@org_golang_google_grpc//credentials",

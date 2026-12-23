@@ -47,11 +47,11 @@ module icx-gnmi-gateway {
         type string;
       }
       leaf ssh-host-key-algorithms {
-        description "SSH host key algorithms accepted from the switch, comma-separated";
+        description "SSH host key algorithms accepted from the switch, comma-separated; empty accepts those of the kind of switch";
         type string;
       }
       leaf ssh-kex {
-        description "SSH key exchanges offered to the switch, comma-separated; empty offers the defaults";
+        description "SSH key exchanges offered to the switch, comma-separated; empty offers those of the kind of switch";
         type string;
       }
       leaf ssh-macs {
@@ -140,11 +140,11 @@ module icx-gnmi-gateway {
         type string;
       }
       leaf ssh-host-key-algorithms {
-        description "SSH host key algorithms accepted from the switch, comma-separated";
+        description "SSH host key algorithms accepted from the switch, comma-separated; empty accepts those of the kind of switch";
         type string;
       }
       leaf ssh-kex {
-        description "SSH key exchanges offered to the switch, comma-separated; empty offers the defaults";
+        description "SSH key exchanges offered to the switch, comma-separated; empty offers those of the kind of switch";
         type string;
       }
       leaf ssh-macs {

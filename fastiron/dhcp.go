@@ -38,7 +38,7 @@ func dhcpServer() *Node {
 	return Container("dhcp-server", "", PrintedAfterSibling("dhcp-client-enable"),
 		Flag("enable", "ip dhcp-server enable", Evidenced(Captured), Admits(dhcpServerOnce), RemoveNotes(dhcpServerRemoveNotes)),
 		Flag("relay-agent-echo", "ip dhcp-server relay-agent-echo enable", Evidenced(Captured)),
-		List("pool", "ip dhcp-server pool {name}", "name", Evidenced(Captured), Prompt("config-dhcp-"), Fills(poolLease),
+		List("pool", "ip dhcp-server pool {name}", "name", Evidenced(Captured), Prompt("config-dhcp-{name}"), Fills(poolLease),
 			Leaf("name", "", String),
 			Leaf("bootfile", "bootfile {}", String, Overwrites()),
 			// A line of addresses: the ICX6430 adds the addresses of another

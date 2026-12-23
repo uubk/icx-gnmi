@@ -59,7 +59,7 @@ func namedACL() *Node {
 // ICX6430 prints after the interfaces, one without a rule too.
 func ipv6ACL() *Node {
 	return List("access-list", "ipv6 access-list {name}", "name", Evidenced(Captured), PrintedAfter("interface"),
-		Prompt("config-ipv6-access-list "),
+		Prompt("config-ipv6-access-list {name}"),
 		Leaf("name", "", String),
 		LeafList("rule", "{}", aclRule, PerLine(), Ordered()),
 	)

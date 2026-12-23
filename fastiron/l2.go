@@ -31,7 +31,7 @@ func stack() *Node {
 
 func lag() *Node {
 	return List("lag", "lag {name} {type} id {id}", "name",
-		Remove("no lag {name}"), Prompt("config-lag-"),
+		Remove("no lag {name}"), Prompt("config-lag-{name}"),
 		Leaf("name", "", String),
 		Leaf("type", "", Enum("dynamic", "static")),
 		Leaf("id", "", Uint(1, 256)),
@@ -52,7 +52,7 @@ func lag() *Node {
 // vlan is the VLANs, which the ICX6430 prints by their id, a new one too.
 func vlan() *Node {
 	return List("vlan", "vlan {id} [name {name}] by port", "id",
-		Overwrites(), Remove("no vlan {id}"), Prompt("config-vlan-"), Sorted(),
+		Overwrites(), Remove("no vlan {id}"), Prompt("config-vlan-{id}"), Sorted(),
 		FixedWhen(func(vlan Tree) bool { return vlan["id"] == defaultVLAN }),
 		Leaf("id", "", VlanID),
 		Leaf("name", "", String),

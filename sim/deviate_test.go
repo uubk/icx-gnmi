@@ -32,7 +32,7 @@ func TestDeviations(t *testing.T) {
 			lines: []string{"ntp", "master stratum 6"}, want: "master stratum 5", mode: "config-ntp"},
 		{name: "a note", dev: sim.Deviations{Notes: map[string]string{"/ntp/server": "NTP server added"}},
 			lines: []string{"ntp", "server 192.0.2.124"}, output: "NTP server added"},
-		{name: "a prompt", dev: sim.Deviations{Prompts: map[string]string{"/vlan": "config-vl-"}}, lines: []string{"vlan 10 by port"}, mode: "config-vl-10"},
+		{name: "a prompt", dev: sim.Deviations{Prompts: map[string]string{"/vlan": "config-vl-{id}"}}, lines: []string{"vlan 10 by port"}, mode: "config-vl-10"},
 		{name: "full IPv6", dev: sim.Deviations{FullIPv6: true}, want: "ipv6 address 2001:0db8:0000:0000:0000:0000:0000:0001/64"},
 		{name: "a line printed otherwise", dev: sim.Deviations{Reprint: map[string]string{"ntp": "ntp\n disable serve"}},
 			want: "ntp\n disable serve\n server 192.0.2.123"},

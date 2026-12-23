@@ -91,7 +91,7 @@ func portSecurityAge() *Node {
 // that is not there.
 func raGuard() *Node {
 	return Container("raguard", "",
-		List("policy", "ipv6 raguard policy {name}", "name", Prompt("config-ipv6-RAG-policy "),
+		List("policy", "ipv6 raguard policy {name}", "name", Prompt("config-ipv6-RAG-policy {name}"),
 			Leaf("name", "", String),
 			Flag("logging", "logging", Evidenced(Captured)),
 			Leaf("maximum-preference", "maximum-preference {}", Enum("high", "low", "medium"), Evidenced(Captured),

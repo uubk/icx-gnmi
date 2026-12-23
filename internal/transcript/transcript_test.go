@@ -183,7 +183,7 @@ func TestCompare(t *testing.T) {
 		want string
 	}{
 		{name: "the same switch"},
-		{name: "another prompt", dev: sim.Deviations{Prompts: map[string]string{"/interface/ve": "config-ve-"}}, want: "config-ve-10"},
+		{name: "another prompt", dev: sim.Deviations{Prompts: map[string]string{"/interface/ve": "config-ve-{id}"}}, want: "config-ve-10"},
 		{name: "a greeting that came after the first line typed", edit: greetingLate},
 		// The fake switch goes on printing after the answer is taken; it
 		// must not hold up the next line.

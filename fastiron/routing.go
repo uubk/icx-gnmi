@@ -16,7 +16,7 @@ func staticRoutes() *Node {
 }
 
 func vrf() *Node {
-	return List("vrf", "vrf {name}", "name", Exit(exitVRF), Prompt("config-vrf-"),
+	return List("vrf", "vrf {name}", "name", Exit(exitVRF), Prompt("config-vrf-{name}"),
 		Leaf("name", "", String),
 		Leaf("rd", "rd {}", String, Once()),
 		Container("ip", "", Leaf("router-id", "ip router-id {}", IPv4, Overwrites())),

@@ -158,7 +158,7 @@ func TestDeviationsDetected(t *testing.T) {
 			held: []string{"node/ntp/server/mode"},
 		},
 		{
-			name: "another mode prompt", dev: sim.Deviations{Prompts: map[string]string{"/vlan": "config-vl-"}},
+			name: "another mode prompt", dev: sim.Deviations{Prompts: map[string]string{"/vlan": "config-vl-{id}"}},
 			patterns: []string{"node/vlan/*"}, differ: []string{"node/vlan/mode", "node/vlan/tagged/mode"},
 			held: []string{"node/vlan/readback", "node/vlan/tagged/readback", "node/vlan/tagged/accept"},
 		},
@@ -351,7 +351,7 @@ func TestCompareSim(t *testing.T) {
 		want string
 	}{
 		{"the same switch", sim.Deviations{}, "0 answers differ"},
-		{"a switch with another prompt", sim.Deviations{Prompts: map[string]string{"/vlan": "config-vl-"}}, "config-vl-"},
+		{"a switch with another prompt", sim.Deviations{Prompts: map[string]string{"/vlan": "config-vl-{id}"}}, "config-vl-"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

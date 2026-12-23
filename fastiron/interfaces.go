@@ -75,7 +75,7 @@ func interfaces() *Node {
 			portSecurity(),
 		),
 		// A virtual interface is there once a VLAN names it.
-		List("ve", "interface ve {id}", "id", Fixed(), Prompt("config-vif-"), routerOnly,
+		List("ve", "interface ve {id}", "id", Fixed(), Prompt("config-vif-{id}"), routerOnly,
 			Leaf("id", "", Uint(1, 4095)),
 			portName(Printed),
 			vrfForwarding(Captured),
@@ -83,7 +83,7 @@ func interfaces() *Node {
 			bandwidth(),
 			Container("ipv6", "", ipv6Address(Captured), ipv6Enable(), ipv6OSPF(Printed), trafficFilter(Typed)),
 		),
-		List("loopback", "interface loopback {id}", "id", Prompt("config-lbif-"), typed, routerOnly,
+		List("loopback", "interface loopback {id}", "id", Prompt("config-lbif-{id}"), typed, routerOnly,
 			Leaf("id", "", Uint(1, 64)),
 			vrfForwarding(Typed),
 			Container("ip", "", ipAddress(Typed), ipOSPF(Typed)),
@@ -91,7 +91,7 @@ func interfaces() *Node {
 		),
 		// GRE has no printed sample; the block is that of an IPv6 tunnel
 		// (admin guide p147). At most 64 tunnels (L3 guide p114).
-		List("tunnel", "interface tunnel {id}", "id", Prompt("config-tnif-"), printed, routerOnly,
+		List("tunnel", "interface tunnel {id}", "id", Prompt("config-tnif-{id}"), printed, routerOnly,
 			Leaf("id", "", Uint(1, 64)),
 			portName(Printed),
 			vrfForwarding(Typed),

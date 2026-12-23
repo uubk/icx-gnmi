@@ -12,7 +12,7 @@ func Lines(p plan.Plan) []session.Line {
 	for i, st := range p.Steps {
 		out[i] = session.Line{
 			Text: st.Line, Mode: session.Mode(st.Mode), Notes: st.Notes, Continuation: st.Continuation,
-			Secrets: st.Secrets, Renames: st.Renames, Host: st.Host,
+			Secrets: st.Secrets, Asks: st.Asks, Renames: st.Renames, Host: st.Host,
 		}
 		switch {
 		case st.Kind == plan.Command:

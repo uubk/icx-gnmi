@@ -14,6 +14,7 @@ import (
 	"time"
 
 	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+	"github.com/uubk/gnxi-kit/v2/testkit"
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	spb "github.com/openconfig/gnoi/system"
@@ -144,8 +145,8 @@ func serveTargets(t *testing.T, file string, syslog bool, log *slog.Logger) mult
 	t.Helper()
 	l := kit.Listeners{}
 	f := multi{}
-	p := newPKI(t)
-	args := append([]string{"-tls", p.tls}, targetsArgs(file)...)
+	p := testkit.NewPKI(t)
+	args := append([]string{"-tls", p.TLS}, targetsArgs(file)...)
 	var err error
 	if l.GNMI, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
 		t.Fatal(err)
@@ -165,7 +166,7 @@ func serveTargets(t *testing.T, file string, syslog bool, log *slog.Logger) mult
 		t.Fatal(err)
 	}
 	serving(t, o, l, log)
-	conn, err := grpc.NewClient(l.GNMI.Addr().String(), tlsDial(p.ca.pool()))
+	conn, err := grpc.NewClient(l.GNMI.Addr().String(), testkit.TLSDial(p.CA.Pool()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -431,8 +432,8 @@ func TestTargetsShareNoSyslogSender(t *testing.T) {
 
 func TestOneTargetByName(t *testing.T) {
 	file := targetsFile(t, nil, object{flagName: captureName, flagConfig: captureFile})
-	p := newPKI(t)
-	o, err := kit.ParseFlags(t.Context(), Kind(), append([]string{"-tls", p.tls}, targetsArgs(file)...), os.Stderr)
+	p := testkit.NewPKI(t)
+	o, err := kit.ParseFlags(t.Context(), Kind(), append([]string{"-tls", p.TLS}, targetsArgs(file)...), os.Stderr)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -441,7 +442,7 @@ func TestOneTargetByName(t *testing.T) {
 		t.Fatal(err)
 	}
 	serving(t, o, kit.Listeners{GNMI: lis}, slog.New(slog.DiscardHandler))
-	conn, err := grpc.NewClient(lis.Addr().String(), tlsDial(p.ca.pool()))
+	conn, err := grpc.NewClient(lis.Addr().String(), testkit.TLSDial(p.CA.Pool()))
 	if err != nil {
 		t.Fatal(err)
 	}

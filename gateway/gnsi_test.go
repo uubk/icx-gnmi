@@ -23,6 +23,7 @@ import (
 	"time"
 
 	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+	"github.com/uubk/gnxi-kit/v2/testkit"
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	apb "github.com/openconfig/gnsi/acctz"
@@ -63,7 +64,7 @@ func presented(t *testing.T, addr string) (*x509.Certificate, [][]byte) {
 
 // sign is a server certificate for the loopback address the authority
 // issues for the PEM of a CSR.
-func (a authority) sign(t *testing.T, csrPEM []byte) ([]byte, *x509.Certificate) {
+func sign(t *testing.T, a testkit.Authority, csrPEM []byte) ([]byte, *x509.Certificate) {
 	t.Helper()
 	b, _ := pem.Decode(csrPEM)
 	if b == nil {
@@ -78,7 +79,7 @@ func (a authority) sign(t *testing.T, csrPEM []byte) ([]byte, *x509.Certificate)
 		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
 		KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 	}
-	der, err := x509.CreateCertificate(rand.Reader, tmpl, a.cert, csr.PublicKey, a.key)
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, a.Cert, csr.PublicKey, a.Key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,11 +90,11 @@ func (a authority) sign(t *testing.T, csrPEM []byte) ([]byte, *x509.Certificate)
 	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), cert
 }
 
-// fileGateway serves the capture file over the TLS of p.tlsCA, with client
+// fileGateway serves the capture file over the TLS of p.TLSCA, with client
 // certificates of the role read-only, the credentials of credentialsFile and
 // gNSI, its secrets and settings in dir, and returns its address. clientCA
-// false serves the TLS of p.tls, which starts without client CAs.
-func fileGateway(t *testing.T, p pki, dir string, clientCA ...bool) string {
+// false serves the TLS of p.TLS, which starts without client CAs.
+func fileGateway(t *testing.T, p testkit.PKI, dir string, clientCA ...bool) string {
 	t.Helper()
 	secrets := filepath.Join(dir, "secrets")
 	if _, err := os.Stat(secrets); err != nil {
@@ -106,9 +107,9 @@ func fileGateway(t *testing.T, p pki, dir string, clientCA ...bool) string {
 		t.Fatal(err)
 	}
 	writeSecret(t, settings, gatewayKey, `{"gateway":{"target":[{"name":"lab","config":"`+captureFile+`"}]}}`)
-	args := []string{"-tls", p.tlsCA, "-client-cert-role", "read-only"}
+	args := []string{"-tls", p.TLSCA, "-client-cert-role", "read-only"}
 	if len(clientCA) > 0 && !clientCA[0] {
-		args = []string{"-tls", p.tls, "-client-cert-role", "read-only"}
+		args = []string{"-tls", p.TLS, "-client-cert-role", "read-only"}
 	}
 	o, err := kit.ParseFlags(t.Context(), Kind(), append(args, "-secrets", secrets, "-settings", filepath.Join(dir, "settings")), io.Discard)
 	if err != nil {
@@ -124,7 +125,7 @@ func fileGateway(t *testing.T, p pki, dir string, clientCA ...bool) string {
 
 // An unauthenticated loopback gateway still serves gNSI over TLS.
 func TestGNSILoopback(t *testing.T) {
-	p := newPKI(t)
+	p := testkit.NewPKI(t)
 	dir := t.TempDir()
 	settings, secrets := filepath.Join(dir, "settings"), filepath.Join(dir, "secrets")
 	for _, d := range []string{settings, secrets} {
@@ -133,7 +134,7 @@ func TestGNSILoopback(t *testing.T) {
 		}
 	}
 	writeSecret(t, settings, gatewayKey, `{"gateway":{"target":[{"name":"lab","config":"`+captureFile+`"}]}}`)
-	o, err := kit.ParseFlags(t.Context(), Kind(), []string{"-tls", p.tls, "-settings", settings, "-secrets", secrets}, io.Discard)
+	o, err := kit.ParseFlags(t.Context(), Kind(), []string{"-tls", p.TLS, "-settings", settings, "-secrets", secrets}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +143,7 @@ func TestGNSILoopback(t *testing.T) {
 		t.Fatal(err)
 	}
 	serving(t, o, kit.Listeners{GNMI: lis}, slog.New(slog.DiscardHandler))
-	conn, err := grpc.NewClient(lis.Addr().String(), tlsDial(p.ca.pool()))
+	conn, err := grpc.NewClient(lis.Addr().String(), testkit.TLSDial(p.CA.Pool()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,10 +162,10 @@ func TestGNSILoopback(t *testing.T) {
 // made, and the CAs it trusts for client certificates.
 func TestCertz(t *testing.T) {
 	const profile = "system_default_profile"
-	p := newPKI(t)
+	p := testkit.NewPKI(t)
 	dir := t.TempDir()
 	addr := fileGateway(t, p, dir)
-	conn, err := grpc.NewClient(addr, append(gnmitest.Targeted(captureName, auth.TargetKey), grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{RootCAs: p.ca.pool()})))...)
+	conn, err := grpc.NewClient(addr, append(gnmitest.Targeted(captureName, auth.TargetKey), grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{RootCAs: p.CA.Pool()})))...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +220,7 @@ func TestCertz(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GenerateCSR: %v", err)
 		}
-		certPEM, cert := p.ca.sign(t, resp.GetGeneratedCsr().GetCertificateSigningRequest().GetCertificateSigningRequest())
+		certPEM, cert := sign(t, p.CA, resp.GetGeneratedCsr().GetCertificateSigningRequest().GetCertificateSigningRequest())
 		chain := &cpb.Entity{Version: version, CreatedOn: uint64(time.Now().Unix()), Entity: &cpb.Entity_CertificateChain{CertificateChain: &cpb.CertificateChain{
 			Certificate: &cpb.Certificate{Type: cpb.CertificateType_CERTIFICATE_TYPE_X509, Encoding: cpb.CertificateEncoding_CERTIFICATE_ENCODING_PEM,
 				CertificateType: &cpb.Certificate_RawCertificate{RawCertificate: certPEM},
@@ -283,7 +284,7 @@ func TestCertz(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	certPEM, _ := p.ca.sign(t, resp.GetGeneratedCsr().GetCertificateSigningRequest().GetCertificateSigningRequest())
+	certPEM, _ := sign(t, p.CA, resp.GetGeneratedCsr().GetCertificateSigningRequest().GetCertificateSigningRequest())
 	again := &cpb.Entity{Version: "v2", Entity: &cpb.Entity_CertificateChain{CertificateChain: &cpb.CertificateChain{
 		Certificate: &cpb.Certificate{Type: cpb.CertificateType_CERTIFICATE_TYPE_X509, Encoding: cpb.CertificateEncoding_CERTIFICATE_ENCODING_PEM,
 			CertificateType: &cpb.Certificate_RawCertificate{RawCertificate: certPEM},
@@ -299,27 +300,27 @@ func TestCertz(t *testing.T) {
 	}
 	bundle := &cpb.Entity{Version: "ca2", Entity: &cpb.Entity_TrustBundle{TrustBundle: &cpb.CertificateChain{
 		Certificate: &cpb.Certificate{Type: cpb.CertificateType_CERTIFICATE_TYPE_X509, Encoding: cpb.CertificateEncoding_CERTIFICATE_ENCODING_DER,
-			CertificateType: &cpb.Certificate_RawCertificate{RawCertificate: p.other.cert.Raw}}}}}
+			CertificateType: &cpb.Certificate_RawCertificate{RawCertificate: p.Other.Cert.Raw}}}}}
 	if _, err := exchange(s, upload(false, bundle)); err != nil {
 		t.Fatalf("upload of a trust bundle: %v", err)
 	}
 	if _, err := exchange(s, finalize); !errors.Is(err, io.EOF) {
 		t.Fatalf("Finalize: %v", err)
 	}
-	trusts := func(cas [][]byte, a authority) bool {
+	trusts := func(cas [][]byte, a testkit.Authority) bool {
 		for _, ca := range cas {
-			if bytes.Equal(ca, a.cert.RawSubject) {
+			if bytes.Equal(ca, a.Cert.RawSubject) {
 				return true
 			}
 		}
 		return false
 	}
-	if got, cas := presented(t, addr); !got.Equal(kept) || !trusts(cas, p.other) || trusts(cas, p.ca) {
+	if got, cas := presented(t, addr); !got.Equal(kept) || !trusts(cas, p.Other) || trusts(cas, p.CA) {
 		t.Errorf("after the trust bundle: certificate kept %t, CAs %q", got.Equal(kept), cas)
 	}
 
 	// A restart serves what was finalized.
-	if got, cas := presented(t, fileGateway(t, p, dir)); !got.Equal(kept) || !trusts(cas, p.other) {
+	if got, cas := presented(t, fileGateway(t, p, dir)); !got.Equal(kept) || !trusts(cas, p.Other) {
 		t.Errorf("after a restart: certificate kept %t, CAs %q", got.Equal(kept), cas)
 	}
 
@@ -335,7 +336,7 @@ func TestCertz(t *testing.T) {
 	}
 	expiredDER, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{SerialNumber: big.NewInt(7), IPAddresses: []net.IP{net.IPv4(127, 0, 0, 1)},
 		NotBefore: time.Now().Add(-2 * time.Hour), NotAfter: time.Now().Add(-time.Hour), ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}},
-		p.ca.cert, &key.PublicKey, p.ca.key)
+		p.CA.Cert, &key.PublicKey, p.CA.Key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -349,11 +350,11 @@ func TestCertz(t *testing.T) {
 	}
 	weakDER, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{SerialNumber: big.NewInt(8), IPAddresses: []net.IP{net.IPv4(127, 0, 0, 1)},
 		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour), ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}},
-		p.ca.cert, &weak.PublicKey, p.ca.key)
+		p.CA.Cert, &weak.PublicKey, p.CA.Key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	clientCert := p.ca.issue(t, "client", false)
+	clientCert := p.CA.Issue(t, "client", false)
 	clientKey, err := x509.MarshalPKCS8PrivateKey(clientCert.PrivateKey)
 	if err != nil {
 		t.Fatal(err)
@@ -384,17 +385,17 @@ func TestCertz(t *testing.T) {
 
 	// An admin token can install the first client CA. The certificate
 	// cannot authenticate until the upload adds its CA to new handshakes.
-	q := newPKI(t)
+	q := testkit.NewPKI(t)
 	bootstrap := fileGateway(t, q, t.TempDir(), false)
-	plain, err := grpc.NewClient(bootstrap, tlsDial(q.ca.pool()))
+	plain, err := grpc.NewClient(bootstrap, testkit.TLSDial(q.CA.Pool()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { plain.Close() })
-	viewer := p.other.issue(t, "viewer", false)
+	viewer := p.Other.Issue(t, "viewer", false)
 	checkViewer := func(want codes.Code) {
 		t.Helper()
-		client := dial(t, bootstrap, captureName, q.ca.pool(), client{cert: &viewer})
+		client := dial(t, bootstrap, captureName, q.CA.Pool(), client{cert: &viewer})
 		if _, err := client.Capabilities(t.Context(), &gpb.CapabilityRequest{}); status.Code(err) != want {
 			t.Fatalf("client certificate: %v; want %v", err, want)
 		}
@@ -552,17 +553,17 @@ func gnsiGateway(t *testing.T, sw *sim.Switch, user string) (*grpc.ClientConn, *
 	target := listen(t, sw, sim.SSHOptions{User: user, Password: switchPassword})
 	secrets := credentialsFile(t, "token root admin "+tokenAdmin)
 	writeSecret(t, secrets, switchPasswordKey, switchPassword+"\n")
-	p := newPKI(t)
+	p := testkit.NewPKI(t)
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	serving(t, kit.Options{
-		Name: "sw1", Places: kitaccess.Flags{TLS: p.tls, Secrets: secrets, Settings: t.TempDir()},
+		Name: "sw1", Places: kitaccess.Flags{TLS: p.TLS, Secrets: secrets, Settings: t.TempDir()},
 		Reach:  reach.Flags{Target: reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())}, CommandTimeout: 5 * time.Second},
 		Reread: time.Hour,
 	}, kit.Listeners{GNMI: lis}, slog.New(slog.DiscardHandler))
-	conn, err := grpc.NewClient(lis.Addr().String(), append(gnmitest.Targeted("sw1", auth.TargetKey), grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{RootCAs: p.ca.pool()})))...)
+	conn, err := grpc.NewClient(lis.Addr().String(), append(gnmitest.Targeted("sw1", auth.TargetKey), grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{RootCAs: p.CA.Pool()})))...)
 	if err != nil {
 		t.Fatal(err)
 	}

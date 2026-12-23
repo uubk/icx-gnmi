@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/fake"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
@@ -249,7 +250,7 @@ func (s *Switch) Reads() int {
 // method Quiet returns a channel that is closed once the switch waits for
 // input and everything it sent has been read.
 func (s *Switch) Conn(prefix string) io.ReadWriteCloser {
-	client, server := newPipe()
+	client, server := fake.Pipe()
 	go func() {
 		defer server.Close()
 		// An error only ends the connection.

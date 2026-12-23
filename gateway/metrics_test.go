@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/uubk/gnxi-kit/v2/cli/oper"
+	"github.com/uubk/gnxi-kit/v2/testkit"
 
 	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
 
@@ -84,7 +85,7 @@ const tokenElsewhere = "tok-elsewhere-4d1f8a27"
 // and the metrics, and reads the switch once: no read is due again within
 // the test. It returns the gateway's addresses for gNMI and metrics, and
 // where the syslog messages go.
-func metricsGateway(t *testing.T, p pki, sw *sim.Switch) (gnmiAddr, metricsAddr string, syslogAddr net.Addr, name string) {
+func metricsGateway(t *testing.T, p testkit.PKI, sw *sim.Switch) (gnmiAddr, metricsAddr string, syslogAddr net.Addr, name string) {
 	t.Helper()
 	target := listen(t, sw, sim.SSHOptions{User: "admin", Password: "pw"})
 	secrets := switchSecrets(t, "pw\n")
@@ -105,7 +106,7 @@ func metricsGateway(t *testing.T, p pki, sw *sim.Switch) (gnmiAddr, metricsAddr 
 	}
 	writeSecret(t, secrets, kitaccess.CredentialsKey, credentialsText("token elsewhere read-only "+tokenElsewhere+" targets=elsewhere"))
 	serving(t, kit.Options{
-		Places: kitaccess.Flags{TLS: p.tls, Secrets: secrets},
+		Places: kitaccess.Flags{TLS: p.TLS, Secrets: secrets},
 		Reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: "admin", Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			CommandTimeout: 5 * time.Second,
@@ -139,7 +140,7 @@ func settled(t *testing.T, addr, target string) {
 // gateway holds in memory: the switch is typed nothing for it.
 func TestScrapeTypesNothing(t *testing.T) {
 	sw := routerSwitch(t)
-	_, addr, _, _ := metricsGateway(t, newPKI(t), sw)
+	_, addr, _, _ := metricsGateway(t, testkit.NewPKI(t), sw)
 	target := ""
 	await(t, addr, "no target", func(text string) bool {
 		m := regexp.MustCompile(`icx_gnmi_config_loaded\{target="([^"]+)"\}`).FindStringSubmatch(text)
@@ -185,9 +186,9 @@ func TestMetrics(t *testing.T) {
 	const refused = "no lldp run"
 	sw := routerSwitch(t)
 	sw.Responses = map[string]sim.Response{refused: {Output: "Error - refused for the test", Reject: true}}
-	p := newPKI(t)
+	p := testkit.NewPKI(t)
 	gnmiAddr, addr, syslogAddr, name := metricsGateway(t, p, sw)
-	roots := p.ca.pool()
+	roots := p.CA.Pool()
 	rw := dial(t, gnmiAddr, name, roots, client{md: bearerToken(tokenWrite)})
 	ro := dial(t, gnmiAddr, name, roots, client{md: bearerToken(tokenRead)})
 	anon := dial(t, gnmiAddr, name, roots, client{})

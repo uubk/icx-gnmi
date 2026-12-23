@@ -16,6 +16,7 @@ import (
 	"time"
 
 	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+	"github.com/uubk/gnxi-kit/v2/testkit"
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	"google.golang.org/grpc"
@@ -195,10 +196,10 @@ func debugLog(w io.Writer) *slog.Logger {
 // Each way to authenticate alone, both together, and none: who is let in to
 // which call, and that no secret is logged or sent back.
 func TestAccess(t *testing.T) {
-	p := newPKI(t)
-	ops, viewer := p.ca.issue(t, "ops", false), p.ca.issue(t, "viewer", false)
-	stranger := p.other.issue(t, "ops", false)
-	secure := kit.Options{Config: captureFile, Poll: time.Hour, Places: kitaccess.Flags{TLS: p.tls, Settings: t.TempDir(), Secrets: t.TempDir()}}
+	p := testkit.NewPKI(t)
+	ops, viewer := p.CA.Issue(t, "ops", false), p.CA.Issue(t, "viewer", false)
+	stranger := p.Other.Issue(t, "ops", false)
+	secure := kit.Options{Config: captureFile, Poll: time.Hour, Places: kitaccess.Flags{TLS: p.TLS, Settings: t.TempDir(), Secrets: t.TempDir()}}
 	with := func(change func(o *kit.Options)) kit.Options {
 		o := secure
 		change(&o)
@@ -215,7 +216,7 @@ func TestAccess(t *testing.T) {
 		{
 			name: "certificates named in a file",
 			o: with(func(o *kit.Options) {
-				o.Places.TLS, o.Places.CertRole, o.Places.Secrets = p.tlsCA, auth.ReadOnly, certs
+				o.Places.TLS, o.Places.CertRole, o.Places.Secrets = p.TLSCA, auth.ReadOnly, certs
 			}),
 			clients: []client{
 				{name: "a named certificate", cert: &ops, want: readWrite},
@@ -230,7 +231,7 @@ func TestAccess(t *testing.T) {
 		},
 		{
 			name: "certificates without a file",
-			o:    with(func(o *kit.Options) { o.Places.TLS, o.Places.CertRole = p.tlsCA, auth.ReadWrite }),
+			o:    with(func(o *kit.Options) { o.Places.TLS, o.Places.CertRole = p.TLSCA, auth.ReadWrite }),
 			clients: []client{
 				{name: "a certificate", cert: &viewer, want: readWrite},
 				{name: "a certificate and a token nobody asks for", cert: &viewer, md: bearerToken(tokenUnknown), want: readWrite},
@@ -257,7 +258,7 @@ func TestAccess(t *testing.T) {
 		{
 			name: "certificates and tokens",
 			o: with(func(o *kit.Options) {
-				o.Places.TLS, o.Places.Secrets = p.tlsCA, credentialsFile(t, "cert ops read-write")
+				o.Places.TLS, o.Places.Secrets = p.TLSCA, credentialsFile(t, "cert ops read-write")
 			}),
 			clients: []client{
 				{name: "a named certificate", cert: &ops, want: readWrite},
@@ -274,7 +275,7 @@ func TestAccess(t *testing.T) {
 		{
 			name: "tokens over certificates that are required",
 			o: with(func(o *kit.Options) {
-				o.Places.TLS, o.Places.CertRole, o.Places.Secrets, o.Places.RequireCert = p.tlsCA, auth.ReadOnly, credentialsFile(t), true
+				o.Places.TLS, o.Places.CertRole, o.Places.Secrets, o.Places.RequireCert = p.TLSCA, auth.ReadOnly, credentialsFile(t), true
 			}),
 			clients: []client{
 				{name: "a token without a certificate", md: bearerToken(tokenWrite), want: noTLS},
@@ -298,7 +299,7 @@ func TestAccess(t *testing.T) {
 				t.Fatal(err)
 			}
 			serving(t, c.o, kit.Listeners{GNMI: lis}, debugLog(&log))
-			roots := p.ca.pool()
+			roots := p.CA.Pool()
 			for _, cl := range c.clients {
 				errs := calls(t, dial(t, lis.Addr().String(), fixtureName(c.o), roots, cl))
 				for i, err := range errs {
@@ -331,8 +332,8 @@ func TestAccess(t *testing.T) {
 // logged: one without the certificate the gateway requires, and one with a
 // certificate of another CA.
 func TestHandshakeRefused(t *testing.T) {
-	p := newPKI(t)
-	stranger := p.other.issue(t, "ops", false)
+	p := testkit.NewPKI(t)
+	stranger := p.Other.Issue(t, "ops", false)
 	l := kit.Listeners{}
 	var err error
 	if l.GNMI, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
@@ -342,10 +343,10 @@ func TestHandshakeRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	var log syncLog
-	serving(t, kit.Options{Config: captureFile, Poll: time.Hour, Places: kitaccess.Flags{TLS: p.tlsCA, CertRole: auth.ReadOnly}},
+	serving(t, kit.Options{Config: captureFile, Poll: time.Hour, Places: kitaccess.Flags{TLS: p.TLSCA, CertRole: auth.ReadOnly}},
 		l, debugLog(&log))
 	for _, cert := range []*tls.Certificate{nil, &stranger} {
-		cfg := &tls.Config{RootCAs: p.ca.pool(), MinVersion: tls.VersionTLS12, NextProtos: []string{"h2"},
+		cfg := &tls.Config{RootCAs: p.CA.Pool(), MinVersion: tls.VersionTLS12, NextProtos: []string{"h2"},
 			GetClientCertificate: func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
 				if cert == nil {
 					return &tls.Certificate{}, nil
@@ -375,7 +376,7 @@ func TestHandshakeRefused(t *testing.T) {
 
 // What the gateway refuses to start with.
 func TestAccessRefused(t *testing.T) {
-	tlsDir, tlsCA := t.TempDir(), newPKI(t).tlsCA
+	tlsDir, tlsCA := t.TempDir(), testkit.NewPKI(t).TLSCA
 	creds := credentialsFile(t)
 	settings := filepath.Dir(targetsFile(t, nil, object{flagName: captureName, flagConfig: captureFile}))
 	secured := "-tls " + tlsDir + " "
@@ -433,14 +434,14 @@ func TestAccessRefused(t *testing.T) {
 		t.Errorf("without -listen the gateway listens on %q and serves metrics on %q, %v", o.Places.Listen, o.MetricsListen, err)
 	}
 
-	p := newPKI(t)
+	p := testkit.NewPKI(t)
 	// file is a TLS directory with the key of the name alone.
 	file := func(name, text string) string {
 		dir := t.TempDir()
 		writeSecret(t, dir, name, text)
 		return dir
 	}
-	secure := kit.Options{Config: captureFile, Poll: time.Hour, Places: kitaccess.Flags{TLS: p.tls, Settings: t.TempDir(), Secrets: t.TempDir()}}
+	secure := kit.Options{Config: captureFile, Poll: time.Hour, Places: kitaccess.Flags{TLS: p.TLS, Settings: t.TempDir(), Secrets: t.TempDir()}}
 	files := []struct {
 		name   string
 		change func(o *kit.Options)
@@ -449,7 +450,7 @@ func TestAccessRefused(t *testing.T) {
 		{"credentials without a line", func(o *kit.Options) { o.Places.Secrets = secretsWith(t, "# nobody\n") }, "hold no line"},
 		{"a line in error", func(o *kit.Options) { o.Places.Secrets = secretsWith(t, "token a read-only\n") }, "line 1"},
 		{"cert lines without a CA", func(o *kit.Options) { o.Places.Secrets = secretsWith(t, "cert ops read-write\n") }, "need the CAs ca.crt"},
-		{"a CA and no role for a certificate", func(o *kit.Options) { o.Places.TLS = p.tlsCA }, "no certificate has a role"},
+		{"a CA and no role for a certificate", func(o *kit.Options) { o.Places.TLS = p.TLSCA }, "no certificate has a role"},
 		{"a CA without a certificate", func(o *kit.Options) { o.Places.TLS, o.Places.CertRole = file(store.CAKey, "nothing\n"), auth.ReadOnly }, "ca.crt"},
 		{"a certificate without its key", func(o *kit.Options) { o.Places.TLS = file(store.TLSCertKey, "nothing\n") }, "go together"},
 	}
@@ -484,21 +485,21 @@ func TestSetNamesCaller(t *testing.T) {
 	target := listen(t, sw, sim.SSHOptions{User: "admin", Password: "pw"})
 	secrets := credentialsFile(t)
 	writeSecret(t, secrets, switchPasswordKey, "pw\n")
-	p := newPKI(t)
+	p := testkit.NewPKI(t)
 	var log syncLog
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	serving(t, kit.Options{
-		Places: kitaccess.Flags{TLS: p.tls, Secrets: secrets},
+		Places: kitaccess.Flags{TLS: p.TLS, Secrets: secrets},
 		Reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: "admin", Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			CommandTimeout: 5 * time.Second,
 		},
 		Reread: time.Hour,
 	}, kit.Listeners{GNMI: lis}, debugLog(&log))
-	roots := p.ca.pool()
+	roots := p.CA.Pool()
 	ansible := dial(t, lis.Addr().String(), target.Addr(), roots, client{md: bearerToken(tokenWrite)})
 	alice := dial(t, lis.Addr().String(), target.Addr(), roots, client{md: userPassword("alice", passAlice)})
 	telegraf := dial(t, lis.Addr().String(), target.Addr(), roots, client{md: bearerToken(tokenRead)})

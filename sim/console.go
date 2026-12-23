@@ -9,6 +9,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/uubk/gnxi-kit/v2/cli/fake"
 )
 
 // What the serial console prints. An ICX6430 on 08.0.30u showed the login
@@ -90,7 +92,7 @@ const bitsPerChar = 10
 // is. Its method Quiet works as that of a Conn; a console that keeps time
 // (ConsoleBaud) has none, as a serial line.
 func (c *Console) Attach() io.ReadWriteCloser {
-	client, server := newPipe()
+	client, server := fake.Pipe()
 	c.uart.attach(server)
 	if c.uart.pace > 0 {
 		return struct{ io.ReadWriteCloser }{client}
@@ -102,7 +104,7 @@ func (c *Console) Attach() io.ReadWriteCloser {
 // returns once the switch waits for more. It is for a console that keeps
 // no time.
 func (c *Console) Type(text string) {
-	rw, server := newPipe()
+	rw, server := fake.Pipe()
 	c.uart.attach(server)
 	defer rw.Close()
 	done := make(chan struct{})

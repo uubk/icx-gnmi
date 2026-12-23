@@ -12,6 +12,7 @@ import (
 	"time"
 
 	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+	"github.com/uubk/gnxi-kit/v2/testkit"
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	"golang.org/x/crypto/ssh"
@@ -58,14 +59,14 @@ func start(t *testing.T, o kit.Options, messages net.PacketConn) gpb.GNMIClient 
 // startLogged is start with the gateway logging to log.
 func startLogged(t *testing.T, o kit.Options, messages net.PacketConn, log *slog.Logger) gpb.GNMIClient {
 	t.Helper()
-	p := newPKI(t)
-	o.Places.TLS = p.tls
+	p := testkit.NewPKI(t)
+	o.Places.TLS = p.TLS
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	serving(t, o, kit.Listeners{GNMI: lis, Syslog: messages}, log)
-	conn, err := grpc.NewClient(lis.Addr().String(), append(gnmitest.Targeted(fixtureName(o), auth.TargetKey), tlsDial(p.ca.pool()))...)
+	conn, err := grpc.NewClient(lis.Addr().String(), append(gnmitest.Targeted(fixtureName(o), auth.TargetKey), testkit.TLSDial(p.CA.Pool()))...)
 	if err != nil {
 		t.Fatal(err)
 	}

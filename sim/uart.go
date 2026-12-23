@@ -4,6 +4,8 @@ import (
 	"io"
 	"sync"
 	"time"
+
+	"github.com/uubk/gnxi-kit/v2/cli/fake"
 )
 
 // uart is the switch's end of the console line: what it writes goes to the
@@ -17,7 +19,7 @@ import (
 type uart struct {
 	mu     sync.Mutex
 	cond   *sync.Cond
-	end    *pipeEnd
+	end    *fake.End
 	closed bool
 
 	pace time.Duration
@@ -66,7 +68,7 @@ func newUART(pace time.Duration, framed func(text string) string) *uart {
 	return u
 }
 
-func (u *uart) attach(end *pipeEnd) {
+func (u *uart) attach(end *fake.End) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.end != nil {
@@ -80,7 +82,7 @@ func (u *uart) attach(end *pipeEnd) {
 }
 
 // listen takes what is typed on end of a paced line until end closes.
-func (u *uart) listen(end *pipeEnd) {
+func (u *uart) listen(end *fake.End) {
 	buf := make([]byte, 256)
 	for {
 		n, err := end.Read(buf)

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+	"github.com/uubk/gnxi-kit/v2/testkit"
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	ospb "github.com/openconfig/gnoi/os"
@@ -86,8 +87,8 @@ type operated struct {
 func serveOperated(t *testing.T, authed bool, defaults object, targets ...object) operated {
 	t.Helper()
 	file := targetsFile(t, defaults, targets...)
-	p := newPKI(t)
-	args := append([]string{"-tls", p.tls}, targetsArgs(file)...)
+	p := testkit.NewPKI(t)
+	args := append([]string{"-tls", p.TLS}, targetsArgs(file)...)
 	if authed {
 		writeSecret(t, args[len(args)-1], kitaccess.CredentialsKey, credentialsText("token root admin "+tokenAdmin, "token ops-a admin "+tokenOfA+" targets=a,x*"))
 	}
@@ -104,7 +105,7 @@ func serveOperated(t *testing.T, authed bool, defaults object, targets ...object
 	}
 	log := &lockedBuffer{}
 	serving(t, o, l, slog.New(slog.NewTextHandler(log, nil)))
-	opts := []grpc.DialOption{tlsDial(p.ca.pool())}
+	opts := []grpc.DialOption{testkit.TLSDial(p.CA.Pool())}
 	if s := o.Targets; len(s) == 1 {
 		opts = append(opts, gnmitest.Targeted(s[0].Name, auth.TargetKey)...)
 	}

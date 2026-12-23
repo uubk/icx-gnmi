@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gnoi"
+
 	spb "github.com/openconfig/gnoi/system"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -36,31 +38,16 @@ const (
 // The switch prints the hops when it is done; they are
 // sent then, after a response that names the destination: one response
 // for each probe of a hop.
-func (y *system) Traceroute(req *spb.TracerouteRequest, stream spb.System_TracerouteServer) error {
-	ctx := stream.Context()
-	t := y.s.target
-	p, err := tracerouteProbe(req, t.Switch.Image())
+func (p Probes) Traceroute(_ *kit.Target, req *spb.TracerouteRequest) (kit.Probe, func(string) ([]*spb.TracerouteResponse, error), error) {
+	probe, err := tracerouteProbe(req, p.Switch.Image())
 	if err != nil {
-		return err
+		return kit.Probe{}, nil, err
 	}
-	text, err := run(ctx, t, p)
-	if err != nil {
-		return err
-	}
-	resps, err := parseTraceroute(text)
-	if err != nil {
-		return err
-	}
-	for _, r := range resps {
-		if err := stream.Send(r); err != nil {
-			return err
-		}
-	}
-	return nil
+	return probe, parseTraceroute, nil
 }
 
 // tracerouteProbe is the command of req to a switch that runs img.
-func tracerouteProbe(req *spb.TracerouteRequest, img conf.Image) (probe, error) {
+func tracerouteProbe(req *spb.TracerouteRequest, img conf.Image) (kit.Probe, error) {
 	first, last, wait := int64(req.GetInitialTtl()), int64(req.GetMaxTtl()), time.Duration(req.GetWait())
 	if first == 0 {
 		first = tracerouteMinTTL
@@ -70,40 +57,40 @@ func tracerouteProbe(req *spb.TracerouteRequest, img conf.Image) (probe, error) 
 	}
 	switch {
 	case last < 0:
-		return probe{}, status.Error(codes.InvalidArgument, "the switch traces up to a TTL: a max_ttl of -1 is not supported")
+		return kit.Probe{}, status.Error(codes.InvalidArgument, "the switch traces up to a TTL: a max_ttl of -1 is not supported")
 	case first > tracerouteTTLs || last > tracerouteTTLs || first > last:
-		return probe{}, status.Errorf(codes.InvalidArgument, "TTLs from %d to %d; the switch sends 1 to %d", first, last, tracerouteTTLs)
+		return kit.Probe{}, status.Errorf(codes.InvalidArgument, "TTLs from %d to %d; the switch sends 1 to %d", first, last, tracerouteTTLs)
 	case wait < 0 || wait > tracerouteMaxWait:
-		return probe{}, status.Errorf(codes.InvalidArgument, "a wait of %v; the switch waits up to %v", wait, tracerouteMaxWait)
+		return kit.Probe{}, status.Errorf(codes.InvalidArgument, "a wait of %v; the switch waits up to %v", wait, tracerouteMaxWait)
 	case req.GetDoNotFragment():
-		return probe{}, status.Error(codes.InvalidArgument, "the switch does not set the do not fragment bit of a traceroute")
+		return kit.Probe{}, status.Error(codes.InvalidArgument, "the switch does not set the do not fragment bit of a traceroute")
 	case req.GetL4Protocol() == spb.TracerouteRequest_TCP:
 		// The switch sends probes of its own kind; ICMP, the default of
 		// the request, is taken for it, and so is UDP.
-		return probe{}, status.Error(codes.InvalidArgument, "the switch does not trace with TCP")
+		return kit.Probe{}, status.Error(codes.InvalidArgument, "the switch does not trace with TCP")
 	}
 	if wait == 0 {
 		wait = tracerouteWait
 	}
-	wait, timeout, err := bounded((last-first+1)*tracerouteProbes, wait, time.Second)
+	wait, timeout, err := kit.Bounded((last-first+1)*tracerouteProbes, wait, time.Second)
 	if err != nil {
-		return probe{}, err
+		return kit.Probe{}, err
 	}
 	words, src, err := located(img, req.GetNetworkInstance(), req.GetDestination(), req.GetSource(), "source-ip", req.GetL3Protocol())
 	if err != nil {
-		return probe{}, err
+		return kit.Probe{}, err
 	}
 	if req.GetDoNotResolve() {
 		words = append(words, "numeric")
 	} else {
 		// The switch looks up the name of each hop: that takes what is
-		// left up to probeLimit.
-		timeout = min(timeout+time.Duration(last-first+1)*tracerouteLookup, probeLimit)
+		// left up to kit.ProbeLimit.
+		timeout = min(timeout+time.Duration(last-first+1)*tracerouteLookup, kit.ProbeLimit)
 	}
 	words = append(words, "minttl", strconv.FormatInt(first, 10), "maxttl", strconv.FormatInt(last, 10),
 		"timeout", strconv.FormatInt(int64(wait/time.Second), 10))
 	words = append(words, src...)
-	return probe{command: session.CmdTraceroute + " " + strings.Join(words, " "), timeout: timeout}, nil
+	return kit.Probe{Command: session.CmdTraceroute + " " + strings.Join(words, " "), Timeout: timeout}, nil
 }
 
 var (

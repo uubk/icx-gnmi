@@ -114,9 +114,3 @@ func (s *Switch) heldSNMPKeys(ctx context.Context, desired, before conf.Tree) (c
 	}
 	return desired, nil
 }
-
-// StateModule names the YANG module of the state tree, which
-// yang/icx-gnmi-state.yang holds.
-func StateModule() conf.Module {
-	return core.StateModule("icx-gnmi", "icxs", fastiron.Organization)
-}

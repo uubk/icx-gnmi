@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"testing"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
@@ -16,8 +18,8 @@ func TestOwnYANGCurrent(t *testing.T) {
 		module conf.Module
 		text   string
 	}{
-		{OwnModule(), conf.DataYANG(OwnModule(), OwnGrammar())},
-		{StatusModule(), conf.StateYANG(StatusModule(), StatusGrammar())},
+		{Kind().OwnModule(), conf.DataYANG(Kind().OwnModule(), Kind().OwnGrammar())},
+		{Kind().StatusModule(), conf.StateYANG(Kind().StatusModule(), kit.StatusGrammar())},
 	} {
 		file := "../yang/" + m.module.Name + ".yang"
 		want, err := os.ReadFile(file)

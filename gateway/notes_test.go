@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
@@ -31,13 +33,13 @@ func TestSwitchNotesAndOverwrites(t *testing.T) {
 	sw := &sim.Switch{Hostname: "sw", RunningConfig: string(text), Grammar: fastiron.Grammar(), Notes: true}
 	target := listen(t, sw, sim.SSHOptions{User: user, Password: password})
 	secrets := switchSecrets(t, password)
-	c := start(t, options{
-		places: kitaccess.Flags{Secrets: secrets},
-		reach: reach.Flags{
+	c := start(t, kit.Options{
+		Places: kitaccess.Flags{Secrets: secrets},
+		Reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			CommandTimeout: 5 * time.Second,
 		},
-		reread: time.Hour,
+		Reread: time.Hour,
 	}, nil)
 	getHostname(t, c)
 

@@ -39,7 +39,6 @@ go_test(
         "snmp_test.go",
         "stale_test.go",
         "state_test.go",
-        "yang_test.go",
     ],
     data = [
         "//fastiron:testdata",

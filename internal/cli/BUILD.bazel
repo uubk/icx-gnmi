@@ -15,6 +15,7 @@ go_library(
         "//gateway",
         "//state",
         "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/gateway",
         "@gnxi_kit//cli/plan",
     ],
 )
@@ -29,6 +30,7 @@ go_test(
         "//gateway",
         "//state",
         "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/gateway",
         "@gnxi_kit//cli/plan",
     ],
 )

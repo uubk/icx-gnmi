@@ -104,7 +104,7 @@ func newBench(t *testing.T, running string, opts device.Options, setup func(*ben
 		<-done
 	})
 	b.c = gnmitest.Serve(t, gnmi.NewServer(gnmi.Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: b.dev}, slogDiscard,
-		gnmi.Model{Root: core.StateGrammar(), Module: device.StateModule(), Source: b.dev.State()}))
+		gnmi.Model{Root: core.StateGrammar(), Module: core.StateModule("icx-gnmi", "icxs", fastiron.Organization), Source: b.dev.State()}))
 	return b
 }
 

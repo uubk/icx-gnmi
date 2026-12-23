@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
@@ -67,15 +69,15 @@ func TestSecretsStayOut(t *testing.T) {
 	writeSecret(t, held, "enable", enable+"\n")
 	record := filepath.Join(dir, "transcripts")
 	var logged lockedBuffer
-	c := startLogged(t, options{
-		places: kitaccess.Flags{Secrets: held},
-		reach: reach.Flags{
+	c := startLogged(t, kit.Options{
+		Places: kitaccess.Flags{Secrets: held},
+		Reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			EnablePassword: "enable",
 			CommandTimeout: 5 * time.Second,
 		},
-		reread: time.Hour,
-		record: record,
+		Reread: time.Hour,
+		Record: record,
 	}, nil, slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	getHostname(t, c)
 

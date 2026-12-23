@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/gnxi-kit/v2/cli/plan"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
@@ -123,9 +125,9 @@ func TestGenerate(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		fastiron.YANGModule().Name:  conf.YANG(fastiron.YANGModule(), fastiron.Grammar()),
-		gateway.OwnModule().Name:    conf.DataYANG(gateway.OwnModule(), gateway.OwnGrammar()),
-		gateway.StatusModule().Name: conf.StateYANG(gateway.StatusModule(), gateway.StatusGrammar()),
+		fastiron.YANGModule().Name:         conf.YANG(fastiron.YANGModule(), fastiron.Grammar()),
+		gateway.Kind().OwnModule().Name:    conf.DataYANG(gateway.Kind().OwnModule(), gateway.Kind().OwnGrammar()),
+		gateway.Kind().StatusModule().Name: conf.StateYANG(gateway.Kind().StatusModule(), kit.StatusGrammar()),
 	}
 	for _, a := range state.Areas(state.Options{}) {
 		var text strings.Builder

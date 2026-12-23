@@ -3,7 +3,6 @@ package gateway
 import (
 	"bytes"
 	"encoding/json"
-	"flag"
 	"log/slog"
 	"os"
 	"slices"
@@ -12,6 +11,10 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	"google.golang.org/grpc/codes"
@@ -23,49 +26,8 @@ import (
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
+	"github.com/uubk/icx-gnmi/v2/state"
 )
-
-func TestParseStateFlags(t *testing.T) {
-	const sw = "-switch 192.0.2.1 -user admin -password-secret pw -host-key k -save=false "
-	const all = "interfaces,lldp,mac,poe,hardware,bgp,ospf,vlans,stp,neighbors,routes,system,multicast,loop-detection"
-	cases := []struct {
-		args string
-		// areas is the value of -state as parsed, err part of the error.
-		areas, err string
-	}{
-		{sw, all, ""},
-		{sw + "-state all", all, ""},
-		{sw + "-state none", "none", ""},
-		{sw + "-state interfaces=30s,lldp -state-timeout 20s -state-detail-every 0 -state-max-macs 100", "interfaces=30s,lldp", ""},
-		{sw + "-state routes=5m,loop-detection -state-max-routes 0", "routes=5m0s,loop-detection", ""},
-		{sw + "-state interfaces,qos", "", "no area of state"},
-		{sw + "-state lldp,lldp", "", "named twice"},
-		{sw + "-state lldp=10ms", "", "at least 1s"},
-		{sw + "-state lldp=soon", "", "not a duration"},
-		{sw + "-state-timeout 0s", "", "-state-timeout must be positive"},
-		{sw + "-state-detail-every -1", "", "-state-detail-every"},
-		{sw + "-state-max-macs -1", "", "-state-max-macs"},
-		{sw + "-state-max-routes -1", "", "-state-max-routes"},
-		{"-config c", "none", ""},
-		{"-config c -state lldp", "", "-state is for a switch"},
-	}
-	for _, c := range cases {
-		var o options
-		fs := targetFlags(&o)
-		err := fs.Parse(strings.Fields(c.args))
-		if err == nil {
-			set := map[string]bool{}
-			fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
-			err = checkTarget(&o, set)
-		}
-		if c.err == "" && err != nil || c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)) {
-			t.Errorf("parseFlags(t.Context(), %q) = %v; want %q", c.args, err, c.err)
-		}
-		if c.err == "" && o.state.String() != c.areas {
-			t.Errorf("parseFlags(t.Context(), %q): areas %s; want %s", c.args, o.state.String(), c.areas)
-		}
-	}
-}
 
 // statePoll is the time between two reads of an area in the tests.
 const statePoll = 30 * time.Millisecond
@@ -76,21 +38,20 @@ func stateGateway(t *testing.T, sw *sim.Switch, log *slog.Logger) gpb.GNMIClient
 	t.Helper()
 	target := listen(t, sw, sim.SSHOptions{User: "admin", Password: "pw"})
 	secrets := switchSecrets(t, "pw\n")
-	areas := allAreas()
+	areas := kit.AllAreas(Kind())
 	for i := range areas {
-		areas[i].interval = statePoll
+		areas[i].Interval = statePoll
 	}
-	return startLogged(t, options{
-		places: kitaccess.Flags{Secrets: secrets},
-		reach: reach.Flags{
+	return startLogged(t, kit.Options{
+		Places: kitaccess.Flags{Secrets: secrets},
+		Reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: "admin", Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			CommandTimeout: 5 * time.Second,
 		},
-		reread:       time.Hour,
-		state:        areas,
-		stateTimeout: 5 * time.Second,
-		stateDetail:  1,
-		stateMaxMACs: 100,
+		Reread:       time.Hour,
+		State:        areas,
+		StateTimeout: 5 * time.Second,
+		Areas:        func() ([]oper.Area, error) { return state.Areas(state.Options{DetailEvery: 1, MaxMACs: 100}), nil },
 	}, nil, log)
 }
 
@@ -223,7 +184,7 @@ func TestStateServed(t *testing.T) {
 	for _, m := range caps.GetSupportedModels() {
 		models = append(models, m.GetName())
 	}
-	if !slices.Contains(models, "icx-interfaces-oper") || !slices.Contains(models, "icx-ospf-oper") || !slices.Contains(models, OwnModule().Name) || !slices.Contains(models, StatusModule().Name) || len(models) != 18 {
+	if !slices.Contains(models, "icx-interfaces-oper") || !slices.Contains(models, "icx-ospf-oper") || !slices.Contains(models, Kind().OwnModule().Name) || !slices.Contains(models, Kind().StatusModule().Name) || len(models) != 18 {
 		t.Errorf("models %q", models)
 	}
 

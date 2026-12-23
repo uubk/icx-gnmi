@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	spb "github.com/openconfig/gnoi/system"
 	"google.golang.org/grpc"
@@ -21,7 +23,6 @@ import (
 
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
 	"github.com/uubk/gnxi-kit/v2/auth"
-	"github.com/uubk/gnxi-kit/v2/cli/reach"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/gnxi-kit/v2/metrics"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
@@ -141,35 +142,35 @@ type multi struct {
 // the metrics, and with syslog a syslog listener, logging to log.
 func serveTargets(t *testing.T, file string, syslog bool, log *slog.Logger) multi {
 	t.Helper()
-	l := listeners{}
+	l := kit.Listeners{}
 	f := multi{}
 	p := newPKI(t)
 	args := append([]string{"-tls", p.tls}, targetsArgs(file)...)
 	var err error
-	if l.gnmi, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
+	if l.GNMI, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
 		t.Fatal(err)
 	}
-	if l.metrics, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
+	if l.Metrics, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
 		t.Fatal(err)
 	}
 	if syslog {
-		if l.syslog, err = net.ListenPacket("udp4", "127.0.0.1:0"); err != nil {
+		if l.Syslog, err = net.ListenPacket("udp4", "127.0.0.1:0"); err != nil {
 			t.Fatal(err)
 		}
-		f.syslog = l.syslog.LocalAddr()
+		f.syslog = l.Syslog.LocalAddr()
 		args = append(args, "-syslog-listen", f.syslog.String())
 	}
-	o, err := parseFlags(t.Context(), args, os.Stderr)
+	o, err := kit.ParseFlags(t.Context(), Kind(), args, os.Stderr)
 	if err != nil {
 		t.Fatal(err)
 	}
 	serving(t, o, l, log)
-	conn, err := grpc.NewClient(l.gnmi.Addr().String(), tlsDial(p.ca.pool()))
+	conn, err := grpc.NewClient(l.GNMI.Addr().String(), tlsDial(p.ca.pool()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { conn.Close() })
-	f.c, f.metrics = gpb.NewGNMIClient(conn), l.metrics.Addr().String()
+	f.c, f.metrics = gpb.NewGNMIClient(conn), l.Metrics.Addr().String()
 	return f
 }
 
@@ -411,19 +412,19 @@ func TestTargetsInParallel(t *testing.T) {
 // told apart.
 func TestTargetsShareNoSyslogSender(t *testing.T) {
 	file := targetsFile(t, nil, simTarget(t, "a", fake("a"), nil), simTarget(t, "b", fake("b"), nil))
-	l := listeners{}
+	l := kit.Listeners{}
 	var err error
-	if l.gnmi, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
+	if l.GNMI, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
 		t.Fatal(err)
 	}
-	if l.syslog, err = net.ListenPacket("udp4", "127.0.0.1:0"); err != nil {
+	if l.Syslog, err = net.ListenPacket("udp4", "127.0.0.1:0"); err != nil {
 		t.Fatal(err)
 	}
-	o, err := parseFlags(t.Context(), append([]string{"-tls", t.TempDir(), "-syslog-listen", "127.0.0.1:0"}, targetsArgs(file)...), os.Stderr)
+	o, err := kit.ParseFlags(t.Context(), Kind(), append([]string{"-tls", t.TempDir(), "-syslog-listen", "127.0.0.1:0"}, targetsArgs(file)...), os.Stderr)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := serve(t.Context(), l, o, slog.New(slog.DiscardHandler)); err == nil || !strings.Contains(err.Error(), `target "b": the syslog sender 127.0.0.1`) {
+	if err := kit.Serve(t.Context(), l, o, slog.New(slog.DiscardHandler)); err == nil || !strings.Contains(err.Error(), `target "b": the syslog sender 127.0.0.1`) {
 		t.Errorf("serve: %v", err)
 	}
 }
@@ -431,7 +432,7 @@ func TestTargetsShareNoSyslogSender(t *testing.T) {
 func TestOneTargetByName(t *testing.T) {
 	file := targetsFile(t, nil, object{flagName: captureName, flagConfig: captureFile})
 	p := newPKI(t)
-	o, err := parseFlags(t.Context(), append([]string{"-tls", p.tls}, targetsArgs(file)...), os.Stderr)
+	o, err := kit.ParseFlags(t.Context(), Kind(), append([]string{"-tls", p.tls}, targetsArgs(file)...), os.Stderr)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -439,7 +440,7 @@ func TestOneTargetByName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	serving(t, o, listeners{gnmi: lis}, slog.New(slog.DiscardHandler))
+	serving(t, o, kit.Listeners{GNMI: lis}, slog.New(slog.DiscardHandler))
 	conn, err := grpc.NewClient(lis.Addr().String(), tlsDial(p.ca.pool()))
 	if err != nil {
 		t.Fatal(err)
@@ -463,21 +464,5 @@ func TestOneTargetByName(t *testing.T) {
 	}
 	if _, err := spb.NewSystemClient(conn).Time(t.Context(), &spb.TimeRequest{}); status.Code(err) != codes.InvalidArgument {
 		t.Errorf("gNOI Time without %s: %v; want InvalidArgument", auth.TargetKey, err)
-	}
-}
-
-// A resolver that does not answer delays the start by the wait at most.
-func TestSendersResolverSilent(t *testing.T) {
-	t.Parallel()
-	silent := &net.Resolver{PreferGo: true, Dial: func(context.Context, string, string) (net.Conn, error) {
-		c, other := net.Pipe()
-		t.Cleanup(func() { other.Close() })
-		return c, nil
-	}}
-	o := options{reach: reach.Flags{Target: reach.Hop{Addr: "sw.example:22"}}}
-	started := time.Now()
-	const wait = 200 * time.Millisecond
-	if _, err := senders(context.Background(), o, silent, wait); err == nil || time.Since(started) > wait+2*time.Second {
-		t.Errorf("senders: %v after %v; want an error within %v", err, time.Since(started), wait)
 	}
 }

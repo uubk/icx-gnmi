@@ -1,8 +1,6 @@
 package gnoi
 
 import (
-	"context"
-	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -37,8 +35,8 @@ func TestPingProbe(t *testing.T) {
 			"ping vrf mgmt 10.1.2.3 source 10.0.0.1 count 1 timeout 5000", 35 * time.Second},
 	} {
 		p, _, err := pingProbe(c.req, c.img)
-		if err != nil || p.command != c.command || p.timeout != c.timeout {
-			t.Errorf("%s: %q within %v, %v; want %q within %v", c.name, p.command, p.timeout, err, c.command, c.timeout)
+		if err != nil || p.Command != c.command || p.Timeout != c.timeout {
+			t.Errorf("%s: %q within %v, %v; want %q within %v", c.name, p.Command, p.Timeout, err, c.command, c.timeout)
 		}
 	}
 }
@@ -65,7 +63,7 @@ func TestPingProbeRefused(t *testing.T) {
 	} {
 		for _, img := range []conf.Image{conf.AnyImage, conf.SwitchImage, conf.RouterImage} {
 			if p, _, err := pingProbe(req, img); status.Code(err) != codes.InvalidArgument {
-				t.Errorf("%s on a %s image: %q, %v; want InvalidArgument", name, img, p.command, err)
+				t.Errorf("%s on a %s image: %q, %v; want InvalidArgument", name, img, p.Command, err)
 			}
 		}
 	}
@@ -76,7 +74,7 @@ func TestPingProbeRefused(t *testing.T) {
 	} {
 		for _, img := range []conf.Image{conf.AnyImage, conf.SwitchImage} {
 			if p, _, err := pingProbe(req, img); status.Code(err) != codes.InvalidArgument {
-				t.Errorf("%s on a %s image: %q, %v; want InvalidArgument", name, img, p.command, err)
+				t.Errorf("%s on a %s image: %q, %v; want InvalidArgument", name, img, p.Command, err)
 			}
 		}
 	}
@@ -141,21 +139,5 @@ func TestParsePing(t *testing.T) {
 		if _, err := parsePing(text, 1); status.Code(err) != want {
 			t.Errorf("%q: %v; want %v", text, err, want)
 		}
-	}
-}
-
-// A probe the switch does not finish in its time is DeadlineExceeded; one
-// whose client goes away is Canceled.
-func TestRunTimeout(t *testing.T) {
-	timedOut := &Target{Probe: func(context.Context, string, time.Duration) (string, error) {
-		return "", fmt.Errorf("%q: %w", "ping 10.1.2.3", context.DeadlineExceeded)
-	}}
-	if _, err := run(t.Context(), timedOut, probe{command: "ping 10.1.2.3", timeout: time.Second}); status.Code(err) != codes.DeadlineExceeded {
-		t.Errorf("a probe that timed out: %v; want DeadlineExceeded", err)
-	}
-	ctx, cancel := context.WithCancel(t.Context())
-	cancel()
-	if _, err := run(ctx, timedOut, probe{command: "ping 10.1.2.3", timeout: time.Second}); status.Code(err) != codes.Canceled {
-		t.Errorf("a probe whose client went away: %v; want Canceled", err)
 	}
 }

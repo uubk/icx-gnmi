@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strings"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/gateway"
@@ -151,10 +153,11 @@ func stateYANG(name string, stdout io.Writer) error {
 // under a revision revisionsFile holds for it, and then writes nothing.
 // With release it writes revisionsFile anew, with the modules as they are.
 func Generate(dir string, release bool) error {
+	k := gateway.Kind()
 	modules := []generated{
 		{fastiron.YANGModule(), conf.YANG(fastiron.YANGModule(), fastiron.Grammar())},
-		{gateway.OwnModule(), conf.DataYANG(gateway.OwnModule(), gateway.OwnGrammar())},
-		{gateway.StatusModule(), conf.StateYANG(gateway.StatusModule(), gateway.StatusGrammar())},
+		{k.OwnModule(), conf.DataYANG(k.OwnModule(), k.OwnGrammar())},
+		{k.StatusModule(), conf.StateYANG(k.StatusModule(), kit.StatusGrammar())},
 	}
 	for _, a := range state.Areas(state.Options{}) {
 		var text strings.Builder

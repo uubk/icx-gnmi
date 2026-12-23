@@ -467,7 +467,7 @@ func TestGatewayStatus(t *testing.T) {
 			t.Fatal(err)
 		}
 		out := map[string]map[string]any{}
-		for _, e := range top[StatusModule().Name+":"+ownTarget] {
+		for _, e := range top[Kind().StatusModule().Name+":"+ownTarget] {
 			out[e["name"].(string)] = e
 		}
 		return out

@@ -22,6 +22,8 @@ import (
 	"testing"
 	"time"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	apb "github.com/openconfig/gnsi/acctz"
 	azpb "github.com/openconfig/gnsi/authz"
@@ -108,7 +110,7 @@ func fileGateway(t *testing.T, p pki, dir string, clientCA ...bool) string {
 	if len(clientCA) > 0 && !clientCA[0] {
 		args = []string{"-tls", p.tls, "-client-cert-role", "read-only"}
 	}
-	o, err := parseFlags(t.Context(), append(args, "-secrets", secrets, "-settings", filepath.Join(dir, "settings")), io.Discard)
+	o, err := kit.ParseFlags(t.Context(), Kind(), append(args, "-secrets", secrets, "-settings", filepath.Join(dir, "settings")), io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +118,7 @@ func fileGateway(t *testing.T, p pki, dir string, clientCA ...bool) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	serving(t, o, listeners{gnmi: lis}, slog.New(slog.DiscardHandler))
+	serving(t, o, kit.Listeners{GNMI: lis}, slog.New(slog.DiscardHandler))
 	return lis.Addr().String()
 }
 
@@ -131,7 +133,7 @@ func TestGNSILoopback(t *testing.T) {
 		}
 	}
 	writeSecret(t, settings, gatewayKey, `{"gateway":{"target":[{"name":"lab","config":"`+captureFile+`"}]}}`)
-	o, err := parseFlags(t.Context(), []string{"-tls", p.tls, "-settings", settings, "-secrets", secrets}, io.Discard)
+	o, err := kit.ParseFlags(t.Context(), Kind(), []string{"-tls", p.tls, "-settings", settings, "-secrets", secrets}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +141,7 @@ func TestGNSILoopback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	serving(t, o, listeners{gnmi: lis}, slog.New(slog.DiscardHandler))
+	serving(t, o, kit.Listeners{GNMI: lis}, slog.New(slog.DiscardHandler))
 	conn, err := grpc.NewClient(lis.Addr().String(), tlsDial(p.ca.pool()))
 	if err != nil {
 		t.Fatal(err)
@@ -555,11 +557,11 @@ func gnsiGateway(t *testing.T, sw *sim.Switch, user string) (*grpc.ClientConn, *
 	if err != nil {
 		t.Fatal(err)
 	}
-	serving(t, options{
-		name: "sw1", places: kitaccess.Flags{TLS: p.tls, Secrets: secrets, Settings: t.TempDir()},
-		reach:  reach.Flags{Target: reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())}, CommandTimeout: 5 * time.Second},
-		reread: time.Hour,
-	}, listeners{gnmi: lis}, slog.New(slog.DiscardHandler))
+	serving(t, kit.Options{
+		Name: "sw1", Places: kitaccess.Flags{TLS: p.tls, Secrets: secrets, Settings: t.TempDir()},
+		Reach:  reach.Flags{Target: reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())}, CommandTimeout: 5 * time.Second},
+		Reread: time.Hour,
+	}, kit.Listeners{GNMI: lis}, slog.New(slog.DiscardHandler))
 	conn, err := grpc.NewClient(lis.Addr().String(), append(gnmitest.Targeted("sw1", auth.TargetKey), grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{RootCAs: p.ca.pool()})))...)
 	if err != nil {
 		t.Fatal(err)

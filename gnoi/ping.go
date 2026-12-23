@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gnoi"
+
 	spb "github.com/openconfig/gnoi/system"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -29,42 +31,27 @@ const (
 // Ping pings a destination from the switch.
 // The switch prints its replies when it is done; they are sent then, each
 // as a response, and the summary after them.
-func (y *system) Ping(req *spb.PingRequest, stream spb.System_PingServer) error {
-	ctx := stream.Context()
-	t := y.s.target
-	p, count, err := pingProbe(req, t.Switch.Image())
+func (p Probes) Ping(_ *kit.Target, req *spb.PingRequest) (kit.Probe, func(string) ([]*spb.PingResponse, error), error) {
+	probe, count, err := pingProbe(req, p.Switch.Image())
 	if err != nil {
-		return err
+		return kit.Probe{}, nil, err
 	}
-	text, err := run(ctx, t, p)
-	if err != nil {
-		return err
-	}
-	resps, err := parsePing(text, count)
-	if err != nil {
-		return err
-	}
-	for _, r := range resps {
-		if err := stream.Send(r); err != nil {
-			return err
-		}
-	}
-	return nil
+	return probe, func(text string) ([]*spb.PingResponse, error) { return parsePing(text, count) }, nil
 }
 
 // pingProbe is the command of req to a switch that runs img, and the count
 // of packets it sends.
-func pingProbe(req *spb.PingRequest, img conf.Image) (probe, int32, error) {
+func pingProbe(req *spb.PingRequest, img conf.Image) (kit.Probe, int32, error) {
 	count, wait := req.GetCount(), time.Duration(req.GetWait())
 	switch {
 	case count < 0:
-		return probe{}, 0, status.Error(codes.InvalidArgument, "the switch pings a count of packets: a count of -1 is not supported")
+		return kit.Probe{}, 0, status.Error(codes.InvalidArgument, "the switch pings a count of packets: a count of -1 is not supported")
 	case req.GetInterval() != 0:
-		return probe{}, 0, status.Error(codes.InvalidArgument, "the switch sends each packet once the one before is answered: an interval is not supported")
+		return kit.Probe{}, 0, status.Error(codes.InvalidArgument, "the switch sends each packet once the one before is answered: an interval is not supported")
 	case wait < 0:
-		return probe{}, 0, status.Errorf(codes.InvalidArgument, "a wait of %v", wait)
+		return kit.Probe{}, 0, status.Errorf(codes.InvalidArgument, "a wait of %v", wait)
 	case req.GetSize() < 0 || req.GetSize() > pingMaxSize:
-		return probe{}, 0, status.Errorf(codes.InvalidArgument, "a size of %d bytes; the switch sends 0 to %d", req.GetSize(), pingMaxSize)
+		return kit.Probe{}, 0, status.Errorf(codes.InvalidArgument, "a size of %d bytes; the switch sends 0 to %d", req.GetSize(), pingMaxSize)
 	}
 	if count == 0 {
 		count = pingCount
@@ -72,13 +59,13 @@ func pingProbe(req *spb.PingRequest, img conf.Image) (probe, int32, error) {
 	if wait == 0 {
 		wait = pingWait
 	}
-	wait, timeout, err := bounded(int64(count), wait, time.Millisecond)
+	wait, timeout, err := kit.Bounded(int64(count), wait, time.Millisecond)
 	if err != nil {
-		return probe{}, 0, err
+		return kit.Probe{}, 0, err
 	}
 	words, src, err := located(img, req.GetNetworkInstance(), req.GetDestination(), req.GetSource(), "source", req.GetL3Protocol())
 	if err != nil {
-		return probe{}, 0, err
+		return kit.Probe{}, 0, err
 	}
 	words = append(append(words, src...), "count", strconv.Itoa(int(count)), "timeout", strconv.FormatInt(wait.Milliseconds(), 10))
 	if req.GetSize() > 0 {
@@ -90,7 +77,7 @@ func pingProbe(req *spb.PingRequest, img conf.Image) (probe, int32, error) {
 	if req.GetDoNotResolve() {
 		words = append(words, "numeric")
 	}
-	return probe{command: session.CmdPing + " " + strings.Join(words, " "), timeout: timeout}, count, nil
+	return kit.Probe{Command: session.CmdPing + " " + strings.Join(words, " "), Timeout: timeout}, count, nil
 }
 
 var (

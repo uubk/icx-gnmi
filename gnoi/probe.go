@@ -1,8 +1,6 @@
 package gnoi
 
 import (
-	"context"
-	"errors"
 	"math"
 	"regexp"
 	"strconv"
@@ -17,56 +15,8 @@ import (
 	"github.com/uubk/gnxi-kit/v2/cli/session"
 )
 
-const (
-	// probeLimit bounds the time a probe may take.
-	probeLimit = 5 * time.Minute
-	// probeSlack is time a probe takes besides waiting for replies: to
-	// resolve a name, and to print.
-	probeSlack = 30 * time.Second
-	// defaultInstance names the network instance without a VRF.
-	defaultInstance = "default"
-)
-
-// probe is a command that waits on the network, and the time it may take.
-type probe struct {
-	command string
-	timeout time.Duration
-}
-
-// run runs p on the target.
-func run(ctx context.Context, t *Target, p probe) (string, error) {
-	if t.Probe == nil {
-		return "", status.Error(codes.FailedPrecondition, "probes require a target that reads state")
-	}
-	text, err := t.Probe(ctx, p.command, p.timeout)
-	switch {
-	case ctx.Err() == nil && errors.Is(err, context.DeadlineExceeded):
-		return "", status.Errorf(codes.DeadlineExceeded, "the switch did not finish the probe within %v", p.timeout)
-	case ctx.Err() != nil:
-		return "", status.FromContextError(ctx.Err()).Err()
-	case err != nil:
-		if _, ok := status.FromError(err); ok {
-			return "", err
-		}
-		return "", status.Errorf(codes.Unavailable, "%v", err)
-	}
-	return text, nil
-}
-
-// bounded is wait rounded up to a whole unit, as the switch counts it, and
-// the time a probe that waits n times for it may take; an error when that
-// is more than probeLimit. wait is positive.
-func bounded(n int64, wait, unit time.Duration) (time.Duration, time.Duration, error) {
-	if wait <= probeLimit {
-		if r := wait % unit; r != 0 {
-			wait += unit - r
-		}
-		if n <= int64((probeLimit-probeSlack)/wait) {
-			return wait, probeSlack + time.Duration(n)*wait, nil
-		}
-	}
-	return 0, 0, status.Errorf(codes.InvalidArgument, "%d waits of %v take longer than the %v a probe may", n, wait, probeLimit-probeSlack)
-}
+// defaultInstance names the network instance without a VRF.
+const defaultInstance = "default"
 
 // hostRE is a host name with a domain: one without could read as a
 // keyword of the command.

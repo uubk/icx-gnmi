@@ -15,6 +15,8 @@ import (
 	"os/signal"
 	"sync"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
@@ -59,7 +61,7 @@ func run(to *reach.Flags, set map[string]bool, name, tlsDir string) error {
 		return err
 	}
 	// Without Save, no Set is saved on the switch.
-	target, err := gateway.NewSwitch(name, gateway.SwitchOptions{Dial: dial, Session: session})
+	target, err := kit.NewSwitch(gateway.Kind(), name, kit.SwitchOptions{Dial: dial, Session: session})
 	if err != nil {
 		return err
 	}
@@ -83,7 +85,7 @@ func serverTLS(ctx context.Context, dir, listen string) (*tls.Config, error) {
 }
 
 // serve serves targets on lis, each under its name, until ctx is done.
-func serve(ctx context.Context, lis net.Listener, config *tls.Config, targets ...*gateway.Target) error {
+func serve(ctx context.Context, lis net.Listener, config *tls.Config, targets ...*kit.Target) error {
 	router := gnmi.NewRouter(nil)
 	for _, t := range targets {
 		if err := router.Add(t.Name(), t.Server()); err != nil {

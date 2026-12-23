@@ -31,8 +31,8 @@ go_library(
     importpath = "github.com/uubk/icx-gnmi/v2/sim",
     visibility = ["//visibility:public"],
     deps = [
-        "//conf",
         "//fastiron",
+        "@gnxi_kit//cli/conf",
         "@org_golang_x_crypto//ssh",
     ] + select({
         "@rules_go//go/platform:android": [
@@ -64,10 +64,10 @@ go_test(
     ],
     embed = [":sim"],
     deps = [
-        "//conf",
         "//fastiron",
-        "//session",
         "//state",
+        "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/session",
         "@org_golang_x_crypto//ssh",
     ],
 )

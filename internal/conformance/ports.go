@@ -5,7 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // A test port may carry configuration: a check on it starts from the
@@ -127,11 +128,11 @@ func carried(root *conf.Node, base conf.Tree) map[string]bool {
 					walk(c, e)
 				}
 			case string:
-				if f := strings.Fields(v); c.Type == conf.Port || (c.Type == conf.Interface && f[0] == "ethernet") {
+				if f := strings.Fields(v); c.Type == fastiron.Port || (c.Type == fastiron.Interface && f[0] == "ethernet") {
 					named[f[len(f)-1]] = true
 				}
 			case []string:
-				if c.Type == conf.Port {
+				if c.Type == fastiron.Port {
 					for _, p := range v {
 						named[p] = true
 					}

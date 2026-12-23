@@ -9,7 +9,6 @@ go_library(
     importpath = "github.com/uubk/icx-gnmi/v2/gnsi",
     visibility = ["//visibility:public"],
     deps = [
-        "//conf",
         "//device",
         "//fastiron",
         "//gnoi",
@@ -18,6 +17,7 @@ go_library(
         "@com_github_openconfig_gnsi//certz",
         "@com_github_openconfig_gnsi//credentialz",
         "@gnxi_kit//auth",
+        "@gnxi_kit//cli/conf",
         "@gnxi_kit//gnsi",
         "@org_golang_google_grpc//:grpc",
         "@org_golang_google_grpc//codes",

@@ -9,7 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -43,7 +44,7 @@ func TestAbortRestores(t *testing.T) {
 		// fake switch tells that it waits without having answered.
 		sw.Responses = map[string]sim.Response{"hostname conftest-sw": {Hang: true}}
 		o := testOptions(t.TempDir(), "node/hostname/*", "node/lldp/*")
-		rep, err := run(t.Context(), o, dialer(sw), session.Options{}, io.Discard)
+		rep, err := run(t.Context(), o, dialer(sw), session.Options{Dialect: fastiron.Dialect()}, io.Discard)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -78,7 +79,7 @@ func TestAbortRestores(t *testing.T) {
 			refuse = true
 			mu.Unlock()
 		}
-		rep, err := run(t.Context(), o, dial, session.Options{}, io.Discard)
+		rep, err := run(t.Context(), o, dial, session.Options{Dialect: fastiron.Dialect()}, io.Discard)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -104,7 +105,7 @@ func TestResume(t *testing.T) {
 	done := len(first.Results)
 
 	// The switch holds another configuration: no resume without -resume-restore.
-	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 	if err != nil {
 		t.Fatal(err)
 	}

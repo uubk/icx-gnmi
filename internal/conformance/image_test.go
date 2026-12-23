@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/gnxi-kit/v2/cli/transcript"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/internal/transcript"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -79,7 +79,7 @@ func dryRun(t *testing.T, dial func(context.Context) (io.ReadWriteCloser, error)
 		Switch: switchImageAddress, Addresses: []string{switchImageAddress}, Peers: []string{"198.51.100.111"},
 	}}
 	var out strings.Builder
-	rep, err := run(t.Context(), o, dial, session.Options{}, &out)
+	rep, err := run(t.Context(), o, dial, session.Options{Dialect: fastiron.Dialect()}, &out)
 	if err != nil {
 		t.Fatal(err)
 	}

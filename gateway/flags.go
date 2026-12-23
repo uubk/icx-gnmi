@@ -10,10 +10,10 @@ import (
 	"time"
 
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/cli/reach"
 	"github.com/uubk/gnxi-kit/v2/metrics"
 	"github.com/uubk/gnxi-kit/v2/store"
-	"github.com/uubk/icx-gnmi/v2/reach"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/state"
 )
 
@@ -179,8 +179,8 @@ func checkSwitch(o options, set map[string]bool) error {
 		return errors.New("-poll is for -config; -reread sets how often the switch is read")
 	case o.reread <= 0:
 		return errors.New("-reread must be positive")
-	case o.guard < 0 || o.guard%time.Minute != 0 || o.guard > session.MaxReload:
-		return fmt.Errorf("-reload-guard must be whole minutes, at most %v", session.MaxReload)
+	case o.guard < 0 || o.guard%time.Minute != 0 || o.guard > fastiron.MaxReload:
+		return fmt.Errorf("-reload-guard must be whole minutes, at most %v", fastiron.MaxReload)
 	case o.statePoll < 0 || o.statePoll > 0 && o.statePoll < minStateInterval:
 		return fmt.Errorf("-%s must be at least %v, or 0 for the interval of each area", flagStatePoll, minStateInterval)
 	}

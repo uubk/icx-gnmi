@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 

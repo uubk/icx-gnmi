@@ -6,11 +6,12 @@ go_library(
     importpath = "github.com/uubk/icx-gnmi/v2/examples/serve",
     visibility = ["//visibility:private"],
     deps = [
+        "//fastiron",
         "//gateway",
         "//gnmi",
-        "//reach",
         "@com_github_openconfig_gnmi//proto/gnmi",
         "@gnxi_kit//access",
+        "@gnxi_kit//cli/reach",
         "@gnxi_kit//store",
         "@org_golang_google_grpc//:grpc",
         "@org_golang_google_grpc//credentials",

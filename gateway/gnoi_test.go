@@ -22,9 +22,10 @@ import (
 
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
 	"github.com/uubk/gnxi-kit/v2/auth"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/gnxi-kit/v2/metrics"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -348,7 +349,7 @@ func TestRebootForeignReload(t *testing.T) {
 	g := serveOperated(t, false, nil, simTarget(t, "lab", sw, nil))
 	ctx := t.Context()
 	g.value(t, "/fastiron/hostname")
-	other, err := session.New(ctx, sw.Conn(sim.PrefixSSH), session.Options{})
+	other, err := session.New(ctx, sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 	if err != nil {
 		t.Fatal(err)
 	}

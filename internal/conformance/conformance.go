@@ -29,10 +29,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/gnxi-kit/v2/cli/transcript"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/internal/transcript"
-	"github.com/uubk/icx-gnmi/v2/session"
 )
 
 const tool = "icx-conformance"
@@ -62,7 +62,7 @@ func Main(args []string, stdout, stderr io.Writer) error {
 	if len(o.merge) > 0 {
 		return merge(o.merge, o.out, stdout)
 	}
-	dial, sopts, err := o.reach.Open(ctx)
+	dial, sopts, err := o.reach.Open(ctx, fastiron.Dialect())
 	if err != nil {
 		return err
 	}

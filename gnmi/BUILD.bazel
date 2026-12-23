@@ -14,9 +14,9 @@ go_library(
     importpath = "github.com/uubk/icx-gnmi/v2/gnmi",
     visibility = ["//visibility:public"],
     deps = [
-        "//conf",
         "@com_github_openconfig_gnmi//proto/gnmi",
         "@gnxi_kit//auth",
+        "@gnxi_kit//cli/conf",
         "@gnxi_kit//gnmi",
         "@gnxi_kit//schema",
         "@gnxi_kit//target",
@@ -49,9 +49,9 @@ go_test(
     ],
     embed = [":gnmi"],
     deps = [
-        "//conf",
         "//fastiron",
         "@com_github_openconfig_gnmi//proto/gnmi",
+        "@gnxi_kit//cli/conf",
         "@gnxi_kit//gnmitest",
         "@gnxi_kit//tree",
         "@org_golang_google_grpc//:grpc",

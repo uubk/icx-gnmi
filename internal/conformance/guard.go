@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 )
 
 // The guard reload is scheduled with "reload after dd:hh:mm", a time span,

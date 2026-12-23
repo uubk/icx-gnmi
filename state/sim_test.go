@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -47,7 +47,7 @@ func simVRFName(t *testing.T) string {
 
 func simSession(t *testing.T, sw *sim.Switch) *session.Session {
 	t.Helper()
-	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 	if err != nil {
 		t.Fatal(err)
 	}

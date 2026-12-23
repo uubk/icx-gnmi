@@ -9,8 +9,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/internal/transcript"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/gnxi-kit/v2/cli/transcript"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // dialer is how to open a CLI session on the switch.
@@ -25,7 +26,7 @@ type dialer struct {
 // newDialer reads what the options of a switch say of reaching it. With
 // -record, every session it opens is recorded.
 func newDialer(ctx context.Context, o options) (dialer, error) {
-	target, sopts, err := o.reach.Resolve(ctx)
+	target, sopts, err := o.reach.Resolve(ctx, fastiron.Dialect())
 	if err != nil {
 		return dialer{}, err
 	}

@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -45,7 +45,7 @@ func TestDeviations(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			sw := &sim.Switch{Hostname: "sw", RunningConfig: cmp.Or(c.start, start), Grammar: fastiron.Grammar(), Notes: true, Deviate: c.dev}
 			ctx := t.Context()
-			s, err := session.New(ctx, sw.Conn(sim.PrefixSSH), session.Options{})
+			s, err := session.New(ctx, sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 			if err != nil {
 				t.Fatal(err)
 			}

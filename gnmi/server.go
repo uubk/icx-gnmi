@@ -15,7 +15,7 @@ import (
 	"github.com/uubk/gnxi-kit/v2/schema"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 // Model is a YANG module the server serves: Root is the grammar of its top

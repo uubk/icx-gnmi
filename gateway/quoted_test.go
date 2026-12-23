@@ -12,10 +12,10 @@ import (
 	"google.golang.org/grpc/status"
 
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/cli/reach"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/reach"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -39,7 +39,7 @@ func TestQuotedText(t *testing.T) {
 	secrets := switchSecrets(t, password)
 
 	// Someone at the switch types the names, one in quotes.
-	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 	if err != nil {
 		t.Fatal(err)
 	}

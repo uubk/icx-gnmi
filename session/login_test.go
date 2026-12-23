@@ -8,7 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // farEnd is a switch the test plays step by step. Its writes and reads wait
@@ -224,7 +225,7 @@ func TestLoginGreetingLate(t *testing.T) {
 					}
 				}
 			}()
-			s, err := session.New(ctx, f, session.Options{})
+			s, err := session.New(ctx, f, session.Options{Dialect: fastiron.Dialect()})
 			if err != nil {
 				f.Close()
 				wg.Wait()

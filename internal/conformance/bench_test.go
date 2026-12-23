@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -97,7 +97,7 @@ func runOn(ctx context.Context, t *testing.T, sw *sim.Switch, o options, out io.
 	if out == nil {
 		out = &b
 	}
-	rep, err := run(ctx, o, dialer(sw), session.Options{}, out)
+	rep, err := run(ctx, o, dialer(sw), session.Options{Dialect: fastiron.Dialect()}, out)
 	if testing.Verbose() && b.Len() > 0 {
 		t.Log(b.String())
 	}
@@ -119,7 +119,7 @@ func result(t *testing.T, rep *Report, id string) Result {
 // own.
 func running(t *testing.T, sw *sim.Switch) string {
 	t.Helper()
-	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{EnablePassword: sw.EnablePassword})
+	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect(), EnablePassword: sw.EnablePassword})
 	if err != nil {
 		t.Fatal(err)
 	}

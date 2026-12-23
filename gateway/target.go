@@ -17,13 +17,13 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/device"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/gnmi"
 	"github.com/uubk/icx-gnmi/v2/gnoi"
 	"github.com/uubk/icx-gnmi/v2/internal/syslog"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/state"
 )
 
@@ -63,8 +63,9 @@ type source interface {
 // SwitchOptions say how a switch is served.
 type SwitchOptions struct {
 	// Dial opens a stream to the CLI of the switch, and Session holds the
-	// options of the sessions on it, as reach.Flags.Open returns them. A
-	// Session without a Logger logs to Logger.
+	// options of the sessions on it, as reach.Flags.Open returns them. The
+	// sessions speak FastIron whatever dialect it names. A Session without
+	// a Logger logs to Logger.
 	Dial    func(context.Context) (io.ReadWriteCloser, error)
 	Session session.Options
 	// Reread is how often the configuration is read again; zero for the
@@ -115,6 +116,7 @@ func NewSwitch(name string, o SwitchOptions) (*Target, error) {
 		return nil, fmt.Errorf("target %q: no way to dial the switch", name)
 	}
 	t := &Target{name: name, log: targetLog(o.Logger, name), login: o.Login, hostKey: o.HostKey}
+	o.Session.Dialect = fastiron.Dialect()
 	if o.Session.Logger == nil {
 		o.Session.Logger = t.log
 	}

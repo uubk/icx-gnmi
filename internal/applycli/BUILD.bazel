@@ -10,11 +10,12 @@ go_library(
     visibility = ["//:__subpackages__"],
     deps = [
         "//apply",
-        "//conf",
-        "//internal/transcript",
-        "//plan",
-        "//reach",
-        "//session",
+        "//fastiron",
+        "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/plan",
+        "@gnxi_kit//cli/reach",
+        "@gnxi_kit//cli/session",
+        "@gnxi_kit//cli/transcript",
     ],
 )
 
@@ -27,23 +28,23 @@ go_test(
     ],
     embed = [":applycli"],
     deps = [
-        "//conf",
         "//fastiron",
-        "//plan",
-        "//session",
         "//sim",
+        "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/plan",
+        "@gnxi_kit//cli/session",
     ] + select({
         "@rules_go//go/platform:android": [
-            "//internal/transcript",
+            "@gnxi_kit//cli/transcript",
         ],
         "@rules_go//go/platform:darwin": [
-            "//internal/transcript",
+            "@gnxi_kit//cli/transcript",
         ],
         "@rules_go//go/platform:ios": [
-            "//internal/transcript",
+            "@gnxi_kit//cli/transcript",
         ],
         "@rules_go//go/platform:linux": [
-            "//internal/transcript",
+            "@gnxi_kit//cli/transcript",
         ],
         "//conditions:default": [],
     }),

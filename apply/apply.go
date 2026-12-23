@@ -20,15 +20,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/plan"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/plan"
-	"github.com/uubk/icx-gnmi/v2/session"
 )
 
 // Switch is how to reach a switch: Dial opens a stream to its CLI, and
-// Session holds the options of the sessions on it. reach.Flags.Open returns
-// both.
+// Session holds the options of the sessions on it, which speak FastIron
+// whatever dialect it names. reach.Flags.Open returns both.
 type Switch struct {
 	Dial    func(context.Context) (io.ReadWriteCloser, error)
 	Session session.Options
@@ -271,7 +271,9 @@ func (a *applier) open(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("dial: %w", err)
 	}
-	a.sess, err = session.New(ctx, rw, a.sw.Session)
+	opts := a.sw.Session
+	opts.Dialect = fastiron.Dialect()
+	a.sess, err = session.New(ctx, rw, opts)
 	return err
 }
 

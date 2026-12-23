@@ -10,9 +10,9 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -54,7 +54,7 @@ func TestApplyWithReloadIntoTheLogMessages(t *testing.T) {
 		dial := func(context.Context) (io.ReadWriteCloser, error) {
 			return heard{console.Attach(), &mu, &text}, nil
 		}
-		sopts := session.Options{Console: &session.Console{User: user, Password: password}, Timeout: 2 * time.Minute}
+		sopts := session.Options{Dialect: fastiron.Dialect(), Console: &session.Console{User: user, Password: password}, Timeout: 2 * time.Minute}
 		o := options{save: true, reload: true, reloadSet: true, wait: 5 * time.Minute, retry: 5 * time.Second}
 		var out strings.Builder
 		if err := run(t.Context(), o, parse(t, wantedText), dial, sopts, &out); err != nil {

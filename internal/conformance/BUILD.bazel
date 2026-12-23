@@ -42,14 +42,14 @@ go_library(
     visibility = ["//:__subpackages__"],
     deps = [
         "//apply",
-        "//conf",
         "//fastiron",
         "//internal/sample",
-        "//internal/transcript",
-        "//plan",
-        "//reach",
-        "//session",
         "//sim",
+        "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/plan",
+        "@gnxi_kit//cli/reach",
+        "@gnxi_kit//cli/session",
+        "@gnxi_kit//cli/transcript",
     ],
 )
 
@@ -84,11 +84,11 @@ go_test(
     # timers: 5 s alone, 25 s beside five copies of every test on 10 cores.
     tags = ["cpu:2"],
     deps = [
-        "//conf",
         "//fastiron",
-        "//internal/transcript",
-        "//session",
         "//sim",
+        "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/session",
+        "@gnxi_kit//cli/transcript",
     ],
 )
 

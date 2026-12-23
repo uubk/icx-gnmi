@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -50,7 +50,7 @@ func TestReloadCommands(t *testing.T) {
 			if c.console {
 				sw.Grammar, sw.RunningConfig = fastiron.Grammar(), "enable aaa console\n!\nend\n"
 			}
-			s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+			s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -79,7 +79,7 @@ func TestFire(t *testing.T) {
 	if sw.Fire() {
 		t.Error("a reload fired without one scheduled")
 	}
-	opts := session.Options{}
+	opts := session.Options{Dialect: fastiron.Dialect()}
 	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), opts)
 	if err != nil {
 		t.Fatal(err)
@@ -144,7 +144,7 @@ func TestUptimeLine(t *testing.T) {
 	for _, c := range cases {
 		now := time.Now()
 		sw := &sim.Switch{Hostname: "sw", Version: "SW: Version 08.0.30uT311\n", Booted: now.Add(-c.up), Now: func() time.Time { return now }}
-		s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+		s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -10,7 +10,8 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/uubk/gnxi-kit/v2/auth"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // reboot is the reboot a client asked for and what came of it, and the
@@ -191,8 +192,8 @@ var errCopying = status.Error(codes.FailedPrecondition, "a file is being copied 
 // a configuration that is not saved, and for a reload the switch refuses;
 // Unavailable when the switch cannot be asked.
 func (s *Switch) Reboot(ctx context.Context, o RebootOptions) error {
-	if o.Delay < 0 || o.Delay > session.MaxReload {
-		return status.Errorf(codes.InvalidArgument, "the switch takes a delay of up to %v", session.MaxReload)
+	if o.Delay < 0 || o.Delay > fastiron.MaxReload {
+		return status.Errorf(codes.InvalidArgument, "the switch takes a delay of up to %v", fastiron.MaxReload)
 	}
 	if err := s.acquire(ctx); err != nil {
 		return err

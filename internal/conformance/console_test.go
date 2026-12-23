@@ -7,7 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -51,7 +52,7 @@ func TestSimHoldsOverConsole(t *testing.T) {
 	if *full {
 		patterns = nil
 	}
-	opts := session.Options{EnablePassword: sw.EnablePassword, Console: &session.Console{User: sw.ConsoleUser, Password: sw.ConsolePassword}}
+	opts := session.Options{Dialect: fastiron.Dialect(), EnablePassword: sw.EnablePassword, Console: &session.Console{User: sw.ConsoleUser, Password: sw.ConsolePassword}}
 	o := consoleOptions(t.TempDir(), patterns...)
 	rep, err := run(t.Context(), o, consoleDialer(sw), opts, io.Discard)
 	if err != nil {
@@ -127,7 +128,7 @@ func TestDisableHoldsOverConsoleWithNotices(t *testing.T) {
 	sw.ConsoleNotices = true
 	before := running(t, sw)
 	defer sw.Console().Close()
-	rep, err := run(t.Context(), consoleOptions(t.TempDir(), checks+"*"), consoleDialer(sw), session.Options{Console: &session.Console{}}, io.Discard)
+	rep, err := run(t.Context(), consoleOptions(t.TempDir(), checks+"*"), consoleDialer(sw), session.Options{Dialect: fastiron.Dialect(), Console: &session.Console{}}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +161,7 @@ func TestCompareSimConsole(t *testing.T) {
 	sw.EnablePassword = "en4ble-pw"
 	sw.ConsoleUser, sw.ConsolePassword = "exampleCo-admin", "c0nsole-pw"
 	defer sw.Console().Close()
-	opts := session.Options{EnablePassword: sw.EnablePassword, Console: &session.Console{User: sw.ConsoleUser, Password: sw.ConsolePassword}}
+	opts := session.Options{Dialect: fastiron.Dialect(), EnablePassword: sw.EnablePassword, Console: &session.Console{User: sw.ConsoleUser, Password: sw.ConsolePassword}}
 	o := consoleOptions(t.TempDir(), "known/login", "known/console-*", "known/reload-*", "known/exit-privileged", "node/vlan/name/*", "node/hostname/*")
 	rep, err := run(t.Context(), o, consoleDialer(sw), opts, io.Discard)
 	if err != nil {

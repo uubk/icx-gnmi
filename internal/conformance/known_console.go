@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/internal/transcript"
+	"github.com/uubk/gnxi-kit/v2/cli/transcript"
 )
 
 // firstCommands are the lines a session types first at the prompt it

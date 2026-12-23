@@ -6,7 +6,7 @@ package sample
 import (
 	"slices"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 // Pool holds the values of configurations, by node and by type, in the

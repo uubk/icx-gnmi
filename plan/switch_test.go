@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/uubk/gnxi-kit/v2/cli/plan"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/plan"
 )
 
 // switchBase is part of the ICX6430 capture: a test port untagged in a VLAN

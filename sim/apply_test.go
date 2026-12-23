@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -89,7 +89,7 @@ func TestApply(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			sw := &sim.Switch{Hostname: "sw", RunningConfig: start, Grammar: fastiron.Grammar(), Responses: c.responses}
-			opts := session.Options{}
+			opts := session.Options{Dialect: fastiron.Dialect()}
 			s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), opts)
 			if err != nil {
 				t.Fatal(err)
@@ -156,7 +156,7 @@ func TestNotes(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			sw := &sim.Switch{Hostname: "sw", RunningConfig: start, Grammar: fastiron.Grammar(), Notes: true}
-			s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+			s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -184,7 +184,7 @@ func TestResponseDelay(t *testing.T) {
 	const delay = 100 * time.Millisecond
 	sw := &sim.Switch{Hostname: "sw", RunningConfig: "hostname sw\nend\n", Grammar: fastiron.Grammar(),
 		Responses: map[string]sim.Response{"show running-config": {Delay: delay}}}
-	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -43,7 +44,7 @@ func TestRunOverSerialDevice(t *testing.T) {
 	if o.reach.CommandTimeout != 2*time.Minute {
 		t.Errorf("a command may take %v over the console", o.reach.CommandTimeout)
 	}
-	dial, sopts, err := o.reach.Open(t.Context())
+	dial, sopts, err := o.reach.Open(t.Context(), fastiron.Dialect())
 	if err != nil {
 		t.Fatal(err)
 	}

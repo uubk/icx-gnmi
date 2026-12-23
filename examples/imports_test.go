@@ -112,7 +112,7 @@ func TestExamplesImportPublicPackagesOnly(t *testing.T) {
 func TestRecoveryLinksNoGateway(t *testing.T) {
 	seen := map[string]bool{}
 	closure(t, root(t), examples+"/recovery", seen)
-	if !seen[module+"/apply"] || !seen[module+"/session"] {
+	if !seen[module+"/apply"] || !seen[module+"/fastiron"] {
 		t.Fatalf("the closure lacks the packages of the module: %v", seen)
 	}
 	for path := range seen {

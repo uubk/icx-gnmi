@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 )
 
 // guardSlack is how long after its time a reload is taken to have run: the

@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -77,6 +77,7 @@ func TestConsoleStates(t *testing.T) {
 			if c.opts.Console == nil {
 				c.opts.Console = &session.Console{}
 			}
+			c.opts.Dialect = fastiron.Dialect()
 			s, err := session.New(t.Context(), console.Attach(), c.opts)
 			if err != nil {
 				t.Fatalf("New: %v", err)
@@ -127,7 +128,7 @@ func TestConsoleLoginRefused(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			sw := consoleSwitch(t)
 			sw.ConsoleUser, sw.ConsolePassword = consoleUser, consolePass
-			_, err := session.New(t.Context(), sw.Console().Attach(), session.Options{Console: &c.console})
+			_, err := session.New(t.Context(), sw.Console().Attach(), session.Options{Dialect: fastiron.Dialect(), Console: &c.console})
 			if !errors.Is(err, session.ErrLogin) {
 				t.Fatalf("New: %v, want %v", err, session.ErrLogin)
 			}
@@ -168,7 +169,7 @@ func TestConsoleLeftAfterFailure(t *testing.T) {
 			sw.Responses = map[string]sim.Response{
 				"show slow": {Output: "late", Delay: 200 * time.Millisecond},
 			}
-			s, err := session.New(t.Context(), sw.Console().Attach(), session.Options{Console: &session.Console{}})
+			s, err := session.New(t.Context(), sw.Console().Attach(), session.Options{Dialect: fastiron.Dialect(), Console: &session.Console{}})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -189,7 +190,7 @@ func TestConsoleUnsolicited(t *testing.T) {
 	// The switch starts a log message with a line end of its own.
 	sw.Responses = map[string]sim.Response{"vlan 8 by port": {Output: "\n" + message}}
 	console := sw.Console()
-	s, err := session.New(t.Context(), console.Attach(), session.Options{Console: &session.Console{}})
+	s, err := session.New(t.Context(), console.Attach(), session.Options{Dialect: fastiron.Dialect(), Console: &session.Console{}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,7 +219,7 @@ func TestConsoleReload(t *testing.T) {
 	sw := consoleSwitch(t)
 	sw.Version = "SW: Version 08.0.30uT311"
 	console := sw.Console()
-	opts := session.Options{Console: &session.Console{}}
+	opts := session.Options{Dialect: fastiron.Dialect(), Console: &session.Console{}}
 	s, err := session.New(t.Context(), console.Attach(), opts)
 	if err != nil {
 		t.Fatal(err)
@@ -301,7 +302,7 @@ func TestConsoleReloadQuestions(t *testing.T) {
 				ConsoleUser: consoleUser, ConsolePassword: consolePass}
 			console := sw.Console()
 			defer console.Close()
-			opts := session.Options{Console: &session.Console{User: consoleUser, Password: consolePass}}
+			opts := session.Options{Dialect: fastiron.Dialect(), Console: &session.Console{User: consoleUser, Password: consolePass}}
 			line := &typist{ReadWriteCloser: console.Attach()}
 			s, err := session.New(t.Context(), line, opts)
 			if err != nil {

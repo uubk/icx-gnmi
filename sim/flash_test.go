@@ -9,9 +9,9 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 	"github.com/uubk/icx-gnmi/v2/state"
 )
@@ -52,7 +52,7 @@ func TestReloadBootsAFlash(t *testing.T) {
 				sw.Flash.Secondary = sim.FlashImage{}
 			}
 			ctx := t.Context()
-			s, err := session.New(ctx, sw.Conn(sim.PrefixSSH), session.Options{})
+			s, err := session.New(ctx, sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -86,7 +86,7 @@ func TestReloadBootsAFlash(t *testing.T) {
 			if _, _, booted := sw.FlashState(); booted != c.want {
 				t.Errorf("the switch booted its %s flash; want %s", booted, c.want)
 			}
-			s2, err := session.New(ctx, sw.Conn(sim.PrefixSSH), session.Options{})
+			s2, err := session.New(ctx, sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -133,7 +133,7 @@ func TestBootCodeAndKind(t *testing.T) {
 		return session.SCP(ctx, target, session.Upload{Remote: remote, Name: name, Size: int64(len(data)), Data: bytes.NewReader(data)})
 	}
 	reload := func() string {
-		s, err := session.New(ctx, sw.Conn(sim.PrefixSSH), session.Options{})
+		s, err := session.New(ctx, sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -148,7 +148,7 @@ func TestBootCodeAndKind(t *testing.T) {
 		return booted
 	}
 	show := func(command string) string {
-		s, err := session.New(ctx, sw.Conn(sim.PrefixSSH), session.Options{})
+		s, err := session.New(ctx, sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 		if err != nil {
 			t.Fatal(err)
 		}

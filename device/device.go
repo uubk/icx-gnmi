@@ -34,9 +34,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/gnmi"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -80,7 +80,7 @@ type Options struct {
 	// fresh connection. A nil commit means there is no rotation.
 	PreparePasswords func(ctx context.Context, before, desired conf.Tree) (confirm context.Context, commit func() error, release func(), err error)
 	// Guard, when set, guards each change with a reload the switch runs
-	// after Guard (whole minutes, at most session.MaxReload) from its saved
+	// after Guard (whole minutes, at most fastiron.MaxReload) from its saved
 	// configuration, unless the change cancels it in time.
 	Guard time.Duration
 	// Image reads the label and the kind of the software image from "show

@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
-	"github.com/uubk/icx-gnmi/v2/plan"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/plan"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 )
 
 // runNode checks one node of the grammar: it makes a minimal instance of

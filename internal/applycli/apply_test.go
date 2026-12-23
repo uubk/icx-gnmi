@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/plan"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/plan"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -88,7 +88,7 @@ type over struct {
 }
 
 var ways = []over{
-	{name: "console", opts: session.Options{Console: &session.Console{}},
+	{name: "console", opts: session.Options{Dialect: fastiron.Dialect(), Console: &session.Console{}},
 		dial: func(sw *sim.Switch) func(context.Context) (io.ReadWriteCloser, error) {
 			return func(context.Context) (io.ReadWriteCloser, error) { return sw.Console().Attach(), nil }
 		}},
@@ -119,7 +119,7 @@ func holds(t *testing.T, what, text string) {
 // runningOf reads the running configuration through a session of its own.
 func runningOf(t *testing.T, sw *sim.Switch) string {
 	t.Helper()
-	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 	if err != nil {
 		t.Fatal(err)
 	}

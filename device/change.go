@@ -10,12 +10,12 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/plan"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/apply"
-	"github.com/uubk/icx-gnmi/v2/conf"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/gnmi"
-	"github.com/uubk/icx-gnmi/v2/plan"
-	"github.com/uubk/icx-gnmi/v2/session"
 )
 
 // Change makes the switch hold what edit returns for its configuration, read
@@ -117,7 +117,7 @@ func (s *Switch) change(ctx context.Context, started time.Time, edit func(conf.T
 		if err != nil {
 			return nil, err
 		}
-		id, err := sess.EngineID(ctx)
+		id, err := fastiron.EngineID(ctx, sess)
 		if err != nil {
 			s.dropUnlessSynced(err)
 		}

@@ -5,9 +5,10 @@ import (
 	"net/netip"
 	"slices"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/plan"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/internal/sample"
-	"github.com/uubk/icx-gnmi/v2/plan"
 )
 
 // builder makes the instances of the nodes that the node checks configure:
@@ -170,7 +171,7 @@ func (b *builder) entry(c *conf.Node, holder conf.Tree, st *state) (conf.Tree, e
 			return e, (found == nil || always) && (always || !c.Fixed(e)), nil
 		}
 		key := c.Child(c.Keys[i])
-		if key.Type == conf.Port {
+		if key.Type == fastiron.Port {
 			p, err := b.port(st)
 			if err != nil {
 				return nil, false, err

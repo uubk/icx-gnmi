@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
-	"github.com/uubk/icx-gnmi/v2/plan"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/plan"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 )
 
 // The last resort of the way back, for an object of the starting
@@ -223,7 +223,7 @@ func (r *runner) namesOtherPorts(n *conf.Node, t conf.Tree) bool {
 				return true
 			}
 		case []string:
-			if c.Ports != "" && slices.ContainsFunc(v, func(p string) bool { return !slices.Contains(r.set.TestPorts, p) }) {
+			if c.Ranges != nil && slices.ContainsFunc(v, func(p string) bool { return !slices.Contains(r.set.TestPorts, p) }) {
 				return true
 			}
 		}

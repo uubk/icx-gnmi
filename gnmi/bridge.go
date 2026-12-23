@@ -4,9 +4,9 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/gnxi-kit/v2/schema"
 	data "github.com/uubk/gnxi-kit/v2/tree"
-	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 // wireSource binds one immutable shown snapshot per native publication.

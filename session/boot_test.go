@@ -9,8 +9,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -47,7 +47,7 @@ func TestConsoleOpenedDuringBoot(t *testing.T) {
 			t.Run(fmt.Sprintf("login %t, opened after %v", login, at), func(t *testing.T) {
 				synctest.Test(t, func(t *testing.T) {
 					sw := &sim.Switch{Hostname: hostname, Grammar: fastiron.Grammar(), RunningConfig: "vlan 2 by port\n!\nend\n", ConsoleBaud: 9600}
-					opts := session.Options{Console: &session.Console{}, Timeout: 2 * time.Minute}
+					opts := session.Options{Dialect: fastiron.Dialect(), Console: &session.Console{}, Timeout: 2 * time.Minute}
 					if login {
 						sw.ConsoleUser, sw.ConsolePassword = consoleUser, consolePass
 						opts.Console = &session.Console{User: consoleUser, Password: consolePass}
@@ -101,7 +101,7 @@ func TestConsoleOpenedDuringBoot(t *testing.T) {
 func TestConsoleAtBootMonitor(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		line := play([]beat{{keys: "\r", text: "\r\nBOOT MONITOR> "}})
-		_, err := session.New(t.Context(), line, session.Options{Console: &session.Console{}, Timeout: 2 * time.Minute})
+		_, err := session.New(t.Context(), line, session.Options{Dialect: fastiron.Dialect(), Console: &session.Console{}, Timeout: 2 * time.Minute})
 		if !errors.Is(err, session.ErrMode) || !strings.Contains(err.Error(), "boot monitor") {
 			t.Fatalf("New: %v, want %v at the boot monitor", err, session.ErrMode)
 		}
@@ -118,7 +118,7 @@ func TestConsoleSilent(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		line := play(nil)
 		start := time.Now()
-		_, err := session.New(t.Context(), line, session.Options{Console: &session.Console{}, Timeout: 2 * time.Minute})
+		_, err := session.New(t.Context(), line, session.Options{Dialect: fastiron.Dialect(), Console: &session.Console{}, Timeout: 2 * time.Minute})
 		if !errors.Is(err, context.DeadlineExceeded) {
 			t.Fatalf("New: %v, want %v", err, context.DeadlineExceeded)
 		}

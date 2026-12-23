@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -113,7 +113,7 @@ func TestICX6430Answers(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			sw := &sim.Switch{Hostname: "sw", RunningConfig: "end\n", Grammar: fastiron.Grammar(), Notes: true}
-			s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+			s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 			if err != nil {
 				t.Fatal(err)
 			}

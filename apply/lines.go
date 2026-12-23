@@ -1,8 +1,8 @@
 package apply
 
 import (
-	"github.com/uubk/icx-gnmi/v2/plan"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/plan"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 )
 
 // Lines are the steps of p as the session types them, with the checks the

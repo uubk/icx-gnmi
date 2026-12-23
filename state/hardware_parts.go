@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // unitHead starts the part of a unit in "show flash", "show memory" and
@@ -64,11 +64,11 @@ var (
 )
 
 // FlashBoot is the boot code, of which a unit holds one; the code flashes
-// are named as the commands name them (session.FlashPrimary,
-// session.FlashSecondary).
+// are named as the commands name them (fastiron.FlashPrimary,
+// fastiron.FlashSecondary).
 const FlashBoot = "boot-monitor"
 
-var flashNames = map[string]string{"Pri Code": session.FlashPrimary, "Sec Code": session.FlashSecondary, "Boot-Monitor Image": FlashBoot}
+var flashNames = map[string]string{"Pri Code": fastiron.FlashPrimary, "Sec Code": fastiron.FlashSecondary, "Boot-Monitor Image": FlashBoot}
 
 // FlashUnit is the flash of a unit as "show flash" tells of it.
 type FlashUnit struct {
@@ -92,7 +92,7 @@ func (u FlashUnit) Boot() string {
 
 // FlashImage is an image in the flash of a unit.
 type FlashImage struct {
-	// Name is session.FlashPrimary, session.FlashSecondary or FlashBoot.
+	// Name is fastiron.FlashPrimary, fastiron.FlashSecondary or FlashBoot.
 	Name string
 	// Size is its size in bytes as printed, Version its version, and File
 	// the file the image was built as, empty for the boot monitor.

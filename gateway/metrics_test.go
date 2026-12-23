@@ -21,13 +21,13 @@ import (
 	"google.golang.org/grpc/status"
 
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/cli/reach"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/gnxi-kit/v2/metrics"
 	"github.com/uubk/icx-gnmi/v2/device"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/gnmi"
-	"github.com/uubk/icx-gnmi/v2/reach"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 	"github.com/uubk/icx-gnmi/v2/state"
 )
@@ -192,7 +192,7 @@ func TestScrapeDialsNothing(t *testing.T) {
 		return nil, errors.New("no switch")
 	}
 	sw := device.New(fastiron.Grammar(), device.Options{Dial: dial, Changed: m.changed("sw")})
-	oper := newOperState(allAreas(), state.Options{}, dial, session.Options{Timeout: time.Second}, slog.New(slog.DiscardHandler))
+	oper := newOperState(allAreas(), state.Options{}, dial, session.Options{Dialect: fastiron.Dialect(), Timeout: time.Second}, slog.New(slog.DiscardHandler))
 	m.add(&Target{name: "sw", source: sw, sw: sw, oper: oper,
 		server: gnmi.NewServer(gnmi.Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: sw}, slog.New(slog.DiscardHandler))})
 	srv := httptest.NewServer(metrics.Handler(m.reg, m.status))

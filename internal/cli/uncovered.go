@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 // inventoryEntry is a command of the command reference, one JSON object per
@@ -186,7 +186,7 @@ func (t template) covers(words []string) bool {
 // value of its type or the first words of one, or the keyword before the
 // ports of a port list.
 func takes(leaf *conf.Node, words []string) bool {
-	if leaf.Ports != "" && len(words) == 1 && (words[0] == leaf.Ports || words[0] == portsKeyword) {
+	if r, ok := leaf.Ranges.(conf.KeywordRanges); ok && len(words) == 1 && (words[0] == r.Print || words[0] == portsKeyword) {
 		return true
 	}
 	for _, v := range leaf.Type.Values() {

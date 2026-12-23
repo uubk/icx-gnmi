@@ -20,10 +20,11 @@ import (
 	"google.golang.org/grpc/credentials"
 
 	"github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/cli/reach"
 	"github.com/uubk/gnxi-kit/v2/store"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/gateway"
 	"github.com/uubk/icx-gnmi/v2/gnmi"
-	"github.com/uubk/icx-gnmi/v2/reach"
 )
 
 func main() {
@@ -53,7 +54,7 @@ func run(to *reach.Flags, set map[string]bool, name, tlsDir string) error {
 	if err != nil {
 		return err
 	}
-	dial, session, err := to.Open(ctx)
+	dial, session, err := to.Open(ctx, fastiron.Dialect())
 	if err != nil {
 		return err
 	}

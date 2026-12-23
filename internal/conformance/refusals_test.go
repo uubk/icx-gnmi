@@ -5,7 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -37,7 +38,7 @@ func TestRefusals(t *testing.T) {
 			sw.Responses = map[string]sim.Response{"reload after 00:00:30": {Output: "Error - system clock is not set", Reject: true}}
 		}, "scheduling the guard reload"},
 		{"a reload scheduled by others", func(t *testing.T, sw *sim.Switch, _ *options) {
-			s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+			s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -57,7 +58,7 @@ func TestRefusals(t *testing.T) {
 				// Saved is the capture; running loses a line.
 				saved := capture(t)
 				sw.RunningConfig = saved
-				s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+				s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 				if err != nil {
 					t.Fatal(err)
 				}

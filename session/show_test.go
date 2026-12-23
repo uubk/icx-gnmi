@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -74,7 +74,7 @@ func TestParseEngineID(t *testing.T) {
 		{"Engine Boots: 3\n", "", false},
 	}
 	for _, c := range cases {
-		id, ok := session.ParseEngineID(c.text)
+		id, ok := fastiron.ParseEngineID(c.text)
 		if got := hex.EncodeToString(id); ok != c.ok || ok && got != c.want {
 			t.Errorf("ParseEngineID(%q) = %s, %t; want %s, %t", c.text, got, ok, c.want, c.ok)
 		}

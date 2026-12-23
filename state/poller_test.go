@@ -11,8 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -229,7 +230,7 @@ func TestConn(t *testing.T) {
 			return nil, refuse
 		}
 		return sw.Conn(sim.PrefixSSH), nil
-	}, session.Options{}, slog.New(slog.DiscardHandler), func() time.Time { return now })
+	}, session.Options{Dialect: fastiron.Dialect()}, slog.New(slog.DiscardHandler), func() time.Time { return now })
 	defer c.Close()
 	if dials != 0 {
 		t.Error("dialled before the first command")
@@ -305,7 +306,7 @@ func TestCancelledProbeDialDoesNotBlockPoll(t *testing.T) {
 			return nil, ctx.Err()
 		}
 		return sw.Conn(sim.PrefixSSH), nil
-	}, session.Options{}, slog.New(slog.DiscardHandler), time.Now)
+	}, session.Options{Dialect: fastiron.Dialect()}, slog.New(slog.DiscardHandler), time.Now)
 	defer c.Close()
 	if _, err := c.Probe(probe, "ping 10.1.2.3", time.Minute); !errors.Is(err, context.Canceled) {
 		t.Fatalf("Probe: %v; want canceled", err)

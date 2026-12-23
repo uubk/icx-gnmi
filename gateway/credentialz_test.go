@@ -19,10 +19,10 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/icx-gnmi/v2/device"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -62,7 +62,7 @@ func TestCredentialz(t *testing.T) {
 	if _, err := gpb.NewGNMIClient(conn).Get(admin, &gpb.GetRequest{Path: []*gpb.Path{gnmitest.Path("/fastiron/hostname")}}); err != nil {
 		t.Fatalf("Get: %v", err)
 	}
-	cli, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+	cli, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 	if err != nil {
 		t.Fatal(err)
 	}

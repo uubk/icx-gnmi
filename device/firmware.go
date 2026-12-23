@@ -11,7 +11,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/state"
 )
 
@@ -118,10 +119,10 @@ type Firmware struct {
 // goes; empty where the one it runs is unknown.
 func (f Firmware) Standby() string {
 	switch f.Flash {
-	case session.FlashPrimary:
-		return session.FlashSecondary
-	case session.FlashSecondary:
-		return session.FlashPrimary
+	case fastiron.FlashPrimary:
+		return fastiron.FlashSecondary
+	case fastiron.FlashSecondary:
+		return fastiron.FlashPrimary
 	}
 	return ""
 }
@@ -216,7 +217,7 @@ func (s *Switch) preferredFlash(ctx context.Context) string {
 		return ""
 	}
 	flash, ok := strings.CutPrefix(fw.Preference[0], bootFlash)
-	if !ok || flash != session.FlashPrimary && flash != session.FlashSecondary {
+	if !ok || flash != fastiron.FlashPrimary && flash != fastiron.FlashSecondary {
 		return ""
 	}
 	return flash

@@ -13,10 +13,10 @@ import (
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/cli/reach"
+	"github.com/uubk/gnxi-kit/v2/cli/transcript"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/internal/transcript"
-	"github.com/uubk/icx-gnmi/v2/reach"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 

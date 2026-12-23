@@ -6,7 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // port is a test port the instance has not taken.
@@ -38,7 +39,7 @@ func (b *builder) candidates(c *conf.Node) []string {
 		out = append(out, b.pool.Values(c)...)
 		out = append(out, c.Type.Values()...)
 	}
-	if c.Type == conf.Interface {
+	if c.Type == fastiron.Interface {
 		for _, p := range b.ports {
 			out = append(out, "ethernet "+p)
 		}
@@ -63,9 +64,9 @@ func (b *builder) usable(c *conf.Node, v string, st *state) bool {
 		return false
 	}
 	switch c.Type {
-	case conf.Port:
+	case fastiron.Port:
 		return false
-	case conf.Interface:
+	case fastiron.Interface:
 		f := strings.Fields(v)
 		if kind := b.root.Child("interface").Child(f[0]); kind == nil || !kind.Has(b.image) {
 			return false
@@ -109,7 +110,7 @@ func (b *builder) take(c *conf.Node, v string, st *state) {
 
 // value picks a value for leaf c: a fresh one, or with lax any that fits.
 func (b *builder) value(c *conf.Node, st *state, lax bool) (string, error) {
-	if c.Type == conf.Port {
+	if c.Type == fastiron.Port {
 		return b.port(st)
 	}
 	var fallback string

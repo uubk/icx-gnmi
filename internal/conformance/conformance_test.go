@@ -12,10 +12,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/gnxi-kit/v2/cli/transcript"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/internal/transcript"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -33,7 +33,7 @@ func TestSimHolds(t *testing.T) {
 	if *full {
 		patterns = nil
 	}
-	opts := session.Options{EnablePassword: sw.EnablePassword}
+	opts := session.Options{Dialect: fastiron.Dialect(), EnablePassword: sw.EnablePassword}
 	o := testOptions(t.TempDir(), patterns...)
 	rep, err := run(t.Context(), o, dialer(sw), opts, io.Discard)
 	if err != nil {
@@ -204,7 +204,7 @@ func TestRecordReplay(t *testing.T) {
 	sw := newSwitch(t)
 	sw.EnablePassword = "en4ble-pw"
 	recorded := testOptions(t.TempDir(), patterns...)
-	opts := session.Options{EnablePassword: sw.EnablePassword}
+	opts := session.Options{Dialect: fastiron.Dialect(), EnablePassword: sw.EnablePassword}
 	first, err := run(t.Context(), recorded, dialer(sw), opts, io.Discard)
 	if err != nil {
 		t.Fatal(err)

@@ -10,7 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -22,7 +23,7 @@ const (
 
 // fast keeps tests quick where the stream does not tell when the switch
 // waits for input; the fakes answer at once.
-var fast = session.Options{Timeout: 5 * time.Second, Settle: 100 * time.Millisecond}
+var fast = session.Options{Dialect: fastiron.Dialect(), Timeout: 5 * time.Second, Settle: 100 * time.Millisecond}
 
 func runningConfig(t *testing.T) string {
 	t.Helper()
@@ -60,7 +61,7 @@ func TestLogin(t *testing.T) {
 		{
 			name: "enable password", prefix: sim.PrefixSSH,
 			setup: func(sw *sim.Switch) { sw.EnablePassword = enablePass },
-			opts:  session.Options{EnablePassword: enablePass},
+			opts:  session.Options{Dialect: fastiron.Dialect(), EnablePassword: enablePass},
 		},
 		{
 			name: "hostname with a space", prefix: sim.PrefixSSH,
@@ -480,9 +481,9 @@ func TestScheduleReload(t *testing.T) {
 		{time.Minute, time.Minute},
 		{90 * time.Second, 2 * time.Minute},
 		{26*time.Hour + 3*time.Minute, 26*time.Hour + 3*time.Minute},
-		{session.MaxReload, session.MaxReload},
+		{fastiron.MaxReload, fastiron.MaxReload},
 		{0, 0},
-		{session.MaxReload + time.Second, 0},
+		{fastiron.MaxReload + time.Second, 0},
 	}
 	for _, c := range cases {
 		sw := newSwitch(t)

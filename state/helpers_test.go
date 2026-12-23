@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	kit "github.com/uubk/gnxi-kit/v2/tree"
-	"github.com/uubk/icx-gnmi/v2/conf"
 )
 
 // fixtures answers show commands from files of testdata; a command without

@@ -17,10 +17,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/gnxi-kit/v2/schema"
-	"github.com/uubk/icx-gnmi/v2/conf"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 )
 
 // Shower runs a show command on the switch and returns what it prints.
@@ -113,7 +112,7 @@ func ask(ctx context.Context, q Shower, command string) (string, error) {
 		if l == "" {
 			continue
 		}
-		if session.ErrorLine(l) {
+		if fastiron.ErrorLine(l) {
 			return "", &refusal{command: command, text: l, unknown: strings.HasPrefix(l, unknownPrefix)}
 		}
 		break

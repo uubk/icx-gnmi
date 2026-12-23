@@ -13,18 +13,18 @@ import (
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
-	"github.com/uubk/icx-gnmi/v2/conf"
 	"github.com/uubk/icx-gnmi/v2/device"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/gnmi"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 const captureFile = "../fastiron/testdata/icx6610-stack-vrf-bgp.conf"
 
-var fast = session.Options{Timeout: 5 * time.Second, Settle: 20 * time.Millisecond}
+var fast = session.Options{Dialect: fastiron.Dialect(), Timeout: 5 * time.Second, Settle: 20 * time.Millisecond}
 
 func capture(t *testing.T) string {
 	t.Helper()

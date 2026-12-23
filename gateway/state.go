@@ -10,6 +10,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
 	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
 	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/state"
@@ -97,10 +99,10 @@ func (s *stateAreas) Set(v string) error {
 // operState is the pollers of the areas of operational state, and the
 // session they share.
 type operState struct {
-	conn *state.Conn
+	conn *oper.Conn
 	// names are the areas of pollers, in their order.
 	names   []string
-	pollers []*state.Poller
+	pollers []*oper.Poller
 	models  []gnmi.Model
 }
 
@@ -123,13 +125,13 @@ func (s stateAreas) check() error {
 // for a change of the configuration, nor a change for a read, and a state
 // session that is lost leaves the other alone.
 func newOperState(areas stateAreas, opts state.Options, dial func(context.Context) (io.ReadWriteCloser, error), sopts session.Options, log *slog.Logger) *operState {
-	s := &operState{conn: state.NewConn(dial, sopts, log, time.Now)}
+	s := &operState{conn: oper.NewConn(dial, sopts, log, time.Now)}
 	for _, a := range state.Areas(opts) {
 		i := slices.IndexFunc(areas, func(k stateArea) bool { return k.name == a.Name })
 		if i < 0 {
 			continue
 		}
-		p := state.NewPoller(a, s.conn, areas[i].interval, log, time.Now)
+		p := oper.NewPoller(a, s.conn, state.Replies, areas[i].interval, log, time.Now)
 		s.names = append(s.names, a.Name)
 		s.pollers = append(s.pollers, p)
 		s.models = append(s.models, gnmi.Model{StateSchema: a.Schema, Source: p})

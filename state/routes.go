@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
@@ -35,38 +37,38 @@ const (
 // names vyos-routes-oper gives them where FastIron tells the same.
 func routeNodes() []any {
 	return []any{
-		list(nodeFamily, leafName, "Address families: inet, inet6",
-			leaf(leafName, str),
-			leaf(leafRoutesTotal, uint32T),
-			boolean(leafTableOmitted, "The table has more routes than are read, or none is read: only the counts are served"),
-			list(nodeSummary, "type", "Numbers of routes by where they come from; of the default instance only",
-				leaf("type", str),
-				leaf("rib", uint32T)),
-			list(nodeRoute, leafPrefix, "Prefixes; absent when table-omitted is set",
-				leaf(leafPrefix, str),
-				list(nodeEntry, leafProtocol, "The route to the prefix by its protocol: bgp, connected, ospf, rip, static, isis, local",
-					leaf(leafProtocol, str),
-					leaf("code", str, "The type as printed, like Be for a route of eBGP"),
-					leaf("distance", uint32T),
-					leaf("metric", uint32T),
-					leaf("vrf-name", str),
-					leaf("uptime", str, "How long the route is there, as printed"),
-					list(nodeNextHop, "index", "Next hops by their position in the switch's list, from 0",
-						leaf("index", uint32T),
-						leaf("ip", str),
-						leaf("interface-name", str),
-						boolean("directly-connected"),
-						boolean("blackhole")))),
+		oper.List(nodeFamily, leafName, "Address families: inet, inet6",
+			oper.Leaf(leafName, oper.Str),
+			oper.Leaf(leafRoutesTotal, oper.Uint32),
+			oper.Boolean(leafTableOmitted, "The table has more routes than are read, or none is read: only the counts are served"),
+			oper.List(nodeSummary, "type", "Numbers of routes by where they come from; of the default instance only",
+				oper.Leaf("type", oper.Str),
+				oper.Leaf("rib", oper.Uint32)),
+			oper.List(nodeRoute, leafPrefix, "Prefixes; absent when table-omitted is set",
+				oper.Leaf(leafPrefix, oper.Str),
+				oper.List(nodeEntry, leafProtocol, "The route to the prefix by its protocol: bgp, connected, ospf, rip, static, isis, local",
+					oper.Leaf(leafProtocol, oper.Str),
+					oper.Leaf("code", oper.Str, "The type as printed, like Be for a route of eBGP"),
+					oper.Leaf("distance", oper.Uint32),
+					oper.Leaf("metric", oper.Uint32),
+					oper.Leaf("vrf-name", oper.Str),
+					oper.Leaf("uptime", oper.Str, "How long the route is there, as printed"),
+					oper.List(nodeNextHop, "index", "Next hops by their position in the switch's list, from 0",
+						oper.Leaf("index", oper.Uint32),
+						oper.Leaf("ip", oper.Str),
+						oper.Leaf("interface-name", oper.Str),
+						oper.Boolean("directly-connected"),
+						oper.Boolean("blackhole")))),
 		),
 	}
 }
 
 var routesModule, routesRoot = module("routes",
 	"The routing tables of a FastIron router image, as it reports them: the default routing instance at the top, every VRF below vrf.",
-	append(routeNodes(), list(nodeVRF, leafName, "VRFs", append([]any{leaf(leafName, str)}, routeNodes()...)...))...)
+	append(routeNodes(), oper.List(nodeVRF, leafName, "VRFs", append([]any{oper.Leaf(leafName, oper.Str)}, routeNodes()...)...))...)
 
-func routes(o Options) Area {
-	return Area{Name: "routes", Schema: routesModule, Every: time.Minute, Read: func(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, error) {
+func routes(o Options) oper.Area {
+	return oper.Area{Name: "routes", Schema: routesModule, Every: time.Minute, Read: func(ctx context.Context, q oper.Shower, _ conf.Tree) (conf.Tree, []string, error) {
 		return readRoutes(ctx, q, o.MaxRoutes)
 	}}
 
@@ -89,22 +91,22 @@ func summaryCommand(word string) string { return "show " + word + " route summar
 // then the table, where it has at most limit of them. The number of the
 // default instance is that of the summary, that of a VRF the one "show
 // vrf" tells. A switch image knows no "show ip route".
-func readRoutes(ctx context.Context, q Shower, limit int) (conf.Tree, []string, error) {
+func readRoutes(ctx context.Context, q oper.Shower, limit int) (conf.Tree, []string, error) {
 	var b builder
 	tree := conf.Tree{}
 	var families []conf.Tree
 	for i, fam := range routeFamilies {
 		text, err := ask(ctx, q, summaryCommand(fam.word))
-		var refused *refusal
+		var refused *oper.Refusal
 		family := conf.Tree{leafName: fam.name}
 		count := -1
 		switch {
-		case errors.Is(err, errUnsupported) && i == 0:
+		case errors.Is(err, oper.ErrUnsupported) && i == 0:
 			return nil, nil, err
-		case errors.Is(err, errUnsupported):
+		case errors.Is(err, oper.ErrUnsupported):
 			// Without a summary the table itself tells its size.
 		case errors.As(err, &refused):
-			b.skip(refused.Error())
+			b.Skip(refused.Error())
 			continue
 		case err != nil:
 			return nil, nil, err
@@ -149,7 +151,7 @@ func readRoutes(ctx context.Context, q Shower, limit int) (conf.Tree, []string, 
 	if len(entries) > 0 {
 		tree[nodeVRF] = entries
 	}
-	return tree, b.skipped, nil
+	return tree, b.Skipped, nil
 }
 
 var (
@@ -174,13 +176,13 @@ var (
 func (b *builder) routeSummary(family conf.Tree, text string) int {
 	s := routesRoot.Child(nodeFamily)
 	count := -1
-	all := lines(text)
+	all := oper.Lines(text)
 	for i, l := range all {
 		m := summaryTotal.FindStringSubmatch(l)
 		if m == nil {
 			continue
 		}
-		b.put(family, s, leafRoutesTotal, m[1])
+		b.Put(family, s, leafRoutesTotal, m[1])
 		count, _ = strconv.Atoi(m[1])
 		if i+1 == len(all) {
 			break
@@ -188,7 +190,7 @@ func (b *builder) routeSummary(family conf.Tree, text string) int {
 		var types []conf.Tree
 		for _, c := range summaryCount.FindAllStringSubmatch(all[i+1], -1) {
 			e := conf.Tree{"type": strings.ToLower(c[2])}
-			b.put(e, s.Child(nodeSummary), "rib", c[1])
+			b.Put(e, s.Child(nodeSummary), "rib", c[1])
 			types = append(types, e)
 		}
 		if len(types) > 0 {
@@ -197,7 +199,7 @@ func (b *builder) routeSummary(family conf.Tree, text string) int {
 		break
 	}
 	if count < 0 {
-		b.skip("route summary without a number of routes")
+		b.Skip("route summary without a number of routes")
 	}
 	return count
 }
@@ -205,10 +207,10 @@ func (b *builder) routeSummary(family conf.Tree, text string) int {
 // routeTable reads the table of a family of the VRF into family, unless
 // count, the number of routes when it is known, or the table itself is
 // beyond limit.
-func (b *builder) routeTable(ctx context.Context, q Shower, family conf.Tree, word, vrf string, count, limit int) error {
+func (b *builder) routeTable(ctx context.Context, q oper.Shower, family conf.Tree, word, vrf string, count, limit int) error {
 	s := routesRoot.Child(nodeFamily)
 	if count >= 0 {
-		b.put(family, s, leafRoutesTotal, strconv.Itoa(count))
+		b.Put(family, s, leafRoutesTotal, strconv.Itoa(count))
 	}
 	family[leafTableOmitted] = true
 	if limit == 0 || count > limit {
@@ -225,7 +227,7 @@ func (b *builder) routeTable(ctx context.Context, q Shower, family conf.Tree, wo
 	} else {
 		found, total = b.routes6(text, cmp.Or(vrf, defaultVRF))
 	}
-	b.put(family, s, leafRoutesTotal, total)
+	b.Put(family, s, leafRoutesTotal, total)
 	if _, ok := family[leafRoutesTotal]; !ok {
 		family[leafRoutesTotal] = strconv.Itoa(len(found))
 	}
@@ -275,24 +277,24 @@ type routeHop struct {
 func (b *builder) addRoute(found []conf.Tree, h routeHop, vrf string) []conf.Tree {
 	s := routesRoot.Child(nodeFamily).Child(nodeRoute).Child(nodeEntry)
 	if _, err := netip.ParsePrefix(h.prefix); err != nil || h.code == "" {
-		b.skip("route to " + h.prefix)
+		b.Skip("route to " + h.prefix)
 		return found
 	}
 	protocol, ok := routeProtocols[h.code[0]]
 	if !ok {
 		protocol = strings.ToLower(h.code)
 	}
-	route := entry(found, leafPrefix, h.prefix)
+	route := oper.Entry(found, leafPrefix, h.prefix)
 	if route == nil {
 		route = conf.Tree{leafPrefix: h.prefix}
 		found = append(found, route)
 	}
 	entries, _ := route[nodeEntry].([]conf.Tree)
-	e := entry(entries, leafProtocol, protocol)
+	e := oper.Entry(entries, leafProtocol, protocol)
 	if e == nil {
 		e = conf.Tree{leafProtocol: protocol, "code": h.code, "vrf-name": vrf}
-		b.put(e, s, "distance", h.distance)
-		b.put(e, s, "metric", h.metric)
+		b.Put(e, s, "distance", h.distance)
+		b.Put(e, s, "metric", h.metric)
 		if h.uptime != "" {
 			e["uptime"] = h.uptime
 		}
@@ -327,7 +329,7 @@ var routes4Ignored = []string{"Type Codes", "BGP ", "OSPF Codes", "Destination"}
 //	9       192.0.2.0/24       DIRECT          ve 1242       0/0           D    82d0h
 //	11      198.18.244.0/24    DIRECT          drop          1/16          S    82d0h
 func (b *builder) routes4(text, vrf string) (found []conf.Tree, total string) {
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		f := strings.Fields(l)
 		if m := routeTotal.FindStringSubmatch(l); m != nil {
 			total = m[1]
@@ -339,7 +341,7 @@ func (b *builder) routes4(text, vrf string) (found []conf.Tree, total string) {
 		// The words of the port lie between the gateway and the cost.
 		cost := slices.IndexFunc(f, routeCost.MatchString)
 		if cost < 4 || cost+1 >= len(f) {
-			b.skip("show ip route: " + l)
+			b.Skip("show ip route: " + l)
 			continue
 		}
 		c := routeCost.FindStringSubmatch(f[cost])
@@ -377,7 +379,7 @@ func (b *builder) routes6(text, vrf string) (found []conf.Tree, total string) {
 		for len(words) > 0 {
 			cost := slices.IndexFunc(words, routeCost.MatchString)
 			if prefix == "" || cost < 1 {
-				b.skip("show ipv6 route: " + prefix + " " + strings.Join(words, " "))
+				b.Skip("show ipv6 route: " + prefix + " " + strings.Join(words, " "))
 				break
 			}
 			c := routeCost.FindStringSubmatch(words[cost])
@@ -390,7 +392,7 @@ func (b *builder) routes6(text, vrf string) (found []conf.Tree, total string) {
 		}
 		words = nil
 	}
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		if m := summaryTotal.FindStringSubmatch(l); m != nil {
 			total = m[1]
 		} else if m := routes6Start.FindStringSubmatch(l); m != nil {
@@ -400,7 +402,7 @@ func (b *builder) routes6(text, vrf string) (found []conf.Tree, total string) {
 		} else if strings.HasPrefix(l, " ") && prefix != "" {
 			words = append(words, strings.Fields(l)...)
 		} else if l != "" && !hasPrefix(l, routes6Ignored) {
-			b.skip("show ipv6 route: " + l)
+			b.Skip("show ipv6 route: " + l)
 		}
 	}
 	flush()

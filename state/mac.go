@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
@@ -18,23 +20,23 @@ const showMACAddress = "show mac-address"
 const portSeparator = "*"
 
 var macModule, macRoot = module("mac", "The MAC address table of a FastIron switch, as it reports it.",
-	leaf("total-entries", uint32T, "The entries the switch counts"),
-	boolean("truncated", "The table holds more entries than are served"),
-	list("entry", "vlan mac", "Addresses per VLAN",
-		leaf("vlan", vlanT),
-		leaf("mac", macT),
-		leafList("port", str, "The port the address is on, or the ports of its LAG"),
-		leaf("type", str, "dynamic or static, as printed in lower case"),
+	oper.Leaf("total-entries", oper.Uint32, "The entries the switch counts"),
+	oper.Boolean("truncated", "The table holds more entries than are served"),
+	oper.List("entry", "vlan mac", "Addresses per VLAN",
+		oper.Leaf("vlan", oper.VLAN),
+		oper.Leaf("mac", oper.MAC),
+		oper.LeafList("port", oper.Str, "The port the address is on, or the ports of its LAG"),
+		oper.Leaf("type", oper.Str, "dynamic or static, as printed in lower case"),
 	))
 
-func macTable(o Options) Area {
-	return Area{Name: "mac", Schema: macModule, Every: time.Minute, Read: func(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, error) {
+func macTable(o Options) oper.Area {
+	return oper.Area{Name: "mac", Schema: macModule, Every: time.Minute, Read: func(ctx context.Context, q oper.Shower, _ conf.Tree) (conf.Tree, []string, error) {
 		text, err := ask(ctx, q, showMACAddress)
 		if err != nil {
 			return nil, nil, err
 		}
 		var b builder
-		return b.macTable(text, o.MaxMACs), b.skipped, nil
+		return b.macTable(text, o.MaxMACs), b.Skipped, nil
 	}}
 
 }
@@ -60,21 +62,21 @@ func (b *builder) macTable(text string, limit int) conf.Tree {
 	tree := conf.Tree{"truncated": false}
 	var entries []conf.Tree
 	seen := map[string]bool{}
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		f := strings.Fields(l)
 		if m := macTotal.FindStringSubmatch(l); m != nil {
-			b.put(tree, macRoot, "total-entries", m[1])
+			b.Put(tree, macRoot, "total-entries", m[1])
 			continue
 		}
 		if len(f) == 0 || f[0] == macHeader {
 			continue
 		}
 		if len(f) < 4 || !macWord.MatchString(f[0]) {
-			b.skip(showMACAddress + ": " + l)
+			b.Skip(showMACAddress + ": " + l)
 			continue
 		}
 		e := conf.Tree{"mac": f[0], "port": strings.Split(f[1], portSeparator), "type": strings.ToLower(f[2])}
-		b.put(e, s, "vlan", f[len(f)-1])
+		b.Put(e, s, "vlan", f[len(f)-1])
 		vlan, ok := e["vlan"].(string)
 		if !ok || seen[vlan+" "+f[0]] {
 			continue

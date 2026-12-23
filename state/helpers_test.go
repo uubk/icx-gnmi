@@ -11,6 +11,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	kit "github.com/uubk/gnxi-kit/v2/tree"
 )
@@ -63,7 +65,7 @@ func icx6610() *fixtures {
 }
 
 // areaNamed is the area called name, with the default options.
-func areaNamed(t *testing.T, name string, o Options) Area {
+func areaNamed(t *testing.T, name string, o Options) oper.Area {
 	t.Helper()
 	for _, a := range Areas(o) {
 		if a.Name == name {
@@ -71,11 +73,11 @@ func areaNamed(t *testing.T, name string, o Options) Area {
 		}
 	}
 	t.Fatalf("no area %q", name)
-	return Area{}
+	return oper.Area{}
 }
 
 // read reads the area from q and checks that its tree is one of its model.
-func read(t *testing.T, a Area, q Shower, prev conf.Tree) (conf.Tree, []string) {
+func read(t *testing.T, a oper.Area, q oper.Shower, prev conf.Tree) (conf.Tree, []string) {
 	t.Helper()
 	tree, skipped, err := a.Read(t.Context(), q, prev)
 	if err != nil {
@@ -109,7 +111,7 @@ func at(tree conf.Tree, path ...string) any {
 			v = x[p]
 		case []conf.Tree:
 			key, value, _ := strings.Cut(p, "=")
-			e := entry(x, key, value)
+			e := oper.Entry(x, key, value)
 			if e == nil {
 				return nil
 			}

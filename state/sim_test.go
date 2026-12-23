@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
@@ -70,12 +72,12 @@ func TestSimSwitchImage(t *testing.T) {
 		tree, skipped, err := a.Read(t.Context(), s, nil)
 		switch a.Name {
 		case "bgp", "ospf", "routes":
-			if !errors.Is(err, errUnsupported) {
+			if !errors.Is(err, oper.ErrUnsupported) {
 				t.Errorf("%s on a switch image: %v", a.Name, err)
 			}
 			continue
 		case "lldp":
-			if !errors.Is(err, errUnconfigured) {
+			if !errors.Is(err, oper.ErrUnconfigured) {
 				t.Errorf("lldp without lldp run: %v", err)
 			}
 			continue
@@ -168,7 +170,7 @@ func TestSimRouterImage(t *testing.T) {
 		tree, skipped, err := a.Read(t.Context(), s, nil)
 		switch a.Name {
 		case "ospf", "multicast", "loop-detection":
-			if !errors.Is(err, errUnconfigured) {
+			if !errors.Is(err, oper.ErrUnconfigured) {
 				t.Errorf("%s, which is not configured: %v", a.Name, err)
 			}
 			continue
@@ -273,7 +275,7 @@ type columnCase struct {
 
 // sameColumns checks that the lines of the fake switch have their columns
 // where the captures have them, and their length.
-func sameColumns(t *testing.T, s Shower, cases []columnCase) {
+func sameColumns(t *testing.T, s oper.Shower, cases []columnCase) {
 	t.Helper()
 	for _, c := range cases {
 		text, err := s.Show(t.Context(), c.command)

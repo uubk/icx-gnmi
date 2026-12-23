@@ -5,10 +5,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
 	"github.com/uubk/gnxi-kit/v2/metrics"
 	"github.com/uubk/icx-gnmi/v2/device"
 	"github.com/uubk/icx-gnmi/v2/internal/syslog"
-	"github.com/uubk/icx-gnmi/v2/state"
 )
 
 // Label names.
@@ -217,7 +218,7 @@ func (m *instruments) config(r *metrics.Registry) {
 
 // areas registers the metrics of the areas of operational state.
 func (m *instruments) areas(r *metrics.Registry) {
-	each := func(emit func(t *Target, area string, st state.Stats)) {
+	each := func(emit func(t *Target, area string, st oper.Stats)) {
 		for _, t := range m.all() {
 			if t.oper == nil {
 				continue
@@ -230,38 +231,38 @@ func (m *instruments) areas(r *metrics.Registry) {
 	labels := []string{labelTarget, labelArea}
 	r.GaugeFunc("icx_gnmi_state_last_read_timestamp_seconds",
 		"When the area was last read without a failure, in seconds since the epoch. Absent before that.", labels, func(emit metrics.Emit) {
-			each(func(t *Target, area string, st state.Stats) {
+			each(func(t *Target, area string, st oper.Stats) {
 				if !st.ReadTime.IsZero() {
 					emit(seconds(st.ReadTime), t.name, area)
 				}
 			})
 		})
 	r.GaugeFunc("icx_gnmi_state_read_duration_seconds", "How long the last read of the area took.", labels, func(emit metrics.Emit) {
-		each(func(t *Target, area string, st state.Stats) {
+		each(func(t *Target, area string, st oper.Stats) {
 			if st.Reads > 0 {
 				emit(st.Took.Seconds(), t.name, area)
 			}
 		})
 	})
 	r.CounterFunc("icx_gnmi_state_reads_total", "Reads of the area.", labels, func(emit metrics.Emit) {
-		each(func(t *Target, area string, st state.Stats) { emit(float64(st.Reads), t.name, area) })
+		each(func(t *Target, area string, st oper.Stats) { emit(float64(st.Reads), t.name, area) })
 	})
 	r.CounterFunc("icx_gnmi_state_read_failures_total", "Reads of the area that failed.", labels, func(emit metrics.Emit) {
-		each(func(t *Target, area string, st state.Stats) { emit(float64(st.Failures), t.name, area) })
+		each(func(t *Target, area string, st oper.Stats) { emit(float64(st.Failures), t.name, area) })
 	})
 	r.GaugeFunc("icx_gnmi_state_area_status",
 		"The status of the area, 1 for the one that holds: served, unconfigured (the switch does not run it), "+
 			"unsupported (the switch has no command for it), unread (no data: none read yet, or withdrawn).",
 		[]string{labelTarget, labelArea, labelStatus}, func(emit metrics.Emit) {
-			each(func(t *Target, area string, st state.Stats) {
-				for _, s := range state.Statuses() {
+			each(func(t *Target, area string, st oper.Stats) {
+				for _, s := range oper.Statuses() {
 					emit(flag01(s == st.Status), t.name, area, s)
 				}
 			})
 		})
 	r.GaugeFunc("icx_gnmi_state_skipped_lines",
 		"Kinds of output of the switch the last read of the area left out as not fitting the model.", labels, func(emit metrics.Emit) {
-			each(func(t *Target, area string, st state.Stats) { emit(float64(st.Skipped), t.name, area) })
+			each(func(t *Target, area string, st oper.Stats) { emit(float64(st.Skipped), t.name, area) })
 		})
 }
 

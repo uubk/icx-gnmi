@@ -49,7 +49,7 @@ type Target struct {
 	// Refresh, when set, is called when the software of the switch may
 	// have changed.
 	Refresh func()
-	// Probe, when set, runs a probe on the switch, as state.Conn does,
+	// Probe, when set, runs a probe on the switch, as oper.Conn does,
 	// within timeout; without it Ping and Traceroute are refused.
 	Probe func(ctx context.Context, command string, timeout time.Duration) (string, error)
 	// Login is the account the gateway logs in to the switch with, and

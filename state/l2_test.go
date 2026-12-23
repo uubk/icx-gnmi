@@ -4,6 +4,8 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
 )
 
 func TestVLANs(t *testing.T) {
@@ -137,7 +139,7 @@ func TestSTP(t *testing.T) {
 
 func TestMulticast(t *testing.T) {
 	a := areaNamed(t, "multicast", Options{})
-	if _, _, err := a.Read(t.Context(), icx6610(), nil); !errors.Is(err, errUnconfigured) {
+	if _, _, err := a.Read(t.Context(), icx6610(), nil); !errors.Is(err, oper.ErrUnconfigured) {
 		t.Errorf("ICX6610 without IGMP snooping: %v", err)
 	}
 	tree, skipped := read(t, a, icx6430(), nil)
@@ -162,7 +164,7 @@ func TestMulticast(t *testing.T) {
 
 func TestLoopDetection(t *testing.T) {
 	a := areaNamed(t, "loop-detection", Options{})
-	if _, _, err := a.Read(t.Context(), icx6610(), nil); !errors.Is(err, errUnconfigured) {
+	if _, _, err := a.Read(t.Context(), icx6610(), nil); !errors.Is(err, oper.ErrUnconfigured) {
 		t.Errorf("ICX6610 without loop detection: %v", err)
 	}
 	tree, skipped := read(t, a, icx6430(), nil)

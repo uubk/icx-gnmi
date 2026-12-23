@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
@@ -81,14 +83,14 @@ func TestNeighbors(t *testing.T) {
 	// An entry that is not resolved is left out without a word.
 	var b builder
 	if got := b.arp("No.   IP Address       MAC Address    Type     Age Port               Status\n" +
-		"1     192.0.2.9        None           Dynamic  0    <none>            Pend  \n"); len(got) != 0 || len(b.skipped) != 0 {
-		t.Errorf("an unresolved entry: %v, skipped %q", got, b.skipped)
+		"1     192.0.2.9        None           Dynamic  0    <none>            Pend  \n"); len(got) != 0 || len(b.Skipped) != 0 {
+		t.Errorf("an unresolved entry: %v, skipped %q", got, b.Skipped)
 	}
 }
 
 func TestRoutes(t *testing.T) {
 	a := areaNamed(t, "routes", Options{MaxRoutes: 100})
-	if _, _, err := a.Read(t.Context(), icx6430(), nil); !errors.Is(err, errUnsupported) {
+	if _, _, err := a.Read(t.Context(), icx6430(), nil); !errors.Is(err, oper.ErrUnsupported) {
 		t.Errorf("ICX6430, a switch image: %v", err)
 	}
 	q := icx6610()
@@ -232,7 +234,7 @@ func TestRoutesPaths(t *testing.T) {
 		})
 	}
 	want(t, found[0], map[string]string{"entry | protocol=ospf | next-hop | index=1 | interface-name": `"1/1/2"`})
-	if len(b.skipped) > 0 {
-		t.Errorf("skipped %q", b.skipped)
+	if len(b.Skipped) > 0 {
+		t.Errorf("skipped %q", b.Skipped)
 	}
 }

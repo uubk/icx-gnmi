@@ -6,11 +6,12 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
 	"github.com/uubk/icx-gnmi/v2/device"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/state"
 )
 
 // StatusModule names the YANG module of how the gateway stands with each
@@ -79,7 +80,7 @@ func StatusGrammar() *conf.Node {
 		conf.List(stArea, "", flagName,
 			conf.Doc("A switch: the areas of operational state the gateway reads."),
 			leaf(flagName, conf.String, "The name of the area, as the state flag names it."),
-			leaf(stAreaStatus, conf.Enum(state.Statuses()...), "Whether the area is served; unconfigured where the switch does not run it, "+
+			leaf(stAreaStatus, conf.Enum(oper.Statuses()...), "Whether the area is served; unconfigured where the switch does not run it, "+
 				"unsupported where it has no command for it, unread where no data is held: none read yet, or withdrawn after failed reads."),
 			leaf(stReadTime, conf.DateAndTime, "When the area was last read without a failure; absent before that."),
 			leaf(stReadFailures, conf.Counter64, "How many reads of the area failed since the target started."),

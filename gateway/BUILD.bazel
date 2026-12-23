@@ -38,6 +38,7 @@ go_library(
         "@gnxi_kit//auth",
         "@gnxi_kit//cli/conf",
         "@gnxi_kit//cli/gnmi",
+        "@gnxi_kit//cli/oper",
         "@gnxi_kit//cli/reach",
         "@gnxi_kit//cli/session",
         "@gnxi_kit//cli/transcript",

@@ -7,32 +7,34 @@ import (
 	"strings"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 func ospfNeighborNodes() []any {
 	return []any{
-		list(nodeNeighbor, "interface address", "OSPF neighbours by the interface they are on and their address",
-			leaf(nodeInterface, str, "The interface as the switch prints it, like v10 or 1/1/8"),
-			leaf(leafAddress, str, "The address of the neighbour"),
-			leaf("local-address", str),
-			leaf("router-id", str),
-			leaf("state", str, "The state of the adjacency, like FULL"),
-			leaf("role", str, "DR, BDR or OTHER, where the link elects"),
-			leaf("priority", uint32T),
-			leaf("events", counter, "Changes of the state of the neighbour"),
-			leaf("options", uint32T),
-			leaf("queue-count", uint32T, "Entries of the lists of the database exchange"),
+		oper.List(nodeNeighbor, "interface address", "OSPF neighbours by the interface they are on and their address",
+			oper.Leaf(nodeInterface, oper.Str, "The interface as the switch prints it, like v10 or 1/1/8"),
+			oper.Leaf(leafAddress, oper.Str, "The address of the neighbour"),
+			oper.Leaf("local-address", oper.Str),
+			oper.Leaf("router-id", oper.Str),
+			oper.Leaf("state", oper.Str, "The state of the adjacency, like FULL"),
+			oper.Leaf("role", oper.Str, "DR, BDR or OTHER, where the link elects"),
+			oper.Leaf("priority", oper.Uint32),
+			oper.Leaf("events", oper.Counter, "Changes of the state of the neighbour"),
+			oper.Leaf("options", oper.Uint32),
+			oper.Leaf("queue-count", oper.Uint32, "Entries of the lists of the database exchange"),
 		),
 	}
 }
 
 var ospfModule, ospfRoot = module("ospf",
 	"OSPFv2 neighbours of a FastIron switch, as it reports them: the default routing instance at the top, every VRF below vrf.",
-	append(ospfNeighborNodes(), list(nodeVRF, leafName, "VRFs that run OSPF", append([]any{leaf(leafName, str)}, ospfNeighborNodes()...)...))...)
+	append(ospfNeighborNodes(), oper.List(nodeVRF, leafName, "VRFs that run OSPF", append([]any{oper.Leaf(leafName, oper.Str)}, ospfNeighborNodes()...)...))...)
 
-func ospf() Area {
-	return Area{Name: "ospf", Schema: ospfModule, Every: time.Minute, Read: readOSPF}
+func ospf() oper.Area {
+	return oper.Area{Name: "ospf", Schema: ospfModule, Every: time.Minute, Read: readOSPF}
 }
 
 // ospfCommand shows the neighbours of the VRF, the default one when empty.
@@ -46,14 +48,14 @@ func ospfCommand(vrf string) string {
 // readOSPF reads the neighbours of every instance. An ICX6610 on 08.0.30u
 // answers "Error: OSPF not running in routing instance ..." where an
 // instance runs none; a switch image does not know the command.
-func readOSPF(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, error) {
+func readOSPF(ctx context.Context, q oper.Shower, _ conf.Tree) (conf.Tree, []string, error) {
 	var b builder
 	tree := conf.Tree{}
 	running := false
 	text, err := ask(ctx, q, ospfCommand(""))
-	var refused *refusal
+	var refused *oper.Refusal
 	switch {
-	case errors.Is(err, errUnsupported):
+	case errors.Is(err, oper.ErrUnsupported):
 		return nil, nil, err
 	case errors.As(err, &refused):
 	case err != nil:
@@ -86,12 +88,12 @@ func readOSPF(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, 
 		}
 	}
 	if !running {
-		return nil, nil, errUnconfigured
+		return nil, nil, oper.ErrUnconfigured
 	}
 	if len(entries) > 0 {
 		tree[nodeVRF] = entries
 	}
-	return tree, b.skipped, nil
+	return tree, b.Skipped, nil
 }
 
 // ospfHeader starts the head of the table of neighbours.
@@ -106,7 +108,7 @@ func (b *builder) ospfNeighbors(text string) []conf.Tree {
 	s := ospfRoot.Child(nodeNeighbor)
 	var entries []conf.Tree
 	table := false
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		f := strings.Fields(l)
 		switch {
 		case strings.HasPrefix(l, ospfHeader):
@@ -116,7 +118,7 @@ func (b *builder) ospfNeighbors(text string) []conf.Tree {
 			continue
 		}
 		if len(f) < 9 || !isAddress(f[1]) || !isAddress(f[4]) {
-			b.skip("ospf neighbor: " + l)
+			b.Skip("ospf neighbor: " + l)
 			continue
 		}
 		e := conf.Tree{nodeInterface: f[0], "local-address": f[1], leafAddress: f[4], "router-id": f[5]}
@@ -125,10 +127,10 @@ func (b *builder) ospfNeighbors(text string) []conf.Tree {
 		if role != "" {
 			e["role"] = role
 		}
-		b.put(e, s, "priority", f[2])
-		b.put(e, s, "events", f[6])
-		b.put(e, s, "options", f[7])
-		b.put(e, s, "queue-count", f[8])
+		b.Put(e, s, "priority", f[2])
+		b.Put(e, s, "events", f[6])
+		b.Put(e, s, "options", f[7])
+		b.Put(e, s, "queue-count", f[8])
 		entries = append(entries, e)
 	}
 	return entries

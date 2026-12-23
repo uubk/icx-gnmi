@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
@@ -116,8 +118,8 @@ func TestInterfacesIfIndex(t *testing.T) {
 	} {
 		var b builder
 		entries := b.interfacesBrief(c.name + " Up Forward Full 1G None No 1 0 0200.0000.0001")
-		if len(entries) != 1 || len(b.skipped) > 0 {
-			t.Fatalf("%s: %d entries, skipped %q", c.name, len(entries), b.skipped)
+		if len(entries) != 1 || len(b.Skipped) > 0 {
+			t.Fatalf("%s: %d entries, skipped %q", c.name, len(entries), b.Skipped)
 		}
 		if got := entries[0][leafIfIndex]; got != c.want {
 			t.Errorf("%s: if-index %v, want %v", c.name, got, c.want)
@@ -168,7 +170,7 @@ func TestInterfacesDetailEvery(t *testing.T) {
 
 func TestLLDP(t *testing.T) {
 	a := areaNamed(t, "lldp", Options{})
-	if _, _, err := a.Read(t.Context(), icx6430(), nil); !errors.Is(err, errUnconfigured) {
+	if _, _, err := a.Read(t.Context(), icx6430(), nil); !errors.Is(err, oper.ErrUnconfigured) {
 		t.Errorf("ICX6430 without LLDP: %v", err)
 	}
 	tree, skipped := read(t, a, icx6610(), nil)
@@ -386,7 +388,7 @@ func TestHardwareICX6610(t *testing.T) {
 func TestBGP(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0)
 	a := areaNamed(t, "bgp", Options{Now: func() time.Time { return now }})
-	if _, _, err := a.Read(t.Context(), icx6430(), nil); !errors.Is(err, errUnsupported) {
+	if _, _, err := a.Read(t.Context(), icx6430(), nil); !errors.Is(err, oper.ErrUnsupported) {
 		t.Errorf("ICX6430, a switch image: %v", err)
 	}
 	q := icx6610()
@@ -461,10 +463,10 @@ func TestBGP(t *testing.T) {
 
 func TestOSPF(t *testing.T) {
 	a := areaNamed(t, "ospf", Options{})
-	if _, _, err := a.Read(t.Context(), icx6430(), nil); !errors.Is(err, errUnsupported) {
+	if _, _, err := a.Read(t.Context(), icx6430(), nil); !errors.Is(err, oper.ErrUnsupported) {
 		t.Errorf("ICX6430, a switch image: %v", err)
 	}
-	if _, _, err := a.Read(t.Context(), icx6610(), nil); !errors.Is(err, errUnconfigured) {
+	if _, _, err := a.Read(t.Context(), icx6610(), nil); !errors.Is(err, oper.ErrUnconfigured) {
 		t.Errorf("ICX6610 without OSPF: %v", err)
 	}
 	// The table of the layer 3 guide.
@@ -487,8 +489,8 @@ func TestOSPF(t *testing.T) {
 		"neighbor | interface=v10 | events":        `"5"`,
 		"neighbor | interface=1/1/8 | role":        `null`,
 	})
-	if len(b.skipped) != 1 {
-		t.Errorf("skipped %q", b.skipped)
+	if len(b.Skipped) != 1 {
+		t.Errorf("skipped %q", b.Skipped)
 	}
 }
 
@@ -517,14 +519,14 @@ func TestUnknownLines(t *testing.T) {
 			for _, read := range []func(string){r.version, r.stack, r.stackPorts, r.chassis, r.memory, r.cpu, r.media, r.flash, r.boot, r.licenses} {
 				read(text)
 			}
-			b.skipped = r.skipped
+			b.Skipped = r.Skipped
 		},
 		func(b *builder) { b.vlans("PORT-VLAN 1, Name x, Priority level0, Spanning tree On\n" + text) },
 		func(b *builder) {
 			r := &stpReader{}
 			r.span("STP instance owned by VLAN 1\n" + text)
 			r.rapid("--- VLAN 2 [ STP Instance owned by VLAN 2 ] ---\n" + text)
-			b.skipped = r.skipped
+			b.Skipped = r.Skipped
 		},
 		func(b *builder) { b.arp(text) },
 		func(b *builder) { b.ipv6Neighbors(text) },
@@ -538,8 +540,8 @@ func TestUnknownLines(t *testing.T) {
 	} {
 		var b builder
 		parse(&b)
-		if len(b.skipped) > maxSkipped {
-			t.Errorf("%d lines named", len(b.skipped))
+		if len(b.Skipped) > oper.MaxSkipped {
+			t.Errorf("%d lines named", len(b.Skipped))
 		}
 	}
 }

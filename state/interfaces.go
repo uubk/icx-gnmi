@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
 	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
@@ -53,46 +55,46 @@ var detailLeaves = []string{"mtu", "media-type", "vlan-mode", nodeCounters, node
 
 var interfacesModule, interfacesRoot = module("interfaces",
 	"Status and counters of the interfaces of a FastIron switch, and its LAGs, as it reports them.",
-	list(nodeInterface, leafName, "Ports as the switch names them (1/1/1), the management port (mgmt1) and virtual interfaces (ve10)",
-		leaf(leafName, str),
-		leaf("type", conf.Enum(typeEthernet, typeManagement, typeVE, typeOther)),
-		leaf(leafIfIndex, uint32T, "The index SNMP and sFlow name a port by, from its unit, module and port; other interfaces have none"),
-		leaf("admin-state", str, "down for a disabled port, else up"),
-		leaf("oper-state", str, "up or down; another state of the link as the switch prints it, in lower case"),
-		leaf("description", str, "The port name"),
-		leaf("mac", macT),
-		leaf("mtu", uint32T),
-		leaf("speed", str, "The speed of the link as printed, like 1G or 100M"),
-		leaf("duplex", str, "full or half"),
-		leaf("stp-state", str, "The spanning tree state as printed, in lower case"),
-		leaf("lag-id", uint32T, "The trunk the port is in"),
-		boolean("tagged", "The port is tagged in a VLAN"),
-		leaf("pvid", vlanT, "The VLAN of untagged traffic"),
-		leaf("priority", uint32T),
-		leaf("vlan-mode", str, "untagged, tagged, dual or stacking"),
-		leaf("media-type", str),
-		container(nodeCounters, leaves(counter,
+	oper.List(nodeInterface, leafName, "Ports as the switch names them (1/1/1), the management port (mgmt1) and virtual interfaces (ve10)",
+		oper.Leaf(leafName, oper.Str),
+		oper.Leaf("type", conf.Enum(typeEthernet, typeManagement, typeVE, typeOther)),
+		oper.Leaf(leafIfIndex, oper.Uint32, "The index SNMP and sFlow name a port by, from its unit, module and port; other interfaces have none"),
+		oper.Leaf("admin-state", oper.Str, "down for a disabled port, else up"),
+		oper.Leaf("oper-state", oper.Str, "up or down; another state of the link as the switch prints it, in lower case"),
+		oper.Leaf("description", oper.Str, "The port name"),
+		oper.Leaf("mac", oper.MAC),
+		oper.Leaf("mtu", oper.Uint32),
+		oper.Leaf("speed", oper.Str, "The speed of the link as printed, like 1G or 100M"),
+		oper.Leaf("duplex", oper.Str, "full or half"),
+		oper.Leaf("stp-state", oper.Str, "The spanning tree state as printed, in lower case"),
+		oper.Leaf("lag-id", oper.Uint32, "The trunk the port is in"),
+		oper.Boolean("tagged", "The port is tagged in a VLAN"),
+		oper.Leaf("pvid", oper.VLAN, "The VLAN of untagged traffic"),
+		oper.Leaf("priority", oper.Uint32),
+		oper.Leaf("vlan-mode", oper.Str, "untagged, tagged, dual or stacking"),
+		oper.Leaf("media-type", oper.Str),
+		oper.Container(nodeCounters, oper.Leaves(oper.Counter,
 			"rx-bytes", "rx-packets", "rx-broadcast-packets", "rx-multicast-packets", "rx-unicast-packets",
 			"rx-errors", "rx-crc-errors", "rx-frame-errors", "rx-ignored", "rx-runts", "rx-giants", "rx-no-buffer",
 			"tx-bytes", "tx-packets", "tx-broadcast-packets", "tx-multicast-packets", "tx-unicast-packets",
 			"tx-errors", "tx-collisions", "tx-underruns")...),
-		container(nodeRates, join(
+		oper.Container(nodeRates, oper.Join(
 			[]any{"Averages over the interval the switch prints them for, 300 seconds unless configured"},
-			leaves(gauge64, "rx-bits-per-second", "rx-packets-per-second", "tx-bits-per-second", "tx-packets-per-second"))...),
+			oper.Leaves(oper.Gauge64, "rx-bits-per-second", "rx-packets-per-second", "tx-bits-per-second", "tx-packets-per-second"))...),
 	),
-	list(nodeLAG, leafName, "Link aggregation groups",
-		leaf(leafName, str),
-		leaf("type", str, "dynamic, static or keep-alive"),
-		boolean("deployed"),
-		leaf("lag-id", uint32T, "The trunk of a deployed LAG"),
-		leaf("primary-port", str),
-		leafList("port", str),
+	oper.List(nodeLAG, leafName, "Link aggregation groups",
+		oper.Leaf(leafName, oper.Str),
+		oper.Leaf("type", oper.Str, "dynamic, static or keep-alive"),
+		oper.Boolean("deployed"),
+		oper.Leaf("lag-id", oper.Uint32, "The trunk of a deployed LAG"),
+		oper.Leaf("primary-port", oper.Str),
+		oper.LeafList("port", oper.Str),
 	),
 )
 
-func interfaces(o Options) Area {
+func interfaces(o Options) oper.Area {
 	polls := 0
-	return Area{Name: "interfaces", Schema: interfacesModule, Every: 15 * time.Second, Read: func(ctx context.Context, q Shower, prev conf.Tree) (conf.Tree, []string, error) {
+	return oper.Area{Name: "interfaces", Schema: interfacesModule, Every: 15 * time.Second, Read: func(ctx context.Context, q oper.Shower, prev conf.Tree) (conf.Tree, []string, error) {
 		detail := o.DetailEvery > 0 && (prev == nil || polls%o.DetailEvery == 0)
 		tree, skipped, err := readInterfaces(ctx, q, prev, detail)
 		if err == nil {
@@ -106,7 +108,7 @@ func interfaces(o Options) Area {
 // readInterfaces reads the table of interfaces and the LAGs, and with
 // detail the counters of every port; without, the leaves only the detail
 // tells stay as prev holds them.
-func readInterfaces(ctx context.Context, q Shower, prev conf.Tree, detail bool) (conf.Tree, []string, error) {
+func readInterfaces(ctx context.Context, q oper.Shower, prev conf.Tree, detail bool) (conf.Tree, []string, error) {
 	text, err := ask(ctx, q, showInterfacesBrief)
 	if err != nil {
 		return nil, nil, err
@@ -121,7 +123,7 @@ func readInterfaces(ctx context.Context, q Shower, prev conf.Tree, detail bool) 
 	} else {
 		old, _ := prev[nodeInterface].([]conf.Tree)
 		for _, e := range entries {
-			was := entry(old, leafName, e[leafName].(string))
+			was := oper.Entry(old, leafName, e[leafName].(string))
 			for _, name := range detailLeaves {
 				if v, ok := was[name]; ok {
 					e[name] = v
@@ -135,8 +137,8 @@ func readInterfaces(ctx context.Context, q Shower, prev conf.Tree, detail bool) 
 	}
 	text, err = ask(ctx, q, showLAGBrief)
 	switch {
-	case errors.Is(err, errUnsupported):
-		b.skip(showLAGBrief + ": " + errUnsupported.Error())
+	case errors.Is(err, oper.ErrUnsupported):
+		b.Skip(showLAGBrief + ": " + oper.ErrUnsupported.Error())
 	case err != nil:
 		return nil, nil, err
 	default:
@@ -144,7 +146,7 @@ func readInterfaces(ctx context.Context, q Shower, prev conf.Tree, detail bool) 
 			tree[nodeLAG] = lags
 		}
 	}
-	return tree, b.skipped, nil
+	return tree, b.Skipped, nil
 }
 
 // briefHeader starts the head of the table "show interfaces brief" prints,
@@ -159,35 +161,35 @@ const briefHeader = "Port "
 func (b *builder) interfacesBrief(text string) []conf.Tree {
 	s := interfacesRoot.Child(nodeInterface)
 	var entries []conf.Tree
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		f := strings.Fields(l)
 		if len(f) == 0 || strings.HasPrefix(l, briefHeader) {
 			continue
 		}
 		if len(f) < 10 {
-			b.skip(showInterfacesBrief + ": " + l)
+			b.Skip(showInterfacesBrief + ": " + l)
 			continue
 		}
 		name := f[0]
-		if entry(entries, leafName, name) != nil {
-			b.skip("interface " + name + " (again)")
+		if oper.Entry(entries, leafName, name) != nil {
+			b.Skip("interface " + name + " (again)")
 			continue
 		}
 		e := b.interfaceEntry(name)
 		link := strings.ToLower(f[1])
-		admin, oper := stateUp, link
+		admin, operState := stateUp, link
 		if strings.HasPrefix(link, disabledPrefix) {
-			admin, oper = stateDown, stateDown
+			admin, operState = stateDown, stateDown
 		}
-		e["admin-state"], e["oper-state"] = admin, oper
+		e["admin-state"], e["oper-state"] = admin, operState
 		for _, col := range []struct {
 			leaf, value string
 		}{
 			{"stp-state", strings.ToLower(f[2])}, {"duplex", strings.ToLower(f[3])}, {"speed", f[4]},
 			{"lag-id", f[5]}, {"pvid", f[7]}, {"priority", f[8]}, {"mac", f[9]},
 		} {
-			if !none(col.value) {
-				b.put(e, s, col.leaf, col.value)
+			if !oper.None(col.value) {
+				b.Put(e, s, col.leaf, col.value)
 			}
 		}
 		switch strings.ToLower(f[6]) {
@@ -199,7 +201,7 @@ func (b *builder) interfacesBrief(text string) []conf.Tree {
 		// The name stands after the MAC address, in quotes when it holds
 		// blanks or was typed in them.
 		if i := strings.Index(l, f[9]); i >= 0 {
-			if name := unquote(strings.TrimSpace(l[i+len(f[9]):])); name != "" {
+			if name := oper.Unquote(strings.TrimSpace(l[i+len(f[9]):])); name != "" {
 				e["description"] = name
 			}
 		}
@@ -211,7 +213,7 @@ func (b *builder) interfacesBrief(text string) []conf.Tree {
 func (b *builder) interfaceEntry(name string) conf.Tree {
 	e := conf.Tree{leafName: name, "type": interfaceType(name)}
 	if index, ok := ifIndex(name); ok {
-		b.put(e, interfacesRoot.Child(nodeInterface), leafIfIndex, strconv.Itoa(index))
+		b.Put(e, interfacesRoot.Child(nodeInterface), leafIfIndex, strconv.Itoa(index))
 	}
 	return e
 }
@@ -308,7 +310,7 @@ func (b *builder) interfacesDetail(entries []conf.Tree, text string) []conf.Tree
 		}
 		return t
 	}
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		if l == "" {
 			continue
 		}
@@ -316,7 +318,7 @@ func (b *builder) interfacesDetail(entries []conf.Tree, text string) []conf.Tree
 		l = strings.TrimSpace(l)
 		if m := detailHead.FindStringSubmatch(l); m != nil {
 			name := detailName(m[1])
-			if cur = entry(entries, leafName, name); cur == nil {
+			if cur = oper.Entry(entries, leafName, name); cur == nil {
 				cur = b.interfaceEntry(name)
 				cur["admin-state"], cur["oper-state"] = stateUp, m[3]
 				if strings.HasPrefix(m[2], disabledPrefix) {
@@ -327,7 +329,7 @@ func (b *builder) interfacesDetail(entries []conf.Tree, text string) []conf.Tree
 			continue
 		}
 		if cur == nil {
-			b.skip(showInterfaces + ": " + l)
+			b.Skip(showInterfaces + ": " + l)
 			continue
 		}
 		if m := detailVLAN.FindStringSubmatch(l); m != nil {
@@ -342,7 +344,7 @@ func (b *builder) interfacesDetail(entries []conf.Tree, text string) []conf.Tree
 			continue
 		}
 		if m := detailMTU.FindStringSubmatch(l); m != nil {
-			b.put(cur, s, "mtu", m[1])
+			b.Put(cur, s, "mtu", m[1])
 			continue
 		}
 		if m := detailMedia.FindStringSubmatch(l); m != nil {
@@ -354,8 +356,8 @@ func (b *builder) interfacesDetail(entries []conf.Tree, text string) []conf.Tree
 		if m := detailRate.FindStringSubmatch(l); m != nil {
 			dir := map[string]string{"input": "rx", "output": "tx"}[m[1]]
 			rates := sub(nodeRates)
-			b.put(rates, s.Child(nodeRates), dir+"-bits-per-second", m[2])
-			b.put(rates, s.Child(nodeRates), dir+"-packets-per-second", m[3])
+			b.Put(rates, s.Child(nodeRates), dir+"-bits-per-second", m[2])
+			b.Put(rates, s.Child(nodeRates), dir+"-packets-per-second", m[3])
 			continue
 		}
 		known := false
@@ -366,13 +368,13 @@ func (b *builder) interfacesDetail(entries []conf.Tree, text string) []conf.Tree
 			}
 			counters := sub(nodeCounters)
 			for i, name := range c.leaves {
-				b.put(counters, s.Child(nodeCounters), name, m[i+1])
+				b.Put(counters, s.Child(nodeCounters), name, m[i+1])
 			}
 			known = true
 			break
 		}
 		if !known {
-			b.skip(showInterfaces + ": " + l)
+			b.Skip(showInterfaces + ": " + l)
 		}
 	}
 	return entries
@@ -408,7 +410,7 @@ func (b *builder) lags(text string) []conf.Tree {
 	s := interfacesRoot.Child(nodeLAG)
 	var entries []conf.Tree
 	table := false
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		f := strings.Fields(l)
 		switch {
 		case strings.HasPrefix(l, lagHeader):
@@ -417,14 +419,14 @@ func (b *builder) lags(text string) []conf.Tree {
 		case !table || len(f) == 0:
 			continue
 		case len(f) < 5:
-			b.skip(showLAGBrief + ": " + l)
+			b.Skip(showLAGBrief + ": " + l)
 			continue
 		}
 		e := conf.Tree{leafName: f[0], "type": f[1], "deployed": f[2] == "Y"}
-		if !none(f[3]) {
-			b.put(e, s, "lag-id", f[3])
+		if !oper.None(f[3]) {
+			b.Put(e, s, "lag-id", f[3])
 		}
-		if !none(f[4]) {
+		if !oper.None(f[4]) {
 			e["primary-port"] = f[4]
 		}
 		if ports := expandPorts(f[5:]); len(ports) > 0 {

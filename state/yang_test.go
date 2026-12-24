@@ -5,8 +5,9 @@ import (
 	"os/exec"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/v2/state"
 	"strings"
+
+	"github.com/uubk/icx-gnmi/v2/state"
 )
 
 // The committed YANG module of every area is what its schema generates,

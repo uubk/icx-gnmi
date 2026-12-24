@@ -12,6 +12,9 @@ import (
 	"testing"
 	"time"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+	"github.com/uubk/gnxi-kit/v2/testkit"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	ospb "github.com/openconfig/gnoi/os"
 	spb "github.com/openconfig/gnoi/system"
@@ -22,9 +25,10 @@ import (
 
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
 	"github.com/uubk/gnxi-kit/v2/auth"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/gnxi-kit/v2/metrics"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -83,34 +87,34 @@ type operated struct {
 func serveOperated(t *testing.T, authed bool, defaults object, targets ...object) operated {
 	t.Helper()
 	file := targetsFile(t, defaults, targets...)
-	p := newPKI(t)
-	args := append([]string{"-tls", p.tls}, targetsArgs(file)...)
+	p := testkit.NewPKI(t)
+	args := append([]string{"-tls", p.TLS}, targetsArgs(file)...)
 	if authed {
 		writeSecret(t, args[len(args)-1], kitaccess.CredentialsKey, credentialsText("token root admin "+tokenAdmin, "token ops-a admin "+tokenOfA+" targets=a,x*"))
 	}
-	o, err := parseFlags(t.Context(), args, os.Stderr)
+	o, err := kit.ParseFlags(t.Context(), Kind(), args, os.Stderr)
 	if err != nil {
 		t.Fatal(err)
 	}
-	l := listeners{}
-	if l.gnmi, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
+	l := kit.Listeners{}
+	if l.GNMI, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
 		t.Fatal(err)
 	}
-	if l.metrics, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
+	if l.Metrics, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
 		t.Fatal(err)
 	}
 	log := &lockedBuffer{}
 	serving(t, o, l, slog.New(slog.NewTextHandler(log, nil)))
-	opts := []grpc.DialOption{tlsDial(p.ca.pool())}
-	if s := o.targets; len(s) == 1 {
-		opts = append(opts, gnmitest.Targeted(s[0].name, auth.TargetKey)...)
+	opts := []grpc.DialOption{testkit.TLSDial(p.CA.Pool())}
+	if s := o.Targets; len(s) == 1 {
+		opts = append(opts, gnmitest.Targeted(s[0].Name, auth.TargetKey)...)
 	}
-	conn, err := grpc.NewClient(l.gnmi.Addr().String(), opts...)
+	conn, err := grpc.NewClient(l.GNMI.Addr().String(), opts...)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { conn.Close() })
-	return operated{gnmi: gpb.NewGNMIClient(conn), system: spb.NewSystemClient(conn), os: ospb.NewOSClient(conn), metrics: l.metrics.Addr().String(), log: log, file: file}
+	return operated{gnmi: gpb.NewGNMIClient(conn), system: spb.NewSystemClient(conn), os: ospb.NewOSClient(conn), metrics: l.Metrics.Addr().String(), log: log, file: file}
 }
 
 // by is ctx with a bearer token, and on with the target of a gNOI call.
@@ -348,7 +352,7 @@ func TestRebootForeignReload(t *testing.T) {
 	g := serveOperated(t, false, nil, simTarget(t, "lab", sw, nil))
 	ctx := t.Context()
 	g.value(t, "/fastiron/hostname")
-	other, err := session.New(ctx, sw.Conn(sim.PrefixSSH), session.Options{})
+	other, err := session.New(ctx, sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -480,7 +484,7 @@ func TestProbeDial(t *testing.T) {
 	sw.Responses = map[string]sim.Response{cmd: {Output: "Ping self done.\n"}}
 	started, release := make(chan struct{}), make(chan struct{})
 	dials := make(chan io.ReadWriteCloser, 4)
-	target, err := NewSwitch("lab", SwitchOptions{
+	target, err := kit.NewSwitch(Kind(), "lab", kit.SwitchOptions{
 		State: map[string]time.Duration{"hardware": time.Hour},
 		Dial: func(ctx context.Context) (io.ReadWriteCloser, error) {
 			rw := sw.Conn(sim.PrefixSSH)

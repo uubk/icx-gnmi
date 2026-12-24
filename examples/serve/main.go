@@ -15,15 +15,18 @@ import (
 	"os/signal"
 	"sync"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 
 	"github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
+	"github.com/uubk/gnxi-kit/v2/cli/reach"
 	"github.com/uubk/gnxi-kit/v2/store"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/gateway"
-	"github.com/uubk/icx-gnmi/v2/gnmi"
-	"github.com/uubk/icx-gnmi/v2/reach"
 )
 
 func main() {
@@ -53,12 +56,12 @@ func run(to *reach.Flags, set map[string]bool, name, tlsDir string) error {
 	if err != nil {
 		return err
 	}
-	dial, session, err := to.Open(ctx)
+	dial, session, err := to.Open(ctx, fastiron.Dialect())
 	if err != nil {
 		return err
 	}
 	// Without Save, no Set is saved on the switch.
-	target, err := gateway.NewSwitch(name, gateway.SwitchOptions{Dial: dial, Session: session})
+	target, err := kit.NewSwitch(gateway.Kind(), name, kit.SwitchOptions{Dial: dial, Session: session})
 	if err != nil {
 		return err
 	}
@@ -82,7 +85,7 @@ func serverTLS(ctx context.Context, dir, listen string) (*tls.Config, error) {
 }
 
 // serve serves targets on lis, each under its name, until ctx is done.
-func serve(ctx context.Context, lis net.Listener, config *tls.Config, targets ...*gateway.Target) error {
+func serve(ctx context.Context, lis net.Listener, config *tls.Config, targets ...*kit.Target) error {
 	router := gnmi.NewRouter(nil)
 	for _, t := range targets {
 		if err := router.Add(t.Name(), t.Server()); err != nil {

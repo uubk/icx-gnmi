@@ -8,9 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+	"github.com/uubk/gnxi-kit/v2/cli/oper/opertest"
+
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -47,7 +50,7 @@ func simVRFName(t *testing.T) string {
 
 func simSession(t *testing.T, sw *sim.Switch) *session.Session {
 	t.Helper()
-	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,12 +73,12 @@ func TestSimSwitchImage(t *testing.T) {
 		tree, skipped, err := a.Read(t.Context(), s, nil)
 		switch a.Name {
 		case "bgp", "ospf", "routes":
-			if !errors.Is(err, errUnsupported) {
+			if !errors.Is(err, oper.ErrUnsupported) {
 				t.Errorf("%s on a switch image: %v", a.Name, err)
 			}
 			continue
 		case "lldp":
-			if !errors.Is(err, errUnconfigured) {
+			if !errors.Is(err, oper.ErrUnconfigured) {
 				t.Errorf("lldp without lldp run: %v", err)
 			}
 			continue
@@ -85,7 +88,7 @@ func TestSimSwitchImage(t *testing.T) {
 		}
 		trees[a.Name] = tree
 	}
-	want(t, trees["interfaces"], map[string]string{
+	opertest.Want(t, trees["interfaces"], map[string]string{
 		"interface":                                      `"7 entries"`,
 		"interface | name=1/1/1 | oper-state":            `"up"`,
 		"interface | name=1/1/1 | description":           `"AP"`,
@@ -98,12 +101,12 @@ func TestSimSwitchImage(t *testing.T) {
 		"interface | name=1/1/2 | counters | rx-packets": `"0"`,
 		"interface | name=mgmt1 | type":                  `"management"`,
 	})
-	want(t, trees["mac"], map[string]string{"total-entries": `"2"`, "entry | mac=0200.0000.0001 | port": `["1/1/1"]`})
-	want(t, trees["poe"], map[string]string{
+	opertest.Want(t, trees["mac"], map[string]string{"total-entries": `"2"`, "entry | mac=0200.0000.0001 | port": `["1/1/1"]`})
+	opertest.Want(t, trees["poe"], map[string]string{
 		"port": `"3 entries"`, "free": `"61000"`,
 		"port | name=1/1/1 | oper-state": `"on"`, "port | name=1/1/3 | oper-state": `"off"`,
 	})
-	want(t, trees["hardware"], map[string]string{
+	opertest.Want(t, trees["hardware"], map[string]string{
 		"unit": `"1 entries"`, "media": `"6 entries"`, "cpu | busy-1-sec": `"1"`,
 		"unit | id=1 | temperature | sensor=Sensor A | warning": `"80.0"`,
 		"unit | id=1 | fan | id=1 | speed":                      `"1"`,
@@ -111,7 +114,7 @@ func TestSimSwitchImage(t *testing.T) {
 		"unit | id=1 | stack-port":                              `null`,
 		"boot-preference":                                       `["flash primary","flash secondary"]`,
 	})
-	want(t, trees["vlans"], map[string]string{
+	opertest.Want(t, trees["vlans"], map[string]string{
 		"vlan":                    `"10 entries"`,
 		"vlan | id=2 | tagged":    `["1/1/1","1/3/1"]`,
 		"vlan | id=2 | untagged":  `["1/1/2"]`,
@@ -119,7 +122,7 @@ func TestSimSwitchImage(t *testing.T) {
 		"vlan | id=7 | tagged":    `["1/3/1"]`,
 		"vlan | id=5 | untagged":  `["1/1/3","1/1/4"]`,
 	})
-	want(t, trees["stp"], map[string]string{
+	opertest.Want(t, trees["stp"], map[string]string{
 		"vlan":                                       `"10 entries"`,
 		"vlan | id=2 | protocol":                     `"802.1W"`,
 		"vlan | id=2 | root":                         `true`,
@@ -130,22 +133,22 @@ func TestSimSwitchImage(t *testing.T) {
 		"vlan | id=4080 | topology-changes":          `"1"`,
 		"vlan | id=4080 | port | name=1/3/1 | state": `"forwarding"`,
 	})
-	want(t, trees["neighbors"], map[string]string{
+	opertest.Want(t, trees["neighbors"], map[string]string{
 		"interface | name=1/3/1 | neighbor":                              `"2 entries"`,
 		"interface | name=1/3/1 | neighbor | address=192.0.2.1 | vlan":   `"6"`,
 		"interface | name=1/3/1 | neighbor | address=192.0.2.1 | lladdr": `"0200.0000.0002"`,
 		"interface | name=1/3/1 | neighbor | address=fe80::1 | state":    `["REACHABLE"]`,
 	})
-	want(t, trees["system"], map[string]string{
+	opertest.Want(t, trees["system"], map[string]string{
 		"ntp-association": `"2 entries"`,
 		"ntp-association | address=203.0.113.128 | status": `"synced"`,
 		"session":                    `"2 entries"`,
 		"session | line=ssh-1 | own": `true`,
 	})
-	want(t, trees["multicast"], map[string]string{
+	opertest.Want(t, trees["multicast"], map[string]string{
 		"vlan": `"2 entries"`, "vlan | id=5 | group | address=239.255.255.250 | port": `"1/1/3"`,
 	})
-	want(t, trees["loop-detection"], map[string]string{
+	opertest.Want(t, trees["loop-detection"], map[string]string{
 		"entry": `"6 entries"`, "entry | name=1/1/1 | status": `"tagged, UP"`, "entry | name=1/1/2 | status": `"untag, DISABLED"`,
 	})
 }
@@ -168,7 +171,7 @@ func TestSimRouterImage(t *testing.T) {
 		tree, skipped, err := a.Read(t.Context(), s, nil)
 		switch a.Name {
 		case "ospf", "multicast", "loop-detection":
-			if !errors.Is(err, errUnconfigured) {
+			if !errors.Is(err, oper.ErrUnconfigured) {
 				t.Errorf("%s, which is not configured: %v", a.Name, err)
 			}
 			continue
@@ -178,11 +181,11 @@ func TestSimRouterImage(t *testing.T) {
 		}
 		trees[a.Name] = tree
 	}
-	vrf := at(trees["bgp"], "vrf").([]conf.Tree)[0][leafName].(string)
+	vrf := opertest.At(trees["bgp"], "vrf").([]conf.Tree)[0][leafName].(string)
 	const lag = "lag | name="
-	lags := at(trees["interfaces"], "lag").([]conf.Tree)
+	lags := opertest.At(trees["interfaces"], "lag").([]conf.Tree)
 	first := lags[0][leafName].(string)
-	want(t, trees["interfaces"], map[string]string{
+	opertest.Want(t, trees["interfaces"], map[string]string{
 		"interface":                            `"12 entries"`,
 		"lag":                                  `"3 entries"`,
 		lag + first + " | port":                `["1/3/4","1/3/8","2/3/4","2/3/5"]`,
@@ -194,14 +197,14 @@ func TestSimRouterImage(t *testing.T) {
 		"interface | name=ve1242 | oper-state": `"up"`,
 		"interface | name=ve1 | oper-state":    `"down"`,
 	})
-	want(t, trees["lldp"], map[string]string{
+	opertest.Want(t, trees["lldp"], map[string]string{
 		"interface | name=1/1/2 | neighbor | name=sw-exampleCo-a1 | port-id": `"TenGigabitEthernet 0/42"`,
 		"interface | name=1/1/2 | neighbor | name=sw-exampleCo-a1 | mgmt-ip": `["198.51.100.91"]`,
 	})
-	want(t, trees["hardware"], map[string]string{
+	opertest.Want(t, trees["hardware"], map[string]string{
 		"model": `"ICX6610-48"`, "unit": `"2 entries"`, "unit | id=1 | role": `"active"`, "unit | id=2 | state": `"remote"`,
 	})
-	want(t, trees["bgp"], map[string]string{
+	opertest.Want(t, trees["bgp"], map[string]string{
 		"family": `"2 entries"`, "neighbor": `null`, "vrf": `"1 entries"`,
 		"vrf | name=" + vrf + " | neighbor":                                                                                                      `"22 entries"`,
 		"vrf | name=" + vrf + " | family | name=ipv4_unicast | failed-peers":                                                                     `"1"`,
@@ -213,31 +216,31 @@ func TestSimRouterImage(t *testing.T) {
 	if len(trees["poe"]) != 0 || len(trees["mac"]) != 2 {
 		t.Errorf("poe %v, mac %v", trees["poe"], trees["mac"])
 	}
-	want(t, trees["hardware"], map[string]string{
+	opertest.Want(t, trees["hardware"], map[string]string{
 		"unit | id=1 | stack-port | id=1 | ports":           `"1/2/1-1/2/2"`,
 		"unit | id=1 | stack-port | id=2 | state":           `"down"`,
 		"unit | id=2 | stack-up-port":                       `["2/2/1","2/2/2"]`,
 		"unit | id=2 | license | index=1 | name":            `"ICX6610-ADV-LIC-SW"`,
 		"unit | id=2 | image-file | name=primary | version": `"08.0.30uT7f3"`,
 	})
-	want(t, trees["vlans"], map[string]string{
+	opertest.Want(t, trees["vlans"], map[string]string{
 		"vlan":                      `"3 entries"`,
 		"vlan | id=1242 | tagged":   `["1/1/2","1/3/4","1/3/5","2/1/2","2/3/4","2/3/5"]`,
 		"vlan | id=1243 | untagged": `["1/1/1","2/1/1"]`,
 	})
-	want(t, trees["stp"], map[string]string{
+	opertest.Want(t, trees["stp"], map[string]string{
 		"vlan": `"3 entries"`, "vlan | id=1242 | protocol": `"802.1W/D3"`, "vlan | id=1242 | port": `"6 entries"`,
 		"vlan | id=1242 | port | name=1/1/2 | state": `"forwarding"`,
 	})
 	onLAG := "vrf | name=" + simVRF + " | interface | name=1/3/4 | neighbor | "
-	want(t, trees["neighbors"], map[string]string{
+	opertest.Want(t, trees["neighbors"], map[string]string{
 		"interface | name=2/1/1 | neighbor | address=198.51.100.1 | lladdr": `"0200.0000.0003"`,
 		onLAG + "address=192.0.2.4 | port":                                  `["1/3/4","2/3/5"]`,
 		onLAG + "address=2001:db8:1:a001:1000:1000:1000:1003 | vlan":        `"1242"`,
 		onLAG + "address=2001:db8:1:a001:1000:1000:1000:1003 | port":        `["1/3/4"]`,
 	})
 	v4, v6 := "vrf | name="+simVRF+" | family | name=inet | ", "vrf | name="+simVRF+" | family | name=inet6 | "
-	want(t, trees["routes"], map[string]string{
+	opertest.Want(t, trees["routes"], map[string]string{
 		"family | name=inet | routes-total":                                                                             `"3"`,
 		"family | name=inet | summary | type=static | rib":                                                              `"1"`,
 		"family | name=inet | summary | type=connected | rib":                                                           `"2"`,
@@ -251,7 +254,7 @@ func TestSimRouterImage(t *testing.T) {
 		v6 + "routes-total": `"1"`,
 		v6 + "route | prefix=2001:db8:1:a001:1000:1000:1000:1000/120 | entry | protocol=connected | next-hop | index=0 | interface-name": `"ve1242"`,
 	})
-	want(t, trees["system"], map[string]string{"ntp-association": `"3 entries"`, "session": `"3 entries"`})
+	opertest.Want(t, trees["system"], map[string]string{"ntp-association": `"3 entries"`, "session": `"3 entries"`})
 }
 
 // columns are the offsets at which the words of a line start.
@@ -273,7 +276,7 @@ type columnCase struct {
 
 // sameColumns checks that the lines of the fake switch have their columns
 // where the captures have them, and their length.
-func sameColumns(t *testing.T, s Shower, cases []columnCase) {
+func sameColumns(t *testing.T, s oper.Shower, cases []columnCase) {
 	t.Helper()
 	for _, c := range cases {
 		text, err := s.Show(t.Context(), c.command)

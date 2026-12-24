@@ -1,17 +1,19 @@
-package gnmi
+package gnmi_test
 
 import (
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	data "github.com/uubk/gnxi-kit/v2/tree"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
-	"github.com/uubk/icx-gnmi/v2/conf"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
@@ -55,9 +57,9 @@ func twoPorts() conf.Tree {
 }
 
 // portsServer serves cfg as configuration and st as the ports model.
-func portsServer(cfg, st *memSource) *Server {
-	return NewServer(Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: memWriter{cfg}}, quiet,
-		Model{Root: portsRoot, Module: portsModule, Source: st})
+func portsServer(cfg, st *memSource) *gnmi.Server {
+	return gnmi.NewServer(gnmi.Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: memWriter{cfg}}, quiet,
+		gnmi.Model{Root: portsRoot, Module: portsModule, Source: st})
 }
 
 func TestWildcardMatches(t *testing.T) {
@@ -151,8 +153,7 @@ func TestWildcardRejects(t *testing.T) {
 }
 
 func TestWildcardCovers(t *testing.T) {
-	s := portsServer(newMemSource(quotedTree(t)), newMemSource(twoPorts()))
-	ports := s.trees[1]
+	ports := gnmi.Model{Root: portsRoot, Module: portsModule}.Schema()
 	entry := conf.PathElem{Name: "port", Keys: map[string]string{"name": "1/1/1"}}
 	rx := []conf.PathElem{entry, {Name: "counters"}, {Name: "rx"}}
 	cases := []struct {
@@ -179,16 +180,16 @@ func TestWildcardCovers(t *testing.T) {
 		for _, e := range path(tc.pattern).Elem {
 			pattern = append(pattern, data.Elem{Name: e.Name, Keys: e.Key})
 		}
-		cur, err := data.CompilePattern(ports.schema, pattern)
+		cur, err := data.CompilePattern(ports, pattern)
 		if err != nil {
 			t.Errorf("%s: %v", tc.pattern, err)
 			continue
 		}
-		elems := []data.Elem{{Name: ports.Root.Name}}
+		elems := []data.Elem{{Name: portsRoot.Name}}
 		for _, e := range tc.path {
 			elems = append(elems, data.Elem(e))
 		}
-		p, err := data.Resolve(ports.schema, elems)
+		p, err := data.Resolve(ports, elems)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -198,7 +199,7 @@ func TestWildcardCovers(t *testing.T) {
 		}
 		var below []string
 		if !cur.Matched() {
-			root, err := data.FromNative[conf.Tree](ports.schema, twoPorts())
+			root, err := data.FromNative[conf.Tree](ports, twoPorts())
 			if err != nil {
 				t.Fatal(err)
 			}

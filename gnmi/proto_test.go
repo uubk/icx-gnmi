@@ -1,16 +1,18 @@
-package gnmi
+package gnmi_test
 
 import (
 	"fmt"
 	"testing"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
-	"github.com/uubk/icx-gnmi/v2/conf"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
@@ -44,8 +46,8 @@ func unitsTree() conf.Tree {
 // model.
 func unitsServer(t *testing.T, st *memSource) gpb.GNMIClient {
 	t.Helper()
-	cfg := Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: memWriter{newMemSource(quotedTree(t))}}
-	return gnmitest.Serve(t, NewServer(cfg, quiet, Model{Root: unitsRoot, Module: unitsModule, Source: st}))
+	cfg := gnmi.Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: memWriter{newMemSource(quotedTree(t))}}
+	return gnmitest.Serve(t, gnmi.NewServer(cfg, quiet, gnmi.Model{Root: unitsRoot, Module: unitsModule, Source: st}))
 }
 
 // scalarLines is the updates and deletes of a notification, one per line:

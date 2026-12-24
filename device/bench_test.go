@@ -11,20 +11,22 @@ import (
 	"testing"
 	"time"
 
+	core "github.com/uubk/gnxi-kit/v2/cli/device"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
-	"github.com/uubk/icx-gnmi/v2/conf"
 	"github.com/uubk/icx-gnmi/v2/device"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/gnmi"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 const captureFile = "../fastiron/testdata/icx6610-stack-vrf-bgp.conf"
 
-var fast = session.Options{Timeout: 5 * time.Second, Settle: 20 * time.Millisecond}
+var fast = session.Options{Dialect: fastiron.Dialect(), Timeout: 5 * time.Second, Settle: 20 * time.Millisecond}
 
 func capture(t *testing.T) string {
 	t.Helper()
@@ -102,7 +104,7 @@ func newBench(t *testing.T, running string, opts device.Options, setup func(*ben
 		<-done
 	})
 	b.c = gnmitest.Serve(t, gnmi.NewServer(gnmi.Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: b.dev}, slogDiscard,
-		gnmi.Model{Root: device.StateGrammar(), Module: device.StateModule(), Source: b.dev.State()}))
+		gnmi.Model{Root: core.StateGrammar(), Module: core.StateModule("icx-gnmi", "icxs", fastiron.Organization), Source: b.dev.State()}))
 	return b
 }
 

@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 )
 
 // The switch holds a block of a node it prints only with content (a named

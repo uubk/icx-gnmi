@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/reach"
 	"github.com/uubk/icx-gnmi/v2/apply"
-	"github.com/uubk/icx-gnmi/v2/reach"
 )
 
 type options struct {

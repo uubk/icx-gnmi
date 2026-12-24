@@ -1,17 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library", "go_test")
-
-go_library(
-    name = "plan",
-    srcs = [
-        "plan.go",
-        "script.go",
-        "verify.go",
-        "walk.go",
-    ],
-    importpath = "github.com/uubk/icx-gnmi/v2/plan",
-    visibility = ["//visibility:public"],
-    deps = ["//conf"],
-)
+load("@rules_go//go:def.bzl", "go_test")
 
 go_test(
     name = "plan_test",
@@ -30,12 +17,11 @@ go_test(
         "//fastiron:testdata",
     ],
     deps = [
-        ":plan",
-        "//apply",
-        "//conf",
         "//fastiron",
         "//internal/sample",
-        "//session",
         "//sim",
+        "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/plan",
+        "@gnxi_kit//cli/session",
     ],
 )

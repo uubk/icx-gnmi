@@ -13,6 +13,9 @@ import (
 	"testing"
 	"time"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+	"github.com/uubk/gnxi-kit/v2/testkit"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	ospb "github.com/openconfig/gnoi/os"
 	spb "github.com/openconfig/gnoi/system"
@@ -216,9 +219,9 @@ func TestGNOIAlwaysServed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := newPKI(t)
-	serving(t, options{config: captureFile, places: kitaccess.Flags{TLS: p.tls}, poll: time.Hour}, listeners{gnmi: lis}, slog.New(slog.DiscardHandler))
-	conn, err := grpc.NewClient(lis.Addr().String(), append(gnmitest.Targeted(captureName, auth.TargetKey), tlsDial(p.ca.pool()))...)
+	p := testkit.NewPKI(t)
+	serving(t, kit.Options{Config: captureFile, Places: kitaccess.Flags{TLS: p.TLS}, Poll: time.Hour}, kit.Listeners{GNMI: lis}, slog.New(slog.DiscardHandler))
+	conn, err := grpc.NewClient(lis.Addr().String(), append(gnmitest.Targeted(captureName, auth.TargetKey), testkit.TLSDial(p.CA.Pool()))...)
 	if err != nil {
 		t.Fatal(err)
 	}

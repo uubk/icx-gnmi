@@ -4,7 +4,6 @@ go_library(
     name = "state",
     srcs = [
         "bgp.go",
-        "conn.go",
         "hardware.go",
         "hardware_parts.go",
         "interfaces.go",
@@ -15,10 +14,8 @@ go_library(
         "neighbors.go",
         "ospf.go",
         "poe.go",
-        "poller.go",
         "routes.go",
         "state.go",
-        "stats.go",
         "stp.go",
         "system.go",
         "vlans.go",
@@ -27,10 +24,10 @@ go_library(
     importpath = "github.com/uubk/icx-gnmi/v2/state",
     visibility = ["//visibility:public"],
     deps = [
-        "//conf",
         "//fastiron",
-        "//gnmi",
-        "//session",
+        "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/oper",
+        "@gnxi_kit//cli/session",
         "@gnxi_kit//schema",
     ],
 )
@@ -39,10 +36,10 @@ go_test(
     name = "state_test",
     srcs = [
         "areas_test.go",
+        "conn_test.go",
         "helpers_test.go",
         "l2_test.go",
         "l3_test.go",
-        "poller_test.go",
         "sim_test.go",
         "system_test.go",
         "yang_test.go",
@@ -55,10 +52,11 @@ go_test(
     # yanglint, where it is installed.
     env_inherit = ["PATH"],
     deps = [
-        "//conf",
         "//fastiron",
-        "//session",
         "//sim",
-        "@gnxi_kit//tree",
+        "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/oper",
+        "@gnxi_kit//cli/oper/opertest",
+        "@gnxi_kit//cli/session",
     ],
 )

@@ -10,7 +10,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/uubk/icx-gnmi/v2/internal/cli"
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+
+	"github.com/uubk/icx-gnmi/v2/gateway"
 )
 
 func main() {
@@ -18,7 +20,7 @@ func main() {
 	flag.Parse()
 	// Where bazel run was started; empty under go run.
 	dir := filepath.Join(os.Getenv("BUILD_WORKSPACE_DIRECTORY"), "yang")
-	if err := cli.Generate(dir, *release); err != nil {
+	if err := kit.Generate(gateway.Kind(), dir, *release); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

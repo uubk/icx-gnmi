@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/gnxi-kit/v2/cli/transcript"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/internal/transcript"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -22,7 +22,7 @@ const (
 	running    = "vlan 10 by port\n!\nhostname sw\n!\nend\n"
 )
 
-var fast = session.Options{EnablePassword: enablePass}
+var fast = session.Options{Dialect: fastiron.Dialect(), EnablePassword: enablePass}
 
 func newSwitch() *sim.Switch {
 	return &sim.Switch{Hostname: "sw", EnablePassword: enablePass, RunningConfig: running, Grammar: fastiron.Grammar()}
@@ -183,7 +183,7 @@ func TestCompare(t *testing.T) {
 		want string
 	}{
 		{name: "the same switch"},
-		{name: "another prompt", dev: sim.Deviations{Prompts: map[string]string{"/interface/ve": "config-ve-"}}, want: "config-ve-10"},
+		{name: "another prompt", dev: sim.Deviations{Prompts: map[string]string{"/interface/ve": "config-ve-{id}"}}, want: "config-ve-10"},
 		{name: "a greeting that came after the first line typed", edit: greetingLate},
 		// The fake switch goes on printing after the answer is taken; it
 		// must not hold up the next line.

@@ -10,12 +10,14 @@ import (
 	"strings"
 	"time"
 
+	core "github.com/uubk/gnxi-kit/v2/cli/device"
+
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/state"
 )
 
@@ -62,22 +64,22 @@ func (s *Switch) Admit(ctx context.Context, req Request) (held string, err error
 // unreloaded is the firmware of a switch that awaits no reload: one in the
 // middle of a copy leaves its flash half written.
 func (s *Switch) unreloaded(ctx context.Context) (Firmware, error) {
-	if err := s.acquire(ctx); err != nil {
+	if err := s.Acquire(ctx); err != nil {
 		return Firmware{}, err
 	}
-	defer s.release()
-	if s.rebootAwaited() {
-		return Firmware{}, errRestarting
+	defer s.Release()
+	if s.RebootAwaited() {
+		return Firmware{}, core.ErrRestarting
 	}
 	fw, err := s.firmware(ctx)
 	if err != nil {
 		return Firmware{}, err
 	}
-	if !s.asked(ctx) {
+	if !s.Asked(ctx) {
 		return Firmware{}, status.Error(codes.Unavailable, "the switch cannot be asked whether a reload is scheduled")
 	}
-	if s.guardStatus() != guardNone {
-		return Firmware{}, status.Errorf(codes.FailedPrecondition, "nothing is copied: %s", s.guardState())
+	if s.GuardStatus() != core.GuardNone {
+		return Firmware{}, status.Errorf(codes.FailedPrecondition, "nothing is copied: %s", s.GuardState())
 	}
 	return fw, nil
 }
@@ -93,7 +95,7 @@ func (s *Switch) scpRefused() error {
 	if snap == nil {
 		return nil
 	}
-	if r, err := conf.Resolve(s.root, snap.Tree, scpPath); err != nil || r.Value != fastiron.SCPDisabled {
+	if r, err := conf.Resolve(s.Root(), snap.Tree, scpPath); err != nil || r.Value != fastiron.SCPDisabled {
 		return nil
 	}
 	return status.Error(codes.FailedPrecondition, `the switch takes no file over SCP: its configuration holds "ip ssh scp disable"`)
@@ -168,11 +170,11 @@ func (f Firmware) unit(asked string) (string, error) {
 // poeFirmware reads the PoE firmware each unit runs with "show inline
 // power detail"; a switch without PoE tells of none.
 func (s *Switch) poeFirmware(ctx context.Context) (map[string]string, error) {
-	if err := s.acquire(ctx); err != nil {
+	if err := s.Acquire(ctx); err != nil {
 		return nil, err
 	}
-	defer s.release()
-	sess, err := s.session(ctx)
+	defer s.Release()
+	sess, err := s.Session(ctx)
 	if err != nil {
 		return nil, status.Errorf(codes.Unavailable, "cannot read the PoE firmware of the switch: %v", err)
 	}
@@ -181,7 +183,7 @@ func (s *Switch) poeFirmware(ctx context.Context) (map[string]string, error) {
 	case errors.Is(err, session.ErrRejected):
 		return map[string]string{}, nil
 	case err != nil:
-		s.dropUnlessSynced(err)
+		s.DropUnlessSynced(err)
 		return nil, status.Errorf(codes.Unavailable, "cannot read the PoE firmware of the switch: %v", err)
 	}
 	return state.ParsePoEFirmware(text), nil
@@ -210,7 +212,7 @@ func (s *Switch) Install(ctx context.Context, req Request, data []byte, copied f
 	defer s.installing.Store(false)
 	// The copy runs beside the turn: one the gateway retires meanwhile
 	// sees installing set, or this sees it retired.
-	if why := s.retired.Load(); why != nil {
+	if why := s.Retirement(); why != nil {
 		return Installed{}, why.Err()
 	}
 	wait := s.opts.FlashWait
@@ -232,7 +234,7 @@ func (s *Switch) Install(ctx context.Context, req Request, data []byte, copied f
 	}
 	p, size := req.Package, int64(len(data))
 	up := session.Upload{Name: p.File(), Size: size, Data: bytes.NewReader(data), Progress: copied}
-	log := s.logOf(ctx).With("file", up.Name, "bytes", size)
+	log := s.LogOf(ctx).With("file", up.Name, "bytes", size)
 	switch p.Kind {
 	case PackageBootCode:
 		if size > maxBootCode {

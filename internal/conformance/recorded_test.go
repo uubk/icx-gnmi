@@ -9,8 +9,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/v2/internal/transcript"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/gnxi-kit/v2/cli/transcript"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // knownRun is the recording, anonymised, of "-kind known -new-only" on the
@@ -97,7 +98,7 @@ func TestKnownRunReplay(t *testing.T) {
 		Switch: switchImageAddress, Addresses: []string{switchImageAddress}, Peers: []string{"198.51.100.111"},
 		TestPorts: portsInUse, Guard: defaultGuard, Select: selection{Kinds: []string{kindKnown}, NewOnly: true},
 	}}
-	rep, _ := run(t.Context(), o, dial, session.Options{}, io.Discard)
+	rep, _ := run(t.Context(), o, dial, session.Options{Dialect: fastiron.Dialect()}, io.Discard)
 	if rep == nil {
 		t.Fatal("no report")
 	}

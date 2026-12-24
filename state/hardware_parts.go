@@ -4,8 +4,10 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // unitHead starts the part of a unit in "show flash", "show memory" and
@@ -29,7 +31,7 @@ var stackPortStates = map[string]string{"up": stateUp, "dn": stateDown}
 
 func (r *hardwareReader) stackPorts(text string) {
 	var cur conf.Tree
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		if m := stackPortsRow.FindStringSubmatch(l); m != nil {
 			cur = r.unit(m[1])
 			var ports []conf.Tree
@@ -64,11 +66,11 @@ var (
 )
 
 // FlashBoot is the boot code, of which a unit holds one; the code flashes
-// are named as the commands name them (session.FlashPrimary,
-// session.FlashSecondary).
+// are named as the commands name them (fastiron.FlashPrimary,
+// fastiron.FlashSecondary).
 const FlashBoot = "boot-monitor"
 
-var flashNames = map[string]string{"Pri Code": session.FlashPrimary, "Sec Code": session.FlashSecondary, "Boot-Monitor Image": FlashBoot}
+var flashNames = map[string]string{"Pri Code": fastiron.FlashPrimary, "Sec Code": fastiron.FlashSecondary, "Boot-Monitor Image": FlashBoot}
 
 // FlashUnit is the flash of a unit as "show flash" tells of it.
 type FlashUnit struct {
@@ -92,7 +94,7 @@ func (u FlashUnit) Boot() string {
 
 // FlashImage is an image in the flash of a unit.
 type FlashImage struct {
-	// Name is session.FlashPrimary, session.FlashSecondary or FlashBoot.
+	// Name is fastiron.FlashPrimary, fastiron.FlashSecondary or FlashBoot.
 	Name string
 	// Size is its size in bytes as printed, Version its version, and File
 	// the file the image was built as, empty for the boot monitor.
@@ -108,7 +110,7 @@ func ParseFlash(text string) (units []FlashUnit, unknown []string) {
 		}
 		return &units[len(units)-1]
 	}
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		if m := unitHead.FindStringSubmatch(l); m != nil {
 			units = append(units, FlashUnit{ID: m[1]})
 		} else if m := flashImage.FindStringSubmatch(l); m != nil {
@@ -130,7 +132,7 @@ func (r *hardwareReader) flash(text string) {
 		unit := r.unit(u.ID)
 		for _, img := range u.Images {
 			e := conf.Tree{leafName: img.Name, "version": img.Version}
-			r.put(e, s.Child(nodeImage), "size", img.Size)
+			r.Put(e, s.Child(nodeImage), "size", img.Size)
 			if img.File != "" {
 				e["file"] = img.File
 			}
@@ -138,11 +140,11 @@ func (r *hardwareReader) flash(text string) {
 			unit[nodeImage] = append(images, e)
 		}
 		if u.Free != "" {
-			r.put(unit, s, leafFlashFree, u.Free)
+			r.Put(unit, s, leafFlashFree, u.Free)
 		}
 	}
 	for _, l := range unknown {
-		r.skip(showFlash + ": " + l)
+		r.Skip(showFlash + ": " + l)
 	}
 }
 
@@ -166,7 +168,7 @@ const (
 //		Boot system flash secondary
 func ParseBootPreference(text string) (configured, standard, unknown []string) {
 	var into *[]string
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		switch l = strings.TrimSpace(l); {
 		case l == "":
 		case l == bootConfigured:
@@ -186,7 +188,7 @@ func ParseBootPreference(text string) (configured, standard, unknown []string) {
 func (r *hardwareReader) boot(text string) {
 	configured, standard, unknown := ParseBootPreference(text)
 	for _, l := range unknown {
-		r.skip(showBoot + ": " + l)
+		r.Skip(showBoot + ": " + l)
 	}
 	if len(configured) == 0 {
 		configured = standard
@@ -212,7 +214,7 @@ var licenseColumns = regexp.MustCompile(`\s{2,}|\t`)
 func (r *hardwareReader) licenses(text string) {
 	s := hardwareRoot.Child(nodeUnit).Child(nodeLicense)
 	var cur conf.Tree
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		if m := unitHead.FindStringSubmatch(l); m != nil {
 			cur = r.unit(m[1])
 			continue
@@ -223,14 +225,14 @@ func (r *hardwareReader) licenses(text string) {
 		f := licenseColumns.Split(strings.TrimSpace(l), -1)
 		e := conf.Tree{}
 		if len(f) >= 8 {
-			r.put(e, s, "index", f[0])
+			r.Put(e, s, "index", f[0])
 		}
 		if _, ok := e["index"]; !ok {
-			r.skip(showLicense + ": " + l)
+			r.Skip(showLicense + ": " + l)
 			continue
 		}
 		e["mode"], e[leafName], e["lid"], e["type"], e["status"], e["period"] = f[1], f[2], f[3], f[4], f[5], f[6]
-		r.put(e, s, "capacity", f[7])
+		r.Put(e, s, "capacity", f[7])
 		if cur == nil {
 			cur = r.unit("1")
 		}

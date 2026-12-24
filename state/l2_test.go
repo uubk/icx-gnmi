@@ -4,6 +4,9 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+	"github.com/uubk/gnxi-kit/v2/cli/oper/opertest"
 )
 
 func TestVLANs(t *testing.T) {
@@ -37,13 +40,13 @@ func TestVLANs(t *testing.T) {
 			"vlan | id=1242 | untagged": `null`,
 		}},
 	} {
-		tree, skipped := read(t, a, c.q, nil)
+		tree, skipped := opertest.Read(t, a, c.q, nil)
 		if len(skipped) > 0 {
 			t.Errorf("%s: skipped %q", c.q.model, skipped)
 		}
-		want(t, tree, c.want)
+		opertest.Want(t, tree, c.want)
 		if c.q.model == "icx6610" {
-			if ports := at(tree, "vlan", "id=1243", "untagged").([]string); len(ports) != 92 || ports[45] != "1/1/47" || ports[91] != "2/1/47" {
+			if ports := opertest.At(tree, "vlan", "id=1243", "untagged").([]string); len(ports) != 92 || ports[45] != "1/1/47" || ports[91] != "2/1/47" {
 				t.Errorf("VLAN 1243 has %d untagged ports: %q", len(ports), ports)
 			}
 		}
@@ -55,12 +58,12 @@ func TestSTP(t *testing.T) {
 	a := areaNamed(t, "stp", Options{Now: func() time.Time { return now }})
 
 	// The ICX6430 runs 802.1W in eight VLANs and 802.1D in one.
-	tree, skipped := read(t, a, icx6430(), nil)
+	tree, skipped := opertest.Read(t, a, icx6430(), nil)
 	if len(skipped) > 0 {
 		t.Errorf("ICX6430: skipped %q", skipped)
 	}
 	const up, own = "vlan | id=1 | port | name=1/3/1 | ", "800002e0520000cf"
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"vlan":                                                     `"9 entries"`,
 		"vlan | id=1 | protocol":                                   `"802.1W"`,
 		"vlan | id=1 | bridge-id":                                  `"` + own + `"`,
@@ -106,11 +109,11 @@ func TestSTP(t *testing.T) {
 	})
 
 	// The stack runs the draft of 802.1W in its three VLANs.
-	tree, skipped = read(t, a, icx6610(), nil)
+	tree, skipped = opertest.Read(t, a, icx6610(), nil)
 	if len(skipped) > 0 {
 		t.Errorf("ICX6610: skipped %q", skipped)
 	}
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"vlan":                                                     `"3 entries"`,
 		"vlan | id=1 | protocol":                                   `"802.1W/D3"`,
 		"vlan | id=1 | port":                                       `"13 entries"`,
@@ -128,24 +131,24 @@ func TestSTP(t *testing.T) {
 
 	// A poll later the topology changed when it did.
 	now = now.Add(2 * time.Second)
-	next, _ := read(t, a, icx6610(), tree)
-	want(t, next, map[string]string{"vlan | id=1242 | topology-change-epoch": `"1799414055"`})
+	next, _ := opertest.Read(t, a, icx6610(), tree)
+	opertest.Want(t, next, map[string]string{"vlan | id=1242 | topology-change-epoch": `"1799414055"`})
 	now = now.Add(time.Hour)
-	next, _ = read(t, a, icx6610(), next)
-	want(t, next, map[string]string{"vlan | id=1242 | topology-change-epoch": `"1799417657"`})
+	next, _ = opertest.Read(t, a, icx6610(), next)
+	opertest.Want(t, next, map[string]string{"vlan | id=1242 | topology-change-epoch": `"1799417657"`})
 }
 
 func TestMulticast(t *testing.T) {
 	a := areaNamed(t, "multicast", Options{})
-	if _, _, err := a.Read(t.Context(), icx6610(), nil); !errors.Is(err, errUnconfigured) {
+	if _, _, err := a.Read(t.Context(), icx6610(), nil); !errors.Is(err, oper.ErrUnconfigured) {
 		t.Errorf("ICX6610 without IGMP snooping: %v", err)
 	}
-	tree, skipped := read(t, a, icx6430(), nil)
+	tree, skipped := opertest.Read(t, a, icx6430(), nil)
 	if len(skipped) > 0 {
 		t.Errorf("skipped %q", skipped)
 	}
 	const g = "vlan | id=3 | group | address=224.0.1.187 | "
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"vlan":                      `"5 entries"`,
 		"vlan | id=3 | groups":      `"2"`,
 		"vlan | id=3 | group-ports": `"2"`,
@@ -162,14 +165,14 @@ func TestMulticast(t *testing.T) {
 
 func TestLoopDetection(t *testing.T) {
 	a := areaNamed(t, "loop-detection", Options{})
-	if _, _, err := a.Read(t.Context(), icx6610(), nil); !errors.Is(err, errUnconfigured) {
+	if _, _, err := a.Read(t.Context(), icx6610(), nil); !errors.Is(err, oper.ErrUnconfigured) {
 		t.Errorf("ICX6610 without loop detection: %v", err)
 	}
-	tree, skipped := read(t, a, icx6430(), nil)
+	tree, skipped := opertest.Read(t, a, icx6430(), nil)
 	if len(skipped) > 0 {
 		t.Errorf("skipped %q", skipped)
 	}
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"interval":                              `"1000"`,
 		"entry":                                 `"15 entries"`,
 		"entry | name=1/1/1 | status":           `"tagged, UP"`,

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"regexp"
 	"strconv"
+
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
 )
 
 const showVRF = "show vrf"
@@ -33,9 +35,9 @@ const vrfActive = "A"
 
 // vrfs lists the VRFs that are active. A switch that knows no VRFs has
 // none.
-func vrfs(ctx context.Context, q Shower) ([]vrf, error) {
+func vrfs(ctx context.Context, q oper.Shower) ([]vrf, error) {
 	text, err := ask(ctx, q, showVRF)
-	var refused *refusal
+	var refused *oper.Refusal
 	switch {
 	case errors.As(err, &refused):
 		return nil, nil
@@ -43,7 +45,7 @@ func vrfs(ctx context.Context, q Shower) ([]vrf, error) {
 		return nil, err
 	}
 	var out []vrf
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		if m := vrfRow.FindStringSubmatch(l + " "); m != nil && m[2] == vrfActive {
 			v := vrf{name: m[1], v4: m[3] == vrfActive, v6: m[4] == vrfActive}
 			v.routes4, _ = strconv.Atoi(m[5])

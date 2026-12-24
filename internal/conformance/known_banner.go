@@ -3,7 +3,7 @@ package conformance
 import (
 	"context"
 
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 )
 
 // bannerForms are banners typed line by line as they stand, whose print

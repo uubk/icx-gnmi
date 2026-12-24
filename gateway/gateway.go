@@ -1,304 +1,89 @@
-// Package gateway is the icx-gnmi command, a gNMI server over switches
-// reached over SSH and over configuration files, with the gNOI services
-// System and OS for the switches, and what it is made of: a
-// Target serves one switch or one file, and a gnmi.Router serves several by
-// their names. Main is the command; a program that serves switches its own
-// way builds Targets and registers their Servers, or a Router of them, on
-// its gRPC server.
+// Package gateway is the icx-gnmi command: the gateway of gnxi-kit for
+// FastIron switches.
 package gateway
 
 import (
-	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"io"
-	"log/slog"
-	"net"
-	"os"
-	"os/signal"
 	"sync"
-	"syscall"
-	"time"
 
-	gpb "github.com/openconfig/gnmi/proto/gnmi"
-	azpb "github.com/openconfig/gnsi/authz"
-	cpb "github.com/openconfig/gnsi/certz"
-	crpb "github.com/openconfig/gnsi/credentialz"
-	"golang.org/x/crypto/ssh"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/keepalive"
-	"google.golang.org/grpc/status"
-
-	"github.com/uubk/gnxi-kit/v2/auth"
-	kitgnsi "github.com/uubk/gnxi-kit/v2/gnsi"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	core "github.com/uubk/gnxi-kit/v2/cli/device"
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+	kitgnsi "github.com/uubk/gnxi-kit/v2/cli/gnsi"
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
 	"github.com/uubk/gnxi-kit/v2/metrics"
-	"github.com/uubk/gnxi-kit/v2/rpcguard"
-	"github.com/uubk/icx-gnmi/v2/conf"
+
+	"github.com/uubk/icx-gnmi/v2/device"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/gnmi"
 	"github.com/uubk/icx-gnmi/v2/gnoi"
 	"github.com/uubk/icx-gnmi/v2/gnsi"
-	"github.com/uubk/icx-gnmi/v2/internal/syslog"
 	"github.com/uubk/icx-gnmi/v2/state"
 )
 
-// shutdownGrace is how long open calls may run on after a stop signal.
-// STREAM subscriptions never end on their own and are cut after it.
-const shutdownGrace = 2 * time.Second
+// Flags of one target that its areas of state take.
+const (
+	flagStateDetail  = "state-detail-every"
+	flagStateMaxMACs = "state-max-macs"
+	flagStateRoutes  = "state-max-routes"
+)
+
+// stampedVersion and stampedRevision are what a stamped Bazel build sets
+// through x_defs, from bazel/workspace_status.sh.
+var stampedVersion, stampedRevision string
+
+// Kind is FastIron as the gateway serves it.
+var Kind = sync.OnceValue(func() *kit.Kind {
+	return &kit.Kind{
+		Name:           "icx-gnmi",
+		Prefix:         "icx",
+		Organization:   fastiron.Organization,
+		Build:          metrics.Build{Version: stampedVersion, Revision: stampedRevision},
+		Grammar:        fastiron.Grammar,
+		Module:         fastiron.YANGModule,
+		Dialect:        fastiron.Dialect,
+		Image:          fastiron.ImageOf,
+		State:          stateFlags,
+		Replies:        state.Replies,
+		Accounts:       kitgnsi.Accounts{List: "username", Name: "name", Password: "password"},
+		LoginPassword:  fastiron.LoginPassword,
+		EnablePassword: fastiron.EnablePassword,
+		ClearPassword:  fastiron.ClearPassword,
+		Device:         newDevice,
+	}
+})
+
+// stateFlags registers the flags of state.Options.
+func stateFlags(fs *flag.FlagSet) func() ([]oper.Area, error) {
+	var o state.Options
+	fs.IntVar(&o.DetailEvery, flagStateDetail, state.DefaultDetailEvery, "read the counters of every port (\"show interfaces\") with every n-th read of the interfaces; 0 for never")
+	fs.IntVar(&o.MaxMACs, flagStateMaxMACs, state.DefaultMaxMACs, "the most entries of the MAC address table that are served")
+	fs.IntVar(&o.MaxRoutes, flagStateRoutes, state.DefaultMaxRoutes, "the most routes of one address family of one routing instance whose table is read; "+
+		"above it only the count is served; 0 reads no table")
+	return func() ([]oper.Area, error) {
+		switch {
+		case o.DetailEvery < 0:
+			return nil, fmt.Errorf("-%s takes a number of reads, or 0 for never", flagStateDetail)
+		case o.MaxMACs < 0:
+			return nil, fmt.Errorf("-%s takes a number of entries", flagStateMaxMACs)
+		case o.MaxRoutes < 0:
+			return nil, fmt.Errorf("-%s takes a number of routes, or 0 to read no table", flagStateRoutes)
+		}
+		return state.Areas(o), nil
+	}
+}
+
+func newDevice(root *conf.Node, o core.Options, upload kit.Upload) kit.Device {
+	sw := device.New(root, device.Options{Options: o, Upload: upload})
+	return kit.Device{
+		Switch:   sw.Switch,
+		Software: &gnoi.Software{Switch: sw},
+		Probes:   gnoi.Probes{Switch: sw},
+		Keys:     gnsi.Keys{Switch: sw},
+		Copying:  sw.Installing,
+	}
+}
 
 // Main runs the command until SIGINT or SIGTERM. Logs go to stderr.
-func Main(args []string, stderr io.Writer) error {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	opts, err := parseFlags(ctx, args, stderr)
-	if errors.Is(err, flag.ErrHelp) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	return run(ctx, opts, slog.New(slog.NewTextHandler(stderr, nil)))
-}
-
-func run(ctx context.Context, o options, log *slog.Logger) error {
-	lc := &net.ListenConfig{}
-	lis, err := lc.Listen(ctx, "tcp", o.places.Listen)
-	if err != nil {
-		return fmt.Errorf("listen: %w", err)
-	}
-	l := listeners{gnmi: lis}
-	if o.syslogListen != "" {
-		if l.syslog, err = lc.ListenPacket(ctx, "udp", o.syslogListen); err != nil {
-			l.close()
-			return fmt.Errorf("listen for syslog messages: %w", err)
-		}
-	}
-	if o.metricsListen != "" {
-		if l.metrics, err = lc.Listen(ctx, "tcp", o.metricsListen); err != nil {
-			l.close()
-			return fmt.Errorf("listen for metrics: %w", err)
-		}
-	}
-	return serve(ctx, l, o, log)
-}
-
-// listeners are where the gateway listens: for gNMI, and where not nil for
-// the syslog messages of the switches and for scrapes of the metrics.
-type listeners struct {
-	gnmi    net.Listener
-	syslog  net.PacketConn
-	metrics net.Listener
-}
-
-func (l listeners) close() {
-	l.gnmi.Close()
-	if l.syslog != nil {
-		l.syslog.Close()
-	}
-	if l.metrics != nil {
-		l.metrics.Close()
-	}
-}
-
-// serve serves on l until ctx is done, and closes its listeners.
-func serve(ctx context.Context, l listeners, o options, log *slog.Logger) (err error) {
-	started := false
-	defer func() {
-		if !started {
-			l.close()
-		}
-	}()
-	m := newInstruments()
-	config := []gnmi.Model{{Root: fastiron.Grammar(), Module: fastiron.YANGModule()}}
-	acct := kitgnsi.NewAccounting(func(prefix, path *gpb.Path) { gnmi.MaskKeys(config, prefix, path) }, nil)
-	// The resolver runs only once the server takes calls, after f is loaded.
-	var f *fleet
-	deviceCredentials, rotating := gnsi.Credentials(func(ctx context.Context, name string) (string, *gnoi.Target, error) {
-		return f.operations(ctx, name)
-	})
-	const unauthenticated = "unauthenticated"
-	acc, err := newAccess(ctx, o, func(ctx context.Context, r auth.Call) {
-		reason := "permission_denied"
-		if status.Code(r.Err) == codes.Unauthenticated {
-			reason = unauthenticated
-		}
-		m.calls.AuthFailures.Inc(m.calls.Served(r.Target), r.Identity.Method, reason)
-		acct.Refused(ctx, r)
-	}, log)
-	if err != nil {
-		return err
-	}
-	var listener *syslog.Listener
-	if l.syslog != nil {
-		listener = syslog.New(l.syslog, log)
-		m.listens(listener)
-	}
-	router := gnmi.NewRouter(acc.gate)
-	f = newFleet(o, m, listener, acct, router, log)
-	f.rotating = rotating
-	if err := f.load(ctx); err != nil {
-		return err
-	}
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	// The metrics count a call the gate refuses too.
-	rec := rpcguard.Recovery{Log: log}
-	unary := []grpc.UnaryServerInterceptor{m.calls.Unary, acc.gate.Unary(), acct.Unary()}
-	stream := []grpc.StreamServerInterceptor{m.calls.Stream, acc.gate.Stream(), acct.Stream()}
-	// Stop waits for the handlers it cancels: a rotation of client keys
-	// copies the keys before back as it ends.
-	creds := refusing{TransportCredentials: acc.creds, refused: func(addr net.Addr, method string, err error) {
-		m.calls.AuthFailures.Inc(metrics.GatewayLabel, method, unauthenticated)
-		log.Info("TLS handshake refused for the client certificate", "from", addr.String(), "method", method, "error", err)
-	}}
-	srv := grpc.NewServer(grpc.Creds(creds), grpc.WaitForHandlers(true),
-		grpc.KeepaliveEnforcementPolicy(keepalive.EnforcementPolicy{MinTime: 30 * time.Second}),
-		grpc.ChainUnaryInterceptor(append(unary, rec.Unary)...),
-		grpc.ChainStreamInterceptor(append(stream, rec.Stream)...))
-	gpb.RegisterGNMIServer(srv, router)
-	gnoi.Register(srv, f.operations, m.operated)
-	acct.Register(srv)
-	azpb.RegisterAuthzServer(srv, acc.authz)
-	cpb.RegisterCertzServer(srv, acc.certz)
-	crpb.RegisterCredentialzServer(srv, deviceCredentials)
-
-	var wg sync.WaitGroup
-	started = true
-	if acc.store != nil {
-		wg.Go(func() { acc.store.Watch(ctx, credentialsPoll) })
-	}
-	said := []any{"address", l.gnmi.Addr().String(), "targets", f.count()}
-	if l.metrics != nil {
-		wg.Go(func() { _ = metrics.Serve(ctx, l.metrics, metrics.Handler(m.reg, m.status), log) })
-		said = append(said, "metrics", l.metrics.Addr().String())
-	}
-	if listener != nil {
-		wg.Go(func() { listener.Run(ctx) })
-		said = append(said, "syslog", l.syslog.LocalAddr().String())
-	}
-	served := make(chan error, 1)
-	acc.warn(o, log)
-	log.Info("serving gNMI", said...)
-	// The targets run before a call comes, a Set of the gateway included.
-	f.start(ctx)
-	go func() { served <- srv.Serve(l.gnmi) }()
-
-	select {
-	case err = <-served:
-	case <-ctx.Done():
-		log.Info("stopping")
-		stop(srv)
-		// A stop before Serve began makes it return ErrServerStopped.
-		if err = <-served; errors.Is(err, grpc.ErrServerStopped) {
-			err = nil
-		}
-	}
-	// A change to a switch in progress runs to its end first.
-	cancel()
-	f.stop()
-	wg.Wait()
-	if err != nil {
-		return fmt.Errorf("serve: %w", err)
-	}
-	return nil
-}
-
-// built is a target newTarget made, what describes it, or why it failed.
-type built struct {
-	t    *Target
-	what []any
-	err  error
-}
-
-// newTargets makes a target of each of opts, side by side: each may wait
-// up to resolveTimeout for the name of its switch.
-func (f *fleet) newTargets(ctx context.Context, opts []options) []built {
-	out := make([]built, len(opts))
-	var wg sync.WaitGroup
-	for i, o := range opts {
-		wg.Go(func() {
-			out[i].t, out[i].what, out[i].err = f.newTarget(ctx, o)
-		})
-	}
-	wg.Wait()
-	return out
-}
-
-// newTarget returns the target o describes, and what the log says of it.
-// m is told of its Sets, acct of the lines typed on it, and where routed
-// its senders are those of its syslog messages, which
-// the fleet routes to it.
-func (f *fleet) newTarget(ctx context.Context, o options) (*Target, []any, error) {
-	name := o.name
-	if o.config != "" {
-		t, err := NewFile(name, o.config, o.poll, f.log)
-		return t, []any{"config", o.config}, err
-	}
-	d, err := newDialer(ctx, o)
-	if err != nil {
-		return nil, nil, err
-	}
-	areas := map[string]time.Duration{}
-	for _, a := range o.state {
-		areas[a.name] = a.interval
-		if a.interval == 0 {
-			areas[a.name] = o.statePoll
-		}
-	}
-	var hostKey ssh.PublicKey
-	if o.reach.Target.HostKey != "" {
-		if hostKey, _, _, _, err = ssh.ParseAuthorizedKey([]byte(o.reach.Target.HostKey)); err != nil {
-			return nil, nil, fmt.Errorf("host key: %w", err)
-		}
-	}
-	typed := func(ctx context.Context, lines []string) { f.acct.Command(ctx, name, lines) }
-	t, err := NewSwitch(name, SwitchOptions{
-		Dial:         d.dial,
-		Session:      d.opts,
-		Reread:       o.reread,
-		Save:         o.save,
-		ReloadGuard:  o.guard,
-		State:        areas,
-		StateOptions: state.Options{DetailEvery: o.stateDetail, MaxMACs: o.stateMaxMACs, MaxRoutes: o.stateMaxRoutes},
-		StateTimeout: o.stateTimeout,
-		Changed:      f.m.changed(name),
-		Typed:        typed,
-		Upload:       d.upload,
-		Operated:     f.m.operated,
-		Login:        o.reach.Target.User,
-		HostKey:      hostKey,
-		Logger:       f.log,
-		preparePasswords: func(ctx context.Context, before, desired conf.Tree) (context.Context, func() error, func(), error) {
-			return f.preparePasswords(ctx, o, d, before, desired)
-		},
-	})
-	if err != nil {
-		return nil, nil, err
-	}
-	what := []any{"switch", o.reach.Target.Addr, "save", o.save, "reload-guard", o.guard, "state", o.state.String()}
-	if f.listener != nil {
-		if t.senders, err = senders(ctx, o, net.DefaultResolver, resolveTimeout); err != nil {
-			return nil, nil, err
-		}
-		what = append(what, "syslog-senders", t.senders)
-	}
-	return t, what, nil
-}
-
-// stop lets open calls finish for shutdownGrace, then closes the rest. A
-// Set cut off this way still runs to its end on the switch.
-func stop(srv *grpc.Server) {
-	done := make(chan struct{})
-	go func() {
-		srv.GracefulStop()
-		close(done)
-	}()
-	select {
-	case <-done:
-	case <-time.After(shutdownGrace):
-		srv.Stop()
-		<-done
-	}
-}
+func Main(args []string, stderr io.Writer) error { return kit.Main(Kind(), args, stderr) }

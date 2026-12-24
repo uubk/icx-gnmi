@@ -1,7 +1,7 @@
 package fastiron
 
 import (
-	. "github.com/uubk/icx-gnmi/v2/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
+	. "github.com/uubk/gnxi-kit/v2/cli/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
 )
 
 // staticRoutes are the static routes. A route through an interface names
@@ -16,7 +16,7 @@ func staticRoutes() *Node {
 }
 
 func vrf() *Node {
-	return List("vrf", "vrf {name}", "name", Exit(exitVRF), Prompt("config-vrf-"),
+	return List("vrf", "vrf {name}", "name", Exit(exitVRF), Prompt("config-vrf-{name}"),
 		Leaf("name", "", String),
 		Leaf("rd", "rd {}", String, Once()),
 		Container("ip", "", Leaf("router-id", "ip router-id {}", IPv4, Overwrites())),

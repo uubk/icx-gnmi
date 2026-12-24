@@ -4,7 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -36,7 +37,7 @@ func TestOpenedBlockRemoved(t *testing.T) {
 func TestResidueFound(t *testing.T) {
 	t.Parallel()
 	sw := newSwitch(t)
-	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +63,7 @@ func TestResidueFound(t *testing.T) {
 // accessLists are the access lists sw holds, printed or not.
 func accessLists(t *testing.T, sw *sim.Switch) []string {
 	t.Helper()
-	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 	if err != nil {
 		t.Fatal(err)
 	}

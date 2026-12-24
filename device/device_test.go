@@ -12,12 +12,12 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
+	"github.com/uubk/gnxi-kit/v2/cli/plan"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
-	"github.com/uubk/icx-gnmi/v2/conf"
 	"github.com/uubk/icx-gnmi/v2/device"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/gnmi"
-	"github.com/uubk/icx-gnmi/v2/plan"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 

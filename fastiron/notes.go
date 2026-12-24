@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	. "github.com/uubk/icx-gnmi/v2/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
+	. "github.com/uubk/gnxi-kit/v2/cli/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
 )
 
 // Notes the switch prints when a command succeeds. Pages are those of the

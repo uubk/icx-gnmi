@@ -7,15 +7,17 @@ import (
 	"testing"
 	"time"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/cli/reach"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/reach"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -39,7 +41,7 @@ func TestQuotedText(t *testing.T) {
 	secrets := switchSecrets(t, password)
 
 	// Someone at the switch types the names, one in quotes.
-	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,13 +86,13 @@ func TestQuotedText(t *testing.T) {
 		return out
 	}
 
-	c := start(t, options{
-		places: kitaccess.Flags{Secrets: secrets},
-		reach: reach.Flags{
+	c := start(t, kit.Options{
+		Places: kitaccess.Flags{Secrets: secrets},
+		Reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			CommandTimeout: 5 * time.Second,
 		},
-		reread: 50 * time.Millisecond,
+		Reread: 50 * time.Millisecond,
 	}, nil)
 	getHostname(t, c)
 	name := &gpb.Path{Elem: []*gpb.PathElem{{Name: "fastiron"}, {Name: "interface"},

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 // config runs a line in config mode. Without a grammar the switch takes

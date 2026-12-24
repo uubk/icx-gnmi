@@ -6,7 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+	"github.com/uubk/gnxi-kit/v2/cli/oper/opertest"
+
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 func TestNeighbors(t *testing.T) {
@@ -14,12 +17,12 @@ func TestNeighbors(t *testing.T) {
 
 	// A switch image: the VLAN of an ARP entry, no VRF.
 	q := icx6430()
-	tree, skipped := read(t, a, q, nil)
+	tree, skipped := opertest.Read(t, a, q, nil)
 	if len(skipped) > 0 {
 		t.Errorf("ICX6430: skipped %q", skipped)
 	}
 	const n4, n6 = "interface | name=1/3/1 | neighbor | address=198.19.6.1 | ", "interface | name=1/3/1 | neighbor | address=fe80::e0:52ff:fe00:29 | "
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"interface":                         `"1 entries"`,
 		"interface | name=1/3/1 | neighbor": `"6 entries"`,
 		"vrf":                               `null`,
@@ -44,12 +47,12 @@ func TestNeighbors(t *testing.T) {
 	// The stack: the default instance, and a VRF whose neighbours are on a
 	// LAG that ARP names by its ports and IPv6 by one of them.
 	q = icx6610()
-	tree, skipped = read(t, a, q, nil)
+	tree, skipped = opertest.Read(t, a, q, nil)
 	if len(skipped) > 0 {
 		t.Errorf("ICX6610: skipped %q", skipped)
 	}
 	const lag = "vrf | name=blue | interface | name=1/3/4 | neighbor | "
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"interface": `"3 entries"`,
 		"interface | name=2/3/3 | neighbor | address=198.51.100.1 | lladdr": `"02e0.5200.0009"`,
 		"interface | name=2/3/3 | neighbor | address=198.51.100.1 | vlan":   `null`,
@@ -67,7 +70,7 @@ func TestNeighbors(t *testing.T) {
 		"vrf | name=blue | interface | name=2/3/3 | neighbor | address=192.0.2.4 | type": `"dynamic"`,
 	})
 	total := 0
-	for _, i := range at(tree, "vrf", "name=blue", "interface").([]conf.Tree) {
+	for _, i := range opertest.At(tree, "vrf", "name=blue", "interface").([]conf.Tree) {
 		total += len(i[nodeNeighbor].([]conf.Tree))
 	}
 	if total != 22+19 {
@@ -81,18 +84,18 @@ func TestNeighbors(t *testing.T) {
 	// An entry that is not resolved is left out without a word.
 	var b builder
 	if got := b.arp("No.   IP Address       MAC Address    Type     Age Port               Status\n" +
-		"1     192.0.2.9        None           Dynamic  0    <none>            Pend  \n"); len(got) != 0 || len(b.skipped) != 0 {
-		t.Errorf("an unresolved entry: %v, skipped %q", got, b.skipped)
+		"1     192.0.2.9        None           Dynamic  0    <none>            Pend  \n"); len(got) != 0 || len(b.Skipped) != 0 {
+		t.Errorf("an unresolved entry: %v, skipped %q", got, b.Skipped)
 	}
 }
 
 func TestRoutes(t *testing.T) {
 	a := areaNamed(t, "routes", Options{MaxRoutes: 100})
-	if _, _, err := a.Read(t.Context(), icx6430(), nil); !errors.Is(err, errUnsupported) {
+	if _, _, err := a.Read(t.Context(), icx6430(), nil); !errors.Is(err, oper.ErrUnsupported) {
 		t.Errorf("ICX6430, a switch image: %v", err)
 	}
 	q := icx6610()
-	tree, skipped := read(t, a, q, nil)
+	tree, skipped := opertest.Read(t, a, q, nil)
 	if len(skipped) > 0 {
 		t.Errorf("skipped %q", skipped)
 	}
@@ -104,7 +107,7 @@ func TestRoutes(t *testing.T) {
 		bgp6    = v6 + "route | prefix=2001:db8:1:a000::/118 | entry | protocol=bgp | "
 		direct6 = v6 + "route | prefix=2001:db8:1:a001:1000:1000:1000:1000/120 | entry | protocol=connected | "
 	)
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"family":                                              `"2 entries"`,
 		"family | name=inet | routes-total":                   `"2"`,
 		"family | name=inet | table-omitted":                  `false`,
@@ -157,7 +160,7 @@ func TestRoutes(t *testing.T) {
 		direct6 + "next-hop | index=0 | interface-name":     `"ve1242"`,
 	})
 	// The routes are in the order of their prefixes.
-	routes := at(tree, "vrf", "name=blue", "family", "name=inet", "route").([]conf.Tree)
+	routes := opertest.At(tree, "vrf", "name=blue", "family", "name=inet", "route").([]conf.Tree)
 	if first, last := routes[0][leafPrefix], routes[25][leafPrefix]; first != "0.0.0.0/0" || last != "203.0.113.0/24" {
 		t.Errorf("the routes run from %v to %v", first, last)
 	}
@@ -186,7 +189,7 @@ func TestRoutesLimit(t *testing.T) {
 		{0, true, true, 3},
 	} {
 		q := icx6610()
-		tree, skipped := read(t, areaNamed(t, "routes", Options{MaxRoutes: c.limit}), q, nil)
+		tree, skipped := opertest.Read(t, areaNamed(t, "routes", Options{MaxRoutes: c.limit}), q, nil)
 		if len(skipped) > 0 {
 			t.Errorf("limit %d: skipped %q", c.limit, skipped)
 		}
@@ -201,7 +204,7 @@ func TestRoutesLimit(t *testing.T) {
 		if c.omitted4 {
 			checks["vrf | name=blue | family | name=inet | route"] = `null`
 		}
-		want(t, tree, checks)
+		opertest.Want(t, tree, checks)
 		if len(q.asked) != c.asked {
 			t.Errorf("limit %d: asked %q", c.limit, q.asked)
 		}
@@ -224,15 +227,15 @@ func TestRoutesPaths(t *testing.T) {
 		if len(routes) != 1 {
 			t.Fatalf("%d routes", len(routes))
 		}
-		want(t, routes[0], map[string]string{
+		opertest.Want(t, routes[0], map[string]string{
 			"entry":                            `"1 entries"`,
 			"entry | protocol=ospf | next-hop": `"2 entries"`,
 			"entry | protocol=ospf | next-hop | index=1 | ip":             map[bool]string{true: `"198.51.100.2"`, false: `"fe80::2"`}[routes[0][leafPrefix] == "192.0.2.0/24"],
 			"entry | protocol=ospf | next-hop | index=0 | interface-name": `"ve10"`,
 		})
 	}
-	want(t, found[0], map[string]string{"entry | protocol=ospf | next-hop | index=1 | interface-name": `"1/1/2"`})
-	if len(b.skipped) > 0 {
-		t.Errorf("skipped %q", b.skipped)
+	opertest.Want(t, found[0], map[string]string{"entry | protocol=ospf | next-hop | index=1 | interface-name": `"1/1/2"`})
+	if len(b.Skipped) > 0 {
+		t.Errorf("skipped %q", b.Skipped)
 	}
 }

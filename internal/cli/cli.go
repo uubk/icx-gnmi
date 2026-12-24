@@ -2,19 +2,13 @@
 package cli
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
-	"slices"
-	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/gateway"
 	"github.com/uubk/icx-gnmi/v2/state"
 )
 
@@ -143,96 +137,4 @@ func stateYANG(name string, stdout io.Writer) error {
 		}
 	}
 	return fmt.Errorf("no module of operational state is called %q", name)
-}
-
-// Generate writes the YANG modules into dir, each as <module>.yang: the
-// configuration's from the grammar, those of state from the state package,
-// and the gateway's own from its flags. It refuses a module that changed
-// under a revision revisionsFile holds for it, and then writes nothing.
-// With release it writes revisionsFile anew, with the modules as they are.
-func Generate(dir string, release bool) error {
-	modules := []generated{
-		{fastiron.YANGModule(), conf.YANG(fastiron.YANGModule(), fastiron.Grammar())},
-		{gateway.OwnModule(), conf.DataYANG(gateway.OwnModule(), gateway.OwnGrammar())},
-		{gateway.StatusModule(), conf.StateYANG(gateway.StatusModule(), gateway.StatusGrammar())},
-	}
-	for _, a := range state.Areas(state.Options{}) {
-		var text strings.Builder
-		if err := a.YANG(&text); err != nil {
-			return err
-		}
-		modules = append(modules, generated{conf.Module{Name: a.Module, Revision: a.Revision}, text.String()})
-	}
-	released, err := readRevisions(filepath.Join(dir, revisionsFile))
-	if err != nil {
-		return fmt.Errorf("generate: %w", err)
-	}
-	var stale []string
-	lines := make([]string, len(modules))
-	for i, m := range modules {
-		r := revision{m.module.Revision, m.hash()}
-		if b, ok := released[m.module.Name]; ok && b.date == r.date && b.hash != r.hash {
-			stale = append(stale, m.module.Name)
-		}
-		lines[i] = m.module.Name + " " + r.date + " " + r.hash
-	}
-	if len(stale) > 0 {
-		return fmt.Errorf("generate: %s changed since the release %s records under the same revision; give each a new Revision",
-			strings.Join(stale, ", "), revisionsFile)
-	}
-	for _, m := range modules {
-		if err := os.WriteFile(filepath.Join(dir, m.module.Name+".yang"), []byte(m.text), 0o644); err != nil {
-			return fmt.Errorf("generate: %w", err)
-		}
-	}
-	if !release {
-		return nil
-	}
-	slices.Sort(lines)
-	if err := os.WriteFile(filepath.Join(dir, revisionsFile), []byte(strings.Join(lines, "\n")+"\n"), 0o644); err != nil {
-		return fmt.Errorf("generate: %w", err)
-	}
-	return nil
-}
-
-// revisionsFile names, per module, its revision and the hash of its text as
-// they were released.
-const revisionsFile = "revisions.txt"
-
-// generated is a module and its text.
-type generated struct {
-	module conf.Module
-	text   string
-}
-
-// hash is the SHA-256 of the text of g, in hex.
-func (g generated) hash() string {
-	sum := sha256.Sum256([]byte(g.text))
-	return hex.EncodeToString(sum[:])
-}
-
-// revision is what revisionsFile holds of a module.
-type revision struct{ date, hash string }
-
-// readRevisions reads path; a file that is not there holds no module.
-func readRevisions(path string) (map[string]revision, error) {
-	data, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]revision{}
-	for _, l := range strings.Split(string(data), "\n") {
-		f := strings.Fields(l)
-		switch len(f) {
-		case 0:
-		case 3:
-			out[f[0]] = revision{f[1], f[2]}
-		default:
-			return nil, fmt.Errorf("%s: %q is no line of a module, its revision and its hash", path, l)
-		}
-	}
-	return out, nil
 }

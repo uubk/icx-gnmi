@@ -7,8 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 )
 
 const (
@@ -44,74 +46,74 @@ const (
 
 var hardwareModule, hardwareRoot = module("hardware",
 	"The units of a FastIron switch or stack, their power supplies, fans, temperatures and memory, the load of the processor and the media of the ports, as the switch reports them.",
-	leaf("model", str),
-	leaf("started", str, "When the system started, as the switch prints it"),
-	leafList(leafBoot, str, "Where the system boots from, in the order in effect, like flash primary"),
-	container(nodeCPU, join([]any{"How busy the processor was over the last seconds, in percent"},
-		leaves(percent, "busy-1-sec", "busy-5-sec", "busy-60-sec", "busy-300-sec"))...),
-	list(nodeUnit, leafID, "The units of the stack; one for a switch alone",
-		leaf(leafID, uint32T),
-		leaf("model", str),
-		leaf("role", str, "active, standby, member or standalone"),
-		leaf("state", str, "local, remote or reserve"),
-		leaf("configuration", str, "static or dynamic"),
-		leaf("priority", uint32T),
-		leaf("mac", macT),
-		leaf("comment", str),
-		leaf("image", str, "The label of the software the unit runs"),
-		leaf("version", str),
-		leaf("serial", str),
-		leaf("uptime", uint32T, "Seconds since the unit started"),
-		container(nodeMemory,
-			leaf("total", gauge64, "Bytes of memory"),
-			leaf("dynamic-total", gauge64, "Bytes of dynamic memory"),
-			leaf("dynamic-free", gauge64, "Bytes of dynamic memory that are free"),
-			leaf("used", percent, "Dynamic memory in use, in percent"),
+	oper.Leaf("model", oper.Str),
+	oper.Leaf("started", oper.Str, "When the system started, as the switch prints it"),
+	oper.LeafList(leafBoot, oper.Str, "Where the system boots from, in the order in effect, like flash primary"),
+	oper.Container(nodeCPU, oper.Join([]any{"How busy the processor was over the last seconds, in percent"},
+		oper.Leaves(oper.Percent, "busy-1-sec", "busy-5-sec", "busy-60-sec", "busy-300-sec"))...),
+	oper.List(nodeUnit, leafID, "The units of the stack; one for a switch alone",
+		oper.Leaf(leafID, oper.Uint32),
+		oper.Leaf("model", oper.Str),
+		oper.Leaf("role", oper.Str, "active, standby, member or standalone"),
+		oper.Leaf("state", oper.Str, "local, remote or reserve"),
+		oper.Leaf("configuration", oper.Str, "static or dynamic"),
+		oper.Leaf("priority", oper.Uint32),
+		oper.Leaf("mac", oper.MAC),
+		oper.Leaf("comment", oper.Str),
+		oper.Leaf("image", oper.Str, "The label of the software the unit runs"),
+		oper.Leaf("version", oper.Str),
+		oper.Leaf("serial", oper.Str),
+		oper.Leaf("uptime", oper.Uint32, "Seconds since the unit started"),
+		oper.Container(nodeMemory,
+			oper.Leaf("total", oper.Gauge64, "Bytes of memory"),
+			oper.Leaf("dynamic-total", oper.Gauge64, "Bytes of dynamic memory"),
+			oper.Leaf("dynamic-free", oper.Gauge64, "Bytes of dynamic memory that are free"),
+			oper.Leaf("used", oper.Percent, "Dynamic memory in use, in percent"),
 		),
-		list(nodeModule, "slot", "The modules of the unit",
-			leaf("slot", uint32T),
-			leaf("description", str)),
-		list(nodePowerSupply, leafID, "Power supplies",
-			leaf(leafID, uint32T),
-			leaf("status", str, "ok, failed, or as printed; absent for one that is not present"),
-			leaf("type", str)),
-		list(nodeFan, leafID, "Fans",
-			leaf(leafID, uint32T),
-			leaf("status", str, "ok, failed, or as printed"),
-			leaf("speed", uint32T, "The speed level the fan runs at")),
-		list(nodeTemperature, "sensor", "Temperature sensors, in degrees Celsius",
-			leaf("sensor", str),
-			leaf("current", degrees),
-			leaf("warning", degrees, "The level of a warning"),
-			leaf("shutdown", degrees, "The level at which the unit shuts down")),
-		list(nodeStackPort, leafID, "The stack ports of the unit",
-			leaf(leafID, uint32T),
-			leaf("state", str, "up or down"),
-			leaf("ports", str, "The port, or the first and last port of its trunk, as printed")),
-		leafList(leafUpPorts, str, "The stacking ports that are up"),
-		list(nodeImage, leafName, "The software in the flash memory: primary, secondary, boot-monitor",
-			leaf(leafName, str),
-			leaf("size", gauge64, "Bytes"),
-			leaf("version", str),
-			leaf("file", str, "The name of the file the image was copied from")),
-		leaf(leafFlashFree, gauge64, "Bytes of the flash memory that are free"),
-		list(nodeLicense, "index", "Licences of the unit",
-			leaf("index", uint32T),
-			leaf("mode", str),
-			leaf(leafName, str),
-			leaf("lid", str, "The licence id or serial number the licence is for"),
-			leaf("type", str),
-			leaf("status", str, "Active or Invalid, as printed"),
-			leaf("period", str),
-			leaf("capacity", uint32T)),
+		oper.List(nodeModule, "slot", "The modules of the unit",
+			oper.Leaf("slot", oper.Uint32),
+			oper.Leaf("description", oper.Str)),
+		oper.List(nodePowerSupply, leafID, "Power supplies",
+			oper.Leaf(leafID, oper.Uint32),
+			oper.Leaf("status", oper.Str, "ok, failed, or as printed; absent for one that is not present"),
+			oper.Leaf("type", oper.Str)),
+		oper.List(nodeFan, leafID, "Fans",
+			oper.Leaf(leafID, oper.Uint32),
+			oper.Leaf("status", oper.Str, "ok, failed, or as printed"),
+			oper.Leaf("speed", oper.Uint32, "The speed level the fan runs at")),
+		oper.List(nodeTemperature, "sensor", "Temperature sensors, in degrees Celsius",
+			oper.Leaf("sensor", oper.Str),
+			oper.Leaf("current", oper.Degrees),
+			oper.Leaf("warning", oper.Degrees, "The level of a warning"),
+			oper.Leaf("shutdown", oper.Degrees, "The level at which the unit shuts down")),
+		oper.List(nodeStackPort, leafID, "The stack ports of the unit",
+			oper.Leaf(leafID, oper.Uint32),
+			oper.Leaf("state", oper.Str, "up or down"),
+			oper.Leaf("ports", oper.Str, "The port, or the first and last port of its trunk, as printed")),
+		oper.LeafList(leafUpPorts, oper.Str, "The stacking ports that are up"),
+		oper.List(nodeImage, leafName, "The software in the flash memory: primary, secondary, boot-monitor",
+			oper.Leaf(leafName, oper.Str),
+			oper.Leaf("size", oper.Gauge64, "Bytes"),
+			oper.Leaf("version", oper.Str),
+			oper.Leaf("file", oper.Str, "The name of the file the image was copied from")),
+		oper.Leaf(leafFlashFree, oper.Gauge64, "Bytes of the flash memory that are free"),
+		oper.List(nodeLicense, "index", "Licences of the unit",
+			oper.Leaf("index", oper.Uint32),
+			oper.Leaf("mode", oper.Str),
+			oper.Leaf(leafName, oper.Str),
+			oper.Leaf("lid", oper.Str, "The licence id or serial number the licence is for"),
+			oper.Leaf("type", oper.Str),
+			oper.Leaf("status", oper.Str, "Active or Invalid, as printed"),
+			oper.Leaf("period", oper.Str),
+			oper.Leaf("capacity", oper.Uint32)),
 	),
-	list(nodeMedia, "port", "What stands in each port",
-		leaf("port", str),
-		leaf("type", str, "The medium as the switch prints it; EMPTY for none")),
+	oper.List(nodeMedia, "port", "What stands in each port",
+		oper.Leaf("port", oper.Str),
+		oper.Leaf("type", oper.Str, "The medium as the switch prints it; EMPTY for none")),
 )
 
-func hardware() Area {
-	return Area{Name: "hardware", Schema: hardwareModule, Every: 5 * time.Minute, Read: readHardware}
+func hardware() oper.Area {
+	return oper.Area{Name: "hardware", Schema: hardwareModule, Every: 5 * time.Minute, Read: readHardware}
 }
 
 // hardwareReader builds the tree of the hardware.
@@ -123,7 +125,7 @@ type hardwareReader struct {
 
 // unit returns the unit id, new when the tree has none yet.
 func (r *hardwareReader) unit(id string) conf.Tree {
-	if u := entry(r.units, leafID, id); u != nil {
+	if u := oper.Entry(r.units, leafID, id); u != nil {
 		return u
 	}
 	u := conf.Tree{leafID: id}
@@ -133,19 +135,19 @@ func (r *hardwareReader) unit(id string) conf.Tree {
 
 // readHardware asks each command; one the switch does not know, as "show
 // stack" on a switch that cannot stack, leaves its part out.
-func readHardware(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, error) {
+func readHardware(ctx context.Context, q oper.Shower, _ conf.Tree) (conf.Tree, []string, error) {
 	r := &hardwareReader{tree: conf.Tree{}}
 	err := r.parts(ctx, q,
-		part{showVersion, r.version}, part{showStack, r.stack}, part{showStackPorts, r.stackPorts},
-		part{showChassis, r.chassis}, part{showMemory, r.memory}, part{showCPU, r.cpu}, part{showMedia, r.media},
-		part{showFlash, r.flash}, part{showBoot, r.boot}, part{showLicense, r.licenses})
+		oper.Part{Command: showVersion, Read: r.version}, oper.Part{Command: showStack, Read: r.stack}, oper.Part{Command: showStackPorts, Read: r.stackPorts},
+		oper.Part{Command: showChassis, Read: r.chassis}, oper.Part{Command: showMemory, Read: r.memory}, oper.Part{Command: showCPU, Read: r.cpu}, oper.Part{Command: showMedia, Read: r.media},
+		oper.Part{Command: showFlash, Read: r.flash}, oper.Part{Command: showBoot, Read: r.boot}, oper.Part{Command: showLicense, Read: r.licenses})
 	if err != nil {
 		return nil, nil, err
 	}
 	if len(r.units) > 0 {
 		r.tree[nodeUnit] = r.units
 	}
-	return r.tree, r.skipped, nil
+	return r.tree, r.Skipped, nil
 }
 
 var (
@@ -164,7 +166,7 @@ var (
 func (r *hardwareReader) version(text string) {
 	s := hardwareRoot.Child(nodeUnit)
 	var image, module conf.Tree
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		if m := versionUnit.FindStringSubmatch(l); m != nil {
 			image = r.unit(m[1])
 			image["image"] = m[2]
@@ -182,7 +184,7 @@ func (r *hardwareReader) version(text string) {
 			}
 		} else if m := versionUptime.FindStringSubmatch(l); m != nil {
 			if d, ok := session.ParseUptime("uptime is " + m[2]); ok {
-				r.put(r.unit(m[1]), s, "uptime", strconv.Itoa(int(d/time.Second)))
+				r.Put(r.unit(m[1]), s, "uptime", strconv.Itoa(int(d/time.Second)))
 			}
 		} else if m := versionStarted.FindStringSubmatch(l); m != nil {
 			r.tree["started"] = m[1]
@@ -200,14 +202,14 @@ var stackConfigurations = map[string]string{"S": "static", "D": "dynamic"}
 
 func (r *hardwareReader) stack(text string) {
 	s := hardwareRoot.Child(nodeUnit)
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		m := stackRow.FindStringSubmatch(l)
 		if m == nil {
 			continue
 		}
 		u := r.unit(m[1])
 		u["configuration"], u["model"], u["role"], u["mac"], u["state"] = stackConfigurations[m[2]], m[3], m[4], m[5], m[7]
-		r.put(u, s, "priority", m[6])
+		r.Put(u, s, "priority", m[6])
 		if m[8] != "" {
 			u["comment"] = m[8]
 		}
@@ -255,7 +257,7 @@ func (r *hardwareReader) chassis(text string) {
 		entries, _ := u[list].([]conf.Tree)
 		u[list] = append(entries, e)
 	}
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		trimmed := strings.TrimSpace(l)
 		switch {
 		case trimmed == "":
@@ -275,7 +277,7 @@ func (r *hardwareReader) chassis(text string) {
 			m := chassisFan.FindStringSubmatch(l)
 			e := conf.Tree{leafID: m[1], "status": m[2]}
 			if sp := chassisFanSpeed.FindStringSubmatch(m[3]); sp != nil {
-				r.put(e, s.Child(nodeFan), "speed", sp[1])
+				r.Put(e, s.Child(nodeFan), "speed", sp[1])
 			}
 			add(nodeFan, e)
 		case chassisSensor.MatchString(l):
@@ -284,14 +286,14 @@ func (r *hardwareReader) chassis(text string) {
 		case chassisReading.MatchString(l):
 			m := chassisReading.FindStringSubmatch(l)
 			if sensor == nil {
-				r.skip(showChassis + ": " + trimmed)
+				r.Skip(showChassis + ": " + trimmed)
 				continue
 			}
 			name := map[string]string{"Current temperature": "current", "Warning level": "warning", "Shutdown level": "shutdown"}[m[1]]
-			r.put(sensor, s.Child(nodeTemperature), name, m[2])
+			r.Put(sensor, s.Child(nodeTemperature), name, m[2])
 		case hasPrefix(trimmed, chassisIgnored):
 		default:
-			r.skip(showChassis + ": " + trimmed)
+			r.Skip(showChassis + ": " + trimmed)
 		}
 	}
 }
@@ -330,18 +332,18 @@ func (r *hardwareReader) memory(text string) {
 		}
 		return mem
 	}
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		if m := unitHead.FindStringSubmatch(l); m != nil {
 			mem = conf.Tree{}
 			r.unit(m[1])[nodeMemory] = mem
 		} else if m := memoryTotal.FindStringSubmatch(l); m != nil {
-			r.put(of(), s, "total", m[1])
+			r.Put(of(), s, "total", m[1])
 		} else if m := memoryDynamic.FindStringSubmatch(l); m != nil {
-			r.put(of(), s, "dynamic-total", m[1])
-			r.put(of(), s, "dynamic-free", m[2])
-			r.put(of(), s, "used", m[3])
+			r.Put(of(), s, "dynamic-total", m[1])
+			r.Put(of(), s, "dynamic-free", m[2])
+			r.Put(of(), s, "used", m[3])
 		} else if strings.TrimSpace(l) != "" {
-			r.skip(showMemory + ": " + l)
+			r.Skip(showMemory + ": " + l)
 		}
 	}
 }
@@ -352,10 +354,10 @@ var cpuAverage = regexp.MustCompile(`^([0-9]+)\s+sec avg:\s*([0-9]+) percent bus
 func (r *hardwareReader) cpu(text string) {
 	s := hardwareRoot.Child(nodeCPU)
 	cpu := conf.Tree{}
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		if m := cpuAverage.FindStringSubmatch(l); m != nil {
 			if name := "busy-" + m[1] + "-sec"; s.Child(name) != nil {
-				r.put(cpu, s, name, m[2])
+				r.Put(cpu, s, name, m[2])
 			}
 		}
 	}
@@ -370,13 +372,13 @@ var mediaRow = regexp.MustCompile(`^Port\s+(\S+?):\s+Type\s*:\s*(.*)$`)
 
 func (r *hardwareReader) media(text string) {
 	var entries []conf.Tree
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		m := mediaRow.FindStringSubmatch(l)
 		switch {
-		case m != nil && entry(entries, "port", m[1]) == nil:
+		case m != nil && oper.Entry(entries, "port", m[1]) == nil:
 			entries = append(entries, conf.Tree{"port": m[1], "type": strings.Join(strings.Fields(m[2]), " ")})
 		case m == nil && strings.TrimSpace(l) != "":
-			r.skip(showMedia + ": " + l)
+			r.Skip(showMedia + ": " + l)
 		}
 	}
 	if len(entries) > 0 {

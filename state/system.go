@@ -6,7 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 const (
@@ -20,41 +22,41 @@ const (
 
 var systemModule, systemRoot = module("system",
 	"The time sources of a FastIron switch and who is logged in to it, as the switch reports them.",
-	list(nodeNTP, leafAddress, "The NTP servers and peers the switch knows",
-		leaf(leafAddress, str),
-		leaf("status", str, "synced, selected, candidate, outlier or falseticker; absent for none of them"),
-		boolean("configured"),
-		leaf("reference-clock", str),
-		leaf("stratum", uint32T),
-		leaf("poll", uint32T, "Seconds between two polls"),
-		leaf("reach", str, "The last eight polls, a bit each, in octal"),
-		leaf("delay", conf.Decimal(4), "Milliseconds"),
-		leaf("offset", conf.Decimal(4), "Milliseconds"),
-		leaf("dispersion", conf.Decimal(4), "Milliseconds"),
+	oper.List(nodeNTP, leafAddress, "The NTP servers and peers the switch knows",
+		oper.Leaf(leafAddress, oper.Str),
+		oper.Leaf("status", oper.Str, "synced, selected, candidate, outlier or falseticker; absent for none of them"),
+		oper.Boolean("configured"),
+		oper.Leaf("reference-clock", oper.Str),
+		oper.Leaf("stratum", oper.Uint32),
+		oper.Leaf("poll", oper.Uint32, "Seconds between two polls"),
+		oper.Leaf("reach", oper.Str, "The last eight polls, a bit each, in octal"),
+		oper.Leaf("delay", conf.Decimal(4), "Milliseconds"),
+		oper.Leaf("offset", conf.Decimal(4), "Milliseconds"),
+		oper.Leaf("dispersion", conf.Decimal(4), "Milliseconds"),
 	),
-	list(nodeSession, leafLine, "The sessions that are established, the one that reads this among them",
-		leaf(leafLine, str, "The kind and number of the line, like ssh-1"),
-		leaf("type", str, "console, telnet or ssh"),
-		leaf(leafID, uint32T),
-		leaf("direction", str, "inbound or outbound"),
-		leaf("user", str),
-		leaf(leafAddress, str, "The address of the client"),
-		leaf("privilege", str),
-		leaf("vrf-name", str),
-		boolean("own", "The session that reads the state"),
+	oper.List(nodeSession, leafLine, "The sessions that are established, the one that reads this among them",
+		oper.Leaf(leafLine, oper.Str, "The kind and number of the line, like ssh-1"),
+		oper.Leaf("type", oper.Str, "console, telnet or ssh"),
+		oper.Leaf(leafID, oper.Uint32),
+		oper.Leaf("direction", oper.Str, "inbound or outbound"),
+		oper.Leaf("user", oper.Str),
+		oper.Leaf(leafAddress, oper.Str, "The address of the client"),
+		oper.Leaf("privilege", oper.Str),
+		oper.Leaf("vrf-name", oper.Str),
+		oper.Boolean("own", "The session that reads the state"),
 	))
 
-func system() Area {
-	return Area{Name: "system", Schema: systemModule, Every: time.Minute, Read: func(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, error) {
+func system() oper.Area {
+	return oper.Area{Name: "system", Schema: systemModule, Every: time.Minute, Read: func(ctx context.Context, q oper.Shower, _ conf.Tree) (conf.Tree, []string, error) {
 		var b builder
 		tree := conf.Tree{}
 		err := b.parts(ctx, q,
-			part{showNTP, func(text string) {
+			oper.Part{Command: showNTP, Read: func(text string) {
 				if entries := b.ntp(text); len(entries) > 0 {
 					tree[nodeNTP] = entries
 				}
 			}},
-			part{showWho, func(text string) {
+			oper.Part{Command: showWho, Read: func(text string) {
 				if entries := b.who(text); len(entries) > 0 {
 					tree[nodeSession] = entries
 				}
@@ -62,7 +64,7 @@ func system() Area {
 		if err != nil {
 			return nil, nil, err
 		}
-		return tree, b.skipped, nil
+		return tree, b.Skipped, nil
 	}}
 
 }
@@ -88,7 +90,7 @@ const (
 func (b *builder) ntp(text string) []conf.Tree {
 	s := systemRoot.Child(nodeNTP)
 	var entries []conf.Tree
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		if strings.TrimSpace(l) == "" || strings.HasPrefix(strings.TrimSpace(l), ntpHeader) || strings.Contains(l, ntpLegend) {
 			continue
 		}
@@ -102,16 +104,16 @@ func (b *builder) ntp(text string) []conf.Tree {
 			}
 		}
 		f := strings.Fields(l[i:])
-		if len(f) != 9 || entry(entries, leafAddress, f[0]) != nil {
-			b.skip(showNTP + ": " + l)
+		if len(f) != 9 || oper.Entry(entries, leafAddress, f[0]) != nil {
+			b.Skip(showNTP + ": " + l)
 			continue
 		}
 		e[leafAddress], e["reference-clock"], e["reach"] = f[0], f[1], f[5]
-		b.put(e, s, "stratum", f[2])
-		b.put(e, s, "poll", f[4])
-		b.put(e, s, "delay", f[6])
-		b.put(e, s, "offset", f[7])
-		b.put(e, s, "dispersion", f[8])
+		b.Put(e, s, "stratum", f[2])
+		b.Put(e, s, "poll", f[4])
+		b.Put(e, s, "delay", f[6])
+		b.Put(e, s, "offset", f[7])
+		b.Put(e, s, "dispersion", f[8])
 		entries = append(entries, e)
 	}
 	return entries
@@ -153,7 +155,7 @@ func (b *builder) who(text string) []conf.Tree {
 	var entries []conf.Tree
 	var kind, direction string
 	var cur conf.Tree
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		trimmed := strings.TrimSpace(l)
 		if m := whoSection.FindStringSubmatch(l); m != nil {
 			kind, direction, cur = strings.ToLower(m[1]), "", nil
@@ -167,7 +169,7 @@ func (b *builder) who(text string) []conf.Tree {
 				continue
 			}
 			cur = conf.Tree{leafLine: kind + "-" + m[1], "type": kind, "own": false}
-			b.put(cur, s, leafID, m[1])
+			b.Put(cur, s, leafID, m[1])
 			if direction != "" {
 				cur["direction"] = direction
 			}
@@ -187,7 +189,7 @@ func (b *builder) who(text string) []conf.Tree {
 		} else if trimmed == whoOwn && cur != nil {
 			cur["own"] = true
 		} else if trimmed != "" && !strings.HasSuffix(trimmed, whoIdle) && !strings.Contains(l, whoStatus) && !strings.HasSuffix(trimmed, ":") {
-			b.skip(showWho + ": " + l)
+			b.Skip(showWho + ": " + l)
 		}
 	}
 	return entries

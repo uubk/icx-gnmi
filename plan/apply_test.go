@@ -11,12 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/uubk/icx-gnmi/v2/apply"
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/plan"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/internal/sample"
-	"github.com/uubk/icx-gnmi/v2/plan"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -124,7 +123,7 @@ type bench struct {
 func newBench(t *testing.T, running string) *bench {
 	t.Helper()
 	sw := &sim.Switch{Hostname: "sw", RunningConfig: running, Grammar: fastiron.Grammar(), Notes: true}
-	opts := session.Options{}
+	opts := session.Options{Dialect: fastiron.Dialect()}
 	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), opts)
 	if err != nil {
 		t.Fatal(err)
@@ -171,7 +170,7 @@ func (b *bench) configure(p plan.Plan) {
 	if err := b.s.EnterConfig(ctx); err != nil {
 		b.t.Fatal(err)
 	}
-	if _, err := b.s.Configure(ctx, apply.Lines(p)); err != nil {
+	if _, err := b.s.Configure(ctx, session.Planned(p)); err != nil {
 		b.t.Fatalf("plan %q: %v", lines(p), err)
 	}
 	if err := b.s.ExitConfig(ctx); err != nil {

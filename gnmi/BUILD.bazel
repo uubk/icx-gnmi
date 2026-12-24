@@ -1,32 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library", "go_test")
-
-go_library(
-    name = "gnmi",
-    srcs = [
-        "bridge.go",
-        "mask.go",
-        "path.go",
-        "router.go",
-        "server.go",
-        "set.go",
-        "source.go",
-    ],
-    importpath = "github.com/uubk/icx-gnmi/v2/gnmi",
-    visibility = ["//visibility:public"],
-    deps = [
-        "//conf",
-        "@com_github_openconfig_gnmi//proto/gnmi",
-        "@gnxi_kit//auth",
-        "@gnxi_kit//gnmi",
-        "@gnxi_kit//schema",
-        "@gnxi_kit//target",
-        "@gnxi_kit//tree",
-        "@org_golang_google_grpc//:grpc",
-        "@org_golang_google_grpc//codes",
-        "@org_golang_google_grpc//status",
-        "@org_golang_google_protobuf//proto",
-    ],
-)
+load("@rules_go//go:def.bzl", "go_test")
 
 go_test(
     name = "gnmi_test",
@@ -47,11 +19,11 @@ go_test(
     data = [
         "//fastiron:testdata",
     ],
-    embed = [":gnmi"],
     deps = [
-        "//conf",
         "//fastiron",
         "@com_github_openconfig_gnmi//proto/gnmi",
+        "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/gnmi",
         "@gnxi_kit//gnmitest",
         "@gnxi_kit//tree",
         "@org_golang_google_grpc//:grpc",

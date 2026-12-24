@@ -7,9 +7,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
-	"github.com/uubk/icx-gnmi/v2/plan"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/plan"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // expectation is what the model says of one typed line.
@@ -65,7 +66,7 @@ func (r *runner) modelLines(t conf.Tree) []string {
 
 // errorOutput reports whether out has an error line.
 func errorOutput(out string) bool {
-	return slices.ContainsFunc(strings.Split(out, "\n"), func(l string) bool { return session.ErrorLine(strings.TrimSpace(l)) })
+	return slices.ContainsFunc(strings.Split(out, "\n"), func(l string) bool { return fastiron.ErrorLine(strings.TrimSpace(l)) })
 }
 
 func stepLines(m move) []session.Line { return lines(m.plan) }

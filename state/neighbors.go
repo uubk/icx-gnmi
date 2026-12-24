@@ -7,7 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 // Address families, by the name vyos-neighbors-oper and vyos-routes-oper
@@ -21,27 +23,27 @@ const (
 // names vyos-neighbors-oper gives them where FastIron tells the same.
 func neighborNodes() []any {
 	return []any{
-		list(nodeInterface, leafName, "Ports that have neighbours; a LAG by the first of its ports",
-			leaf(leafName, str),
-			list(nodeNeighbor, leafAddress, "Neighbours by their IP address",
-				leaf(leafAddress, str),
-				leaf(nodeFamily, str, "inet or inet6"),
-				leaf("lladdr", macT),
-				boolean("router", "The neighbour says that it is a router; of IPv6 only"),
-				leafList("state", str, "Of IPv6 the state of neighbour discovery: REACHABLE, STALE, DELAY, PROBE, INCOMPLETE. Of ARP the status as printed in upper case, like VALID"),
-				leaf("type", str, "dynamic or static, as printed in lower case; of ARP only"),
-				leaf(nodeVLAN, vlanT, "Of IPv6, and of ARP on a switch image"),
-				leafList(nodePort, str, "The port the neighbour is on, or the ports of its LAG"),
+		oper.List(nodeInterface, leafName, "Ports that have neighbours; a LAG by the first of its ports",
+			oper.Leaf(leafName, oper.Str),
+			oper.List(nodeNeighbor, leafAddress, "Neighbours by their IP address",
+				oper.Leaf(leafAddress, oper.Str),
+				oper.Leaf(nodeFamily, oper.Str, "inet or inet6"),
+				oper.Leaf("lladdr", oper.MAC),
+				oper.Boolean("router", "The neighbour says that it is a router; of IPv6 only"),
+				oper.LeafList("state", oper.Str, "Of IPv6 the state of neighbour discovery: REACHABLE, STALE, DELAY, PROBE, INCOMPLETE. Of ARP the status as printed in upper case, like VALID"),
+				oper.Leaf("type", oper.Str, "dynamic or static, as printed in lower case; of ARP only"),
+				oper.Leaf(nodeVLAN, oper.VLAN, "Of IPv6, and of ARP on a switch image"),
+				oper.LeafList(nodePort, oper.Str, "The port the neighbour is on, or the ports of its LAG"),
 			)),
 	}
 }
 
 var neighborsModule, neighborsRoot = module("neighbors",
 	"ARP and IPv6 neighbours of a FastIron switch, as it reports them: the default routing instance at the top, every VRF below vrf.",
-	append(neighborNodes(), list(nodeVRF, leafName, "VRFs that have neighbours", append([]any{leaf(leafName, str)}, neighborNodes()...)...))...)
+	append(neighborNodes(), oper.List(nodeVRF, leafName, "VRFs that have neighbours", append([]any{oper.Leaf(leafName, oper.Str)}, neighborNodes()...)...))...)
 
-func neighbors() Area {
-	return Area{Name: "neighbors", Schema: neighborsModule, Every: time.Minute, Read: readNeighbors}
+func neighbors() oper.Area {
+	return oper.Area{Name: "neighbors", Schema: neighborsModule, Every: time.Minute, Read: readNeighbors}
 }
 
 // neighborCommand shows the neighbours of a family in the VRF, the default
@@ -59,7 +61,7 @@ func neighborCommand(family, vrf string) string {
 
 // readNeighbors reads both tables of the default instance, then those of
 // every active VRF.
-func readNeighbors(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, error) {
+func readNeighbors(ctx context.Context, q oper.Shower, _ conf.Tree) (conf.Tree, []string, error) {
 	var b builder
 	instance := func(v vrf) (conf.Tree, error) {
 		var found []conf.Tree
@@ -104,7 +106,7 @@ func readNeighbors(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []str
 	if len(entries) > 0 {
 		tree[nodeVRF] = entries
 	}
-	return tree, b.skipped, nil
+	return tree, b.Skipped, nil
 }
 
 // neighborTree is the tree of an instance from its neighbours: by the
@@ -113,13 +115,13 @@ func neighborTree(found []conf.Tree) conf.Tree {
 	var interfaces []conf.Tree
 	for _, n := range found {
 		name := n[nodePort].([]string)[0]
-		i := entry(interfaces, leafName, name)
+		i := oper.Entry(interfaces, leafName, name)
 		if i == nil {
 			i = conf.Tree{leafName: name}
 			interfaces = append(interfaces, i)
 		}
 		held, _ := i[nodeNeighbor].([]conf.Tree)
-		if entry(held, leafAddress, n[leafAddress].(string)) == nil {
+		if oper.Entry(held, leafAddress, n[leafAddress].(string)) == nil {
 			i[nodeNeighbor] = append(held, n)
 		}
 	}
@@ -151,24 +153,24 @@ var arpIgnored = []string{"Total ", "Entries in ", "No. ", "All ARPs:"}
 func (b *builder) arp(text string) []conf.Tree {
 	s := neighborsRoot.Child(nodeInterface).Child(nodeNeighbor)
 	var out []conf.Tree
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		f := strings.Fields(l)
 		switch {
 		case len(f) == 0 || hasPrefix(l, arpIgnored):
 			continue
 		case len(f) < 7 || !isAddress(f[1]):
-			if len(f) < 3 || !isAddress(f[1]) || !none(f[2]) {
-				b.skip("show arp: " + l)
+			if len(f) < 3 || !isAddress(f[1]) || !oper.None(f[2]) {
+				b.Skip("show arp: " + l)
 			}
 			continue
-		case none(f[2]):
+		case oper.None(f[2]):
 			continue
 		}
 		n := conf.Tree{leafAddress: f[1], nodeFamily: familyInet, "type": strings.ToLower(f[3]),
 			nodePort: strings.Split(f[5], portSeparator), "state": []string{strings.ToUpper(f[6])}}
-		b.put(n, s, "lladdr", f[2])
+		b.Put(n, s, "lladdr", f[2])
 		if len(f) > 7 {
-			b.put(n, s, nodeVLAN, f[7])
+			b.Put(n, s, nodeVLAN, f[7])
 		}
 		out = append(out, n)
 	}
@@ -193,13 +195,13 @@ var ethernetPrefix = regexp.MustCompile(`^(?:e|ethe|ethernet)$`)
 func (b *builder) ipv6Neighbors(text string) []conf.Tree {
 	s := neighborsRoot.Child(nodeInterface).Child(nodeNeighbor)
 	var out []conf.Tree
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		f := strings.Fields(l)
 		switch {
 		case len(f) == 0 || hasPrefix(strings.TrimSpace(l), ipv6Ignored):
 			continue
 		case len(f) < 7 || !isAddress(f[0]):
-			b.skip("show ipv6 neighbor: " + l)
+			b.Skip("show ipv6 neighbor: " + l)
 			continue
 		}
 		state, ok := neighborStateNames[f[2]]
@@ -208,8 +210,8 @@ func (b *builder) ipv6Neighbors(text string) []conf.Tree {
 		}
 		n := conf.Tree{leafAddress: f[0], nodeFamily: familyInet6, "state": []string{state},
 			nodePort: []string{portName(f[4 : len(f)-2])}, "router": f[len(f)-1] == "1"}
-		b.put(n, s, "lladdr", f[1])
-		b.put(n, s, nodeVLAN, f[len(f)-2])
+		b.Put(n, s, "lladdr", f[1])
+		b.Put(n, s, nodeVLAN, f[len(f)-2])
 		out = append(out, n)
 	}
 	return out

@@ -8,8 +8,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -101,7 +101,7 @@ func TestConsoleAnswersLate(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				sw := newSwitch(t)
 				sw.Grammar = fastiron.Grammar()
-				opts := session.Options{Console: &session.Console{}, Settle: settle, Timeout: time.Minute}
+				opts := session.Options{Dialect: fastiron.Dialect(), Console: &session.Console{}, Settle: settle, Timeout: time.Minute}
 				if c.login {
 					sw.ConsoleUser, sw.ConsolePassword = consoleUser, consolePass
 					opts.Console = &session.Console{User: consoleUser, Password: consolePass}

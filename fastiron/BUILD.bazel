@@ -7,6 +7,8 @@ go_library(
         "auth.go",
         "bgp.go",
         "dhcp.go",
+        "dialect.go",
+        "engineid.go",
         "grammar.go",
         "image.go",
         "interfaces.go",
@@ -15,6 +17,7 @@ go_library(
         "monitoring.go",
         "notes.go",
         "ospf.go",
+        "ports.go",
         "refusals.go",
         "refusals_port.go",
         "routing.go",
@@ -25,12 +28,16 @@ go_library(
     ],
     importpath = "github.com/uubk/icx-gnmi/v2/fastiron",
     visibility = ["//visibility:public"],
-    deps = ["//conf"],
+    deps = [
+        "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/session",
+    ],
 )
 
 go_test(
     name = "fastiron_test",
     srcs = [
+        "dialect_test.go",
         "grammar_test.go",
         "snmpkeys_test.go",
     ],
@@ -41,8 +48,9 @@ go_test(
     # yanglint, where it is installed.
     env_inherit = ["PATH"],
     deps = [
-        "//conf",
-        "//plan",
+        "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/plan",
+        "@gnxi_kit//cli/session",
     ],
 )
 

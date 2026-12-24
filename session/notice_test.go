@@ -11,7 +11,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -163,7 +164,7 @@ func TestConsoleNotices(t *testing.T) {
 				console := sw.Console()
 				logs := &warnings{}
 				line := &typist{ReadWriteCloser: newLate(console.Attach(), noticeLag), garble: c.garble}
-				s, err := session.New(t.Context(), line, session.Options{
+				s, err := session.New(t.Context(), line, session.Options{Dialect: fastiron.Dialect(),
 					Console: &session.Console{}, Settle: noticeSettle, Timeout: time.Minute, Logger: slog.New(logs),
 				})
 				if err != nil {
@@ -240,7 +241,7 @@ func TestConsoleLogMessageInOutput(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			sw := consoleSwitch(t)
 			console := sw.Console()
-			s, err := session.New(t.Context(), console.Attach(), session.Options{Console: &session.Console{}})
+			s, err := session.New(t.Context(), console.Attach(), session.Options{Dialect: fastiron.Dialect(), Console: &session.Console{}})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -279,7 +280,7 @@ func TestConsoleDisableNotice(t *testing.T) {
 		sw := consoleSwitch(t)
 		sw.ConsoleNotices = true
 		logs := &warnings{}
-		s, err := session.New(t.Context(), newLate(sw.Console().Attach(), noticeLag), session.Options{
+		s, err := session.New(t.Context(), newLate(sw.Console().Attach(), noticeLag), session.Options{Dialect: fastiron.Dialect(),
 			Console: &session.Console{}, Settle: noticeSettle, Timeout: time.Minute, Logger: slog.New(logs),
 		})
 		if err != nil {
@@ -317,7 +318,7 @@ func TestConsoleLoginBehindLogMessage(t *testing.T) {
 		console := sw.Console()
 		console.PrintAt(sim.AfterPrompt, "\n"+poeLog+"\n")
 		line := &typist{ReadWriteCloser: newLate(console.Attach(), noticeLag)}
-		s, err := session.New(t.Context(), line, session.Options{
+		s, err := session.New(t.Context(), line, session.Options{Dialect: fastiron.Dialect(),
 			Console: &session.Console{User: consoleUser, Password: consolePass}, Settle: noticeSettle, Timeout: time.Minute,
 		})
 		if err != nil {

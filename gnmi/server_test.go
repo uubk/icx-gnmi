@@ -1,4 +1,4 @@
-package gnmi
+package gnmi_test
 
 import (
 	"context"
@@ -10,12 +10,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
-	"github.com/uubk/icx-gnmi/v2/conf"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
@@ -23,10 +25,10 @@ const capture = "../fastiron/testdata/icx6610-stack-vrf-bgp.conf"
 
 var quiet = slog.New(slog.DiscardHandler)
 
-// memSource is a Source whose configuration a test sets.
+// memSource is a gnmi.Source whose configuration a test sets.
 type memSource struct {
 	mu      sync.Mutex
-	snap    *Snapshot
+	snap    *gnmi.Snapshot
 	changed chan struct{}
 }
 
@@ -38,7 +40,7 @@ func newMemSource(tree conf.Tree) *memSource {
 	return m
 }
 
-func (m *memSource) Current() (*Snapshot, <-chan struct{}) {
+func (m *memSource) Current() (*gnmi.Snapshot, <-chan struct{}) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.snap, m.changed
@@ -47,7 +49,7 @@ func (m *memSource) Current() (*Snapshot, <-chan struct{}) {
 func (m *memSource) set(tree conf.Tree) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.snap = &Snapshot{Tree: tree, Time: time.Now()}
+	m.snap = &gnmi.Snapshot{Tree: tree, Time: time.Now()}
 	close(m.changed)
 	m.changed = make(chan struct{})
 }
@@ -66,9 +68,9 @@ func captureTree(t *testing.T) conf.Tree {
 }
 
 // dial serves src over gRPC.
-func dial(t *testing.T, src Source) gpb.GNMIClient {
+func dial(t *testing.T, src gnmi.Source) gpb.GNMIClient {
 	t.Helper()
-	return gnmitest.Serve(t, NewServer(Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: src}, quiet))
+	return gnmitest.Serve(t, gnmi.NewServer(gnmi.Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: src}, quiet))
 }
 
 var (
@@ -97,7 +99,7 @@ func TestCapabilities(t *testing.T) {
 func TestGet(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	src := NewFileSource(fastiron.Grammar(), capture, time.Hour, quiet)
+	src := gnmi.NewFileSource(fastiron.Grammar(), capture, time.Hour, quiet)
 	go src.Run(ctx)
 	waitLoaded(t, src)
 	c := dial(t, src)

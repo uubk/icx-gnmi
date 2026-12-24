@@ -3,8 +3,6 @@ package gateway
 import (
 	"cmp"
 	"context"
-	"flag"
-	"io"
 	"log/slog"
 	"net"
 	"os"
@@ -12,6 +10,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+	"github.com/uubk/gnxi-kit/v2/testkit"
 
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	"golang.org/x/crypto/ssh"
@@ -21,63 +22,51 @@ import (
 
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
 	"github.com/uubk/gnxi-kit/v2/auth"
+	"github.com/uubk/gnxi-kit/v2/cli/reach"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/gnxi-kit/v2/cli/transcript"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/internal/transcript"
-	"github.com/uubk/icx-gnmi/v2/reach"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
 const captureFile = "../fastiron/testdata/icx6610-stack-vrf-bgp.conf"
 
-func TestProcessFlags(t *testing.T) {
-	var got []string
-	newFlagSet(&options{}, io.Discard).VisitAll(func(f *flag.Flag) { got = append(got, f.Name) })
-	want := "client-cert-role listen metrics-listen require-client-cert secrets settings syslog-listen tls tls-san"
-	if strings.Join(got, " ") != want {
-		t.Errorf("process flags: %v", got)
-	}
-	if _, err := parseFlags(t.Context(), nil, io.Discard); err == nil || !strings.Contains(err.Error(), "-settings is required") {
-		t.Errorf("missing settings: %v", err)
-	}
-	file := targetsFile(t, nil, object{flagName: captureName, flagConfig: captureFile})
-	if _, err := parseFlags(t.Context(), []string{"-settings", filepath.Dir(file)}, io.Discard); err == nil || !strings.Contains(err.Error(), "-secrets is required") {
-		t.Errorf("missing secrets: %v", err)
-	}
-}
-
 const captureName = "lab"
 
-func fixtureName(o options) string { return cmp.Or(o.name, o.reach.Target.Addr, captureName) }
+func fixtureName(o kit.Options) string { return cmp.Or(o.Name, o.Reach.Target.Addr, captureName) }
 
-func singleFixture(o options) options {
-	o.name = fixtureName(o)
-	o.reach.Secrets = o.at.Secrets
-	o.targets = []options{o}
-	o.doc.targets = [][]member{{{name: flagName, value: jsonString(o.name)}}}
+// singleFixture is o as the options of a gateway that serves the one target
+// o describes.
+func singleFixture(t *testing.T, o kit.Options) kit.Options {
+	t.Helper()
+	o.Kind = Kind()
+	o, err := o.Alone(captureName)
+	if err != nil {
+		t.Fatal(err)
+	}
 	return o
 }
 
 // start serves o on a port of its own until the test ends, with the syslog
 // messages of the switch arriving on messages, if not nil, and logs to
 // discard.
-func start(t *testing.T, o options, messages net.PacketConn) gpb.GNMIClient {
+func start(t *testing.T, o kit.Options, messages net.PacketConn) gpb.GNMIClient {
 	t.Helper()
 	return startLogged(t, o, messages, slog.New(slog.DiscardHandler))
 }
 
 // startLogged is start with the gateway logging to log.
-func startLogged(t *testing.T, o options, messages net.PacketConn, log *slog.Logger) gpb.GNMIClient {
+func startLogged(t *testing.T, o kit.Options, messages net.PacketConn, log *slog.Logger) gpb.GNMIClient {
 	t.Helper()
-	p := newPKI(t)
-	o.places.TLS = p.tls
+	p := testkit.NewPKI(t)
+	o.Places.TLS = p.TLS
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	serving(t, o, listeners{gnmi: lis, syslog: messages}, log)
-	conn, err := grpc.NewClient(lis.Addr().String(), append(gnmitest.Targeted(fixtureName(o), auth.TargetKey), tlsDial(p.ca.pool()))...)
+	serving(t, o, kit.Listeners{GNMI: lis, Syslog: messages}, log)
+	conn, err := grpc.NewClient(lis.Addr().String(), append(gnmitest.Targeted(fixtureName(o), auth.TargetKey), testkit.TLSDial(p.CA.Pool()))...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,25 +75,22 @@ func startLogged(t *testing.T, o options, messages net.PacketConn, log *slog.Log
 }
 
 // serving serves o on l until the test ends.
-func serving(t *testing.T, o options, l listeners, log *slog.Logger) {
+func serving(t *testing.T, o kit.Options, l kit.Listeners, log *slog.Logger) {
 	t.Helper()
-	if o.places.Settings == "" {
-		o.places.Settings = t.TempDir()
+	if o.Places.Settings == "" {
+		o.Places.Settings = t.TempDir()
 	}
-	if o.places.Secrets == "" {
-		o.places.Secrets = t.TempDir()
+	if o.Places.Secrets == "" {
+		o.Places.Secrets = t.TempDir()
 	}
-	var err error
-	if o.at, err = o.places.Open(); err != nil {
-		t.Fatal(err)
+	// Options that no flags were read into are those of one target.
+	if o.Kind == nil {
+		o = singleFixture(t, o)
 	}
-	if o.gatewayAt.Store == nil {
-		o = singleFixture(o)
-	}
-	o.places.Listen = cmp.Or(o.places.Listen, l.gnmi.Addr().String())
+	o.Places.Listen = cmp.Or(o.Places.Listen, l.GNMI.Addr().String())
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- serve(ctx, l, o, log) }()
+	go func() { done <- kit.Serve(ctx, l, o, log) }()
 	t.Cleanup(func() {
 		cancel()
 		select {
@@ -156,7 +142,7 @@ func authorizedKey(k ssh.PublicKey) string {
 }
 
 func TestServeFile(t *testing.T) {
-	c := start(t, options{config: captureFile, poll: time.Hour}, nil)
+	c := start(t, kit.Options{Config: captureFile, Poll: time.Hour}, nil)
 	if got := getHostname(t, c); got != `"sw-exampleCo-cx"` {
 		t.Errorf("hostname %s", got)
 	}
@@ -197,16 +183,16 @@ func TestServeSwitch(t *testing.T) {
 		if save {
 			guard = 10 * time.Minute
 		}
-		c := start(t, options{
-			places: kitaccess.Flags{Secrets: secrets},
-			reach: reach.Flags{
+		c := start(t, kit.Options{
+			Places: kitaccess.Flags{Secrets: secrets},
+			Reach: reach.Flags{
 				Target:         reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, KnownHosts: knownHosts},
 				CommandTimeout: 5 * time.Second,
 			},
-			reread: time.Hour,
-			save:   save,
-			guard:  guard,
-			record: record,
+			Reread: time.Hour,
+			Save:   save,
+			Guard:  guard,
+			Record: record,
 		}, nil)
 		if got := getHostname(t, c); got != `"sw-exampleCo-cx"` {
 			t.Errorf("hostname %s", got)
@@ -272,20 +258,20 @@ func TestSyslog(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			gw := start(t, options{
-				places: kitaccess.Flags{Secrets: secrets},
-				reach: reach.Flags{
+			gw := start(t, kit.Options{
+				Places: kitaccess.Flags{Secrets: secrets},
+				Reach: reach.Flags{
 					Target:         reach.Hop{Addr: target.Addr(), User: user, Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 					CommandTimeout: 5 * time.Second,
 				},
-				reread:        time.Hour,
-				syslogListen:  messages.LocalAddr().String(),
-				syslogSenders: c.senders,
+				Reread:        time.Hour,
+				SyslogListen:  messages.LocalAddr().String(),
+				SyslogSenders: c.senders,
 			}, messages)
 			if got := get(t, gw, routes); strings.Contains(got, route) {
 				t.Fatalf("routes %s", got)
 			}
-			s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+			s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -326,12 +312,9 @@ func TestServeRefusesMissingSecrets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	o := options{places: kitaccess.Flags{TLS: t.TempDir(), Listen: lis.Addr().String(), Secrets: t.TempDir(), Settings: t.TempDir()},
-		reach: reach.Flags{Target: reach.Hop{Addr: "192.0.2.1", User: "u", Password: "missing-password", HostKey: "k"}}}
-	if o.at, err = o.places.Open(); err != nil {
-		t.Fatal(err)
-	}
-	if err := serve(t.Context(), listeners{gnmi: lis}, singleFixture(o), slog.New(slog.DiscardHandler)); err == nil || !strings.Contains(err.Error(), "missing-password") {
+	o := kit.Options{Places: kitaccess.Flags{TLS: t.TempDir(), Listen: lis.Addr().String(), Secrets: t.TempDir(), Settings: t.TempDir()},
+		Reach: reach.Flags{Target: reach.Hop{Addr: "192.0.2.1", User: "u", Password: "missing-password", HostKey: "k"}}}
+	if err := kit.Serve(t.Context(), kit.Listeners{GNMI: lis}, singleFixture(t, o), slog.New(slog.DiscardHandler)); err == nil || !strings.Contains(err.Error(), "missing-password") {
 		t.Errorf("serve: %v; want an error about the password", err)
 	}
 }
@@ -339,12 +322,9 @@ func TestServeRefusesMissingSecrets(t *testing.T) {
 func TestRunStops(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	o := options{places: kitaccess.Flags{Listen: "127.0.0.1:0", TLS: t.TempDir(), Settings: t.TempDir(), Secrets: t.TempDir()}, config: captureFile, poll: time.Hour}
-	var err error
-	if o.at, err = o.places.Open(); err != nil {
-		t.Fatal(err)
-	}
-	go func() { done <- run(ctx, singleFixture(o), slog.New(slog.DiscardHandler)) }()
+	o := kit.Options{Places: kitaccess.Flags{Listen: "127.0.0.1:0", TLS: t.TempDir(), Settings: t.TempDir(), Secrets: t.TempDir()}, Config: captureFile, Poll: time.Hour}
+	o = singleFixture(t, o)
+	go func() { done <- kit.Run(ctx, o, slog.New(slog.DiscardHandler)) }()
 	time.Sleep(50 * time.Millisecond)
 	cancel()
 	select {
@@ -372,15 +352,15 @@ func TestServeSwitchIdle(t *testing.T) {
 	dir := t.TempDir()
 	secrets := switchSecrets(t, "pw\n")
 	record := filepath.Join(dir, "transcripts")
-	c := start(t, options{
-		places: kitaccess.Flags{Secrets: secrets},
-		reach: reach.Flags{
+	c := start(t, kit.Options{
+		Places: kitaccess.Flags{Secrets: secrets},
+		Reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: "admin", Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			CommandTimeout: 5 * time.Second,
 		},
-		reread: time.Hour,
-		guard:  10 * time.Minute,
-		record: record,
+		Reread: time.Hour,
+		Guard:  10 * time.Minute,
+		Record: record,
 	}, nil)
 	getHostname(t, c)
 	time.Sleep(2 * idle)

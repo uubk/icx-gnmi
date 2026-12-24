@@ -7,7 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -26,7 +27,7 @@ func TestShow(t *testing.T) {
 		"show odd":     {Output: odd},
 		"show ip ospf": {Output: "Error: OSPF not running in routing instance \"default-vrf\"\n"},
 	}}
-	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{})
+	s, err := session.New(t.Context(), sw.Conn(sim.PrefixSSH), session.Options{Dialect: fastiron.Dialect()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +61,7 @@ func TestProbe(t *testing.T) {
 	const reply = "Reply from 10.1.2.3        : bytes=16 time<1ms TTL=64\n"
 	slow := sim.Response{Output: reply, Delay: 500 * time.Millisecond}
 	sw := &sim.Switch{Hostname: "sw", Responses: map[string]sim.Response{"ping 10.1.2.3": slow, "traceroute 10.1.2.3": slow, "show slow": slow}}
-	s, err := session.New(t.Context(), opaque{sw.Conn(sim.PrefixSSH)}, session.Options{Timeout: 200 * time.Millisecond, Settle: 50 * time.Millisecond})
+	s, err := session.New(t.Context(), opaque{sw.Conn(sim.PrefixSSH)}, session.Options{Dialect: fastiron.Dialect(), Timeout: 200 * time.Millisecond, Settle: 50 * time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +102,7 @@ func TestProbeInterrupted(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			sw := &sim.Switch{Hostname: "sw", Responses: map[string]sim.Response{
 				"ping 10.1.2.3 count 100": c.running, "ping 10.1.2.3": {Output: reply}}}
-			s, err := session.New(t.Context(), opaque{sw.Conn(sim.PrefixSSH)}, session.Options{Timeout: time.Second, Settle: 50 * time.Millisecond})
+			s, err := session.New(t.Context(), opaque{sw.Conn(sim.PrefixSSH)}, session.Options{Dialect: fastiron.Dialect(), Timeout: time.Second, Settle: 50 * time.Millisecond})
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -11,10 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/reach"
 	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/reach"
-	"github.com/uubk/icx-gnmi/v2/session"
 )
 
 // settings are what a run does; the report keeps them, so that a resumed
@@ -211,8 +210,8 @@ func check(o options) error {
 		return errors.New("-resume-restore needs -resume")
 	case o.resume && o.dryRun:
 		return errors.New("-resume and -dry-run exclude each other")
-	case o.set.Guard < 0 || o.set.Guard%time.Minute != 0 || o.set.Guard > session.MaxReload:
-		return fmt.Errorf("-reload-guard must be whole minutes, at most %v", session.MaxReload)
+	case o.set.Guard < 0 || o.set.Guard%time.Minute != 0 || o.set.Guard > fastiron.MaxReload:
+		return fmt.Errorf("-reload-guard must be whole minutes, at most %v", fastiron.MaxReload)
 	case o.set.Guard > 0 && o.set.Guard < 5*time.Minute:
 		return errors.New("-reload-guard must give a check and its way back time: at least 5m")
 	case o.set.Select.NewOnly && !o.preview:
@@ -275,7 +274,7 @@ func expandPorts(list []string) ([]string, error) {
 		}
 		for n := a; n <= b; n++ {
 			port := fmt.Sprintf("%s/%s/%d", parts[0], parts[1], n)
-			if _, err := conf.Port.Canonical(port); err != nil {
+			if _, err := fastiron.Port.Canonical(port); err != nil {
 				return nil, fmt.Errorf("-test-ports: %w", err)
 			}
 			if !slices.Contains(out, port) {

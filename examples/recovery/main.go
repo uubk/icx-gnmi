@@ -12,8 +12,9 @@ import (
 	"os"
 	"os/signal"
 
+	"github.com/uubk/gnxi-kit/v2/cli/reach"
 	"github.com/uubk/icx-gnmi/v2/apply"
-	"github.com/uubk/icx-gnmi/v2/reach"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 func main() {
@@ -42,7 +43,7 @@ func run(to *reach.Flags, set map[string]bool, file string, save bool) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	dial, session, err := to.Open(ctx)
+	dial, session, err := to.Open(ctx, fastiron.Dialect())
 	if err != nil {
 		return err
 	}

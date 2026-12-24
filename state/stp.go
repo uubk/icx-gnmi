@@ -7,7 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 const (
@@ -25,46 +27,46 @@ const (
 
 var stpModule, stpRoot = module("stp",
 	"The spanning trees of a FastIron switch, as it reports them: an instance per VLAN that owns one, with its ports.",
-	list(nodeVLAN, leafID, "Spanning tree instances by the VLAN that owns them",
-		join([]any{
-			leaf(leafID, vlanT),
-			leaf("protocol", str, "802.1D, 802.1W/D3 or 802.1W"),
-			leaf("bridge-id", str, "Priority and address of this bridge, in hex"),
-			leaf("root-id", str, "Priority and address of the root bridge, in hex"),
-			boolean("root", "This bridge is the root"),
-			leaf("root-port", str, "The port towards the root; absent on the root"),
-			leaf("designated-bridge", str, "The bridge towards the root, in hex; of 802.1W only"),
-			leaf("topology-changes", counter, "Of 802.1D and 802.1W/D3 only"),
-			leaf(leafChangeTime, uint32T, "When the topology changed last, in seconds since 1970; of 802.1D and 802.1W/D3 only"),
+	oper.List(nodeVLAN, leafID, "Spanning tree instances by the VLAN that owns them",
+		oper.Join([]any{
+			oper.Leaf(leafID, oper.VLAN),
+			oper.Leaf("protocol", oper.Str, "802.1D, 802.1W/D3 or 802.1W"),
+			oper.Leaf("bridge-id", oper.Str, "Priority and address of this bridge, in hex"),
+			oper.Leaf("root-id", oper.Str, "Priority and address of the root bridge, in hex"),
+			oper.Boolean("root", "This bridge is the root"),
+			oper.Leaf("root-port", oper.Str, "The port towards the root; absent on the root"),
+			oper.Leaf("designated-bridge", oper.Str, "The bridge towards the root, in hex; of 802.1W only"),
+			oper.Leaf("topology-changes", oper.Counter, "Of 802.1D and 802.1W/D3 only"),
+			oper.Leaf(leafChangeTime, oper.Uint32, "When the topology changed last, in seconds since 1970; of 802.1D and 802.1W/D3 only"),
 		},
-			leaves(uint32T, "root-cost", "max-age", "hello-time", "forward-delay"),
-			[]any{list(nodePort, leafName, "The ports of the instance",
-				leaf(leafName, str),
-				leaf("priority", uint32T),
-				leaf("path-cost", uint32T),
-				leaf("state", str, "forwarding, blocking, disabled and the like, as printed in lower case"),
-				leaf("role", str, "root, designated, alternate, backup or disabled, as printed in lower case; of 802.1W only"),
-				leaf("forward-transitions", counter, "Of 802.1D and 802.1W/D3 only"),
-				leaf("designated-cost", uint32T),
-				leaf("designated-root", str, "Of 802.1D and 802.1W/D3 only"),
-				leaf("designated-bridge", str),
-				boolean("point-to-point", "Of 802.1W only"),
-				boolean("edge", "Of 802.1W only"),
+			oper.Leaves(oper.Uint32, "root-cost", "max-age", "hello-time", "forward-delay"),
+			[]any{oper.List(nodePort, leafName, "The ports of the instance",
+				oper.Leaf(leafName, oper.Str),
+				oper.Leaf("priority", oper.Uint32),
+				oper.Leaf("path-cost", oper.Uint32),
+				oper.Leaf("state", oper.Str, "forwarding, blocking, disabled and the like, as printed in lower case"),
+				oper.Leaf("role", oper.Str, "root, designated, alternate, backup or disabled, as printed in lower case; of 802.1W only"),
+				oper.Leaf("forward-transitions", oper.Counter, "Of 802.1D and 802.1W/D3 only"),
+				oper.Leaf("designated-cost", oper.Uint32),
+				oper.Leaf("designated-root", oper.Str, "Of 802.1D and 802.1W/D3 only"),
+				oper.Leaf("designated-bridge", oper.Str),
+				oper.Boolean("point-to-point", "Of 802.1W only"),
+				oper.Boolean("edge", "Of 802.1W only"),
 			)})...))
 
-func stp(o Options) Area {
-	return Area{Name: "stp", Schema: stpModule, Every: time.Minute, Read: func(ctx context.Context, q Shower, prev conf.Tree) (conf.Tree, []string, error) {
+func stp(o Options) oper.Area {
+	return oper.Area{Name: "stp", Schema: stpModule, Every: time.Minute, Read: func(ctx context.Context, q oper.Shower, prev conf.Tree) (conf.Tree, []string, error) {
 		r := &stpReader{now: o.now()}
 		r.old, _ = prev[nodeVLAN].([]conf.Tree)
-		if err := r.parts(ctx, q, part{showSpan, r.span}, part{show8021w, r.rapid}); err != nil {
+		if err := r.parts(ctx, q, oper.Part{Command: showSpan, Read: r.span}, oper.Part{Command: show8021w, Read: r.rapid}); err != nil {
 			return nil, nil, err
 		}
 		tree := conf.Tree{}
 		if len(r.vlans) > 0 {
-			byNumber(r.vlans, leafID)
+			oper.ByNumber(r.vlans, leafID)
 			tree[nodeVLAN] = r.vlans
 		}
-		return tree, r.skipped, nil
+		return tree, r.Skipped, nil
 	}}
 
 }
@@ -81,12 +83,12 @@ type stpReader struct {
 // and nil for what is no VLAN.
 func (r *stpReader) instance(id string) conf.Tree {
 	e := conf.Tree{}
-	r.put(e, stpRoot.Child(nodeVLAN), leafID, id)
+	r.Put(e, stpRoot.Child(nodeVLAN), leafID, id)
 	id, ok := e[leafID].(string)
 	if !ok {
 		return nil
 	}
-	if had := entry(r.vlans, leafID, id); had != nil {
+	if had := oper.Entry(r.vlans, leafID, id); had != nil {
 		return had
 	}
 	r.vlans = append(r.vlans, e)
@@ -134,7 +136,7 @@ func (r *stpReader) span(text string) {
 	s := stpRoot.Child(nodeVLAN)
 	var cur conf.Tree
 	protocol := ""
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		f := strings.Fields(l)
 		if m := spanOwner.FindStringSubmatch(l); m != nil {
 			cur, protocol = r.instance(m[1]), ""
@@ -146,7 +148,7 @@ func (r *stpReader) span(text string) {
 		} else if len(f) == 12 && bridgeID.MatchString(f[1]) {
 			// The row of the instance names its VLAN itself.
 			if cur = r.instance(f[0]); cur == nil {
-				r.skip(showSpan + ": " + l)
+				r.Skip(showSpan + ": " + l)
 				continue
 			}
 			if protocol != "" {
@@ -158,25 +160,25 @@ func (r *stpReader) span(text string) {
 			if f[3] != rootPortSelf {
 				cur["root-port"] = f[3]
 			}
-			r.put(cur, s, "root-cost", f[2])
-			r.put(cur, s, "max-age", f[5])
-			r.put(cur, s, "hello-time", f[6])
-			r.put(cur, s, "forward-delay", f[8])
-			r.put(cur, s, "topology-changes", f[10])
+			r.Put(cur, s, "root-cost", f[2])
+			r.Put(cur, s, "max-age", f[5])
+			r.Put(cur, s, "hello-time", f[6])
+			r.Put(cur, s, "forward-delay", f[8])
+			r.Put(cur, s, "topology-changes", f[10])
 			if ago, err := strconv.Atoi(f[9]); err == nil {
-				cur[leafChangeTime] = steadyEpoch(r.now, time.Duration(ago)*time.Second, entry(r.old, leafID, cur[leafID].(string))[leafChangeTime])
+				cur[leafChangeTime] = oper.SteadyEpoch(r.now, time.Duration(ago)*time.Second, oper.Entry(r.old, leafID, cur[leafID].(string))[leafChangeTime])
 			}
 		} else if len(f) == 8 && cur != nil && bridgeID.MatchString(f[6]) && bridgeID.MatchString(f[7]) {
 			p := conf.Tree{leafName: f[0], "state": strings.ToLower(f[3]), "designated-root": f[6], "designated-bridge": f[7]}
 			if prio, err := strconv.ParseUint(f[1], 16, 32); err == nil {
 				p["priority"] = strconv.FormatUint(prio, 10)
 			}
-			r.put(p, s.Child(nodePort), "path-cost", f[2])
-			r.put(p, s.Child(nodePort), "forward-transitions", f[4])
-			r.put(p, s.Child(nodePort), "designated-cost", f[5])
+			r.Put(p, s.Child(nodePort), "path-cost", f[2])
+			r.Put(p, s.Child(nodePort), "forward-transitions", f[4])
+			r.Put(p, s.Child(nodePort), "designated-cost", f[5])
 			addPort(cur, p)
 		} else if len(f) > 0 && !hasPrefix(strings.TrimSpace(l), stpIgnored) {
-			r.skip(showSpan + ": " + l)
+			r.Skip(showSpan + ": " + l)
 		}
 	}
 }
@@ -210,7 +212,7 @@ var rapidFlags = map[string]bool{"T": true, "F": false}
 func (r *stpReader) rapid(text string) {
 	s := stpRoot.Child(nodeVLAN)
 	var cur conf.Tree
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		f := strings.Fields(l)
 		if m := rapidOwner.FindStringSubmatch(l); m != nil {
 			if cur = r.instance(m[1]); cur != nil {
@@ -218,7 +220,7 @@ func (r *stpReader) rapid(text string) {
 			}
 		} else if cur == nil {
 			if len(f) > 0 && !hasPrefix(strings.TrimSpace(l), stpIgnored) {
-				r.skip(show8021w + ": " + l)
+				r.Skip(show8021w + ": " + l)
 			}
 		} else if len(f) == 6 && bridgeID.MatchString(f[0]) {
 			cur["bridge-id"] = f[0]
@@ -228,15 +230,15 @@ func (r *stpReader) rapid(text string) {
 			if f[3] != rootPortSelf {
 				cur["root-port"] = f[3]
 			}
-			r.put(cur, s, "root-cost", f[1])
-			r.put(cur, s, "max-age", f[4])
-			r.put(cur, s, "forward-delay", f[5])
-			r.put(cur, s, "hello-time", f[6])
+			r.Put(cur, s, "root-cost", f[1])
+			r.Put(cur, s, "max-age", f[4])
+			r.Put(cur, s, "forward-delay", f[5])
+			r.Put(cur, s, "hello-time", f[6])
 		} else if len(f) == 9 && bridgeID.MatchString(f[8]) {
 			p := conf.Tree{leafName: f[0], "role": strings.ToLower(f[5]), "state": strings.ToLower(f[6]), "designated-bridge": f[8]}
-			r.put(p, s.Child(nodePort), "priority", f[1])
-			r.put(p, s.Child(nodePort), "path-cost", f[2])
-			r.put(p, s.Child(nodePort), "designated-cost", f[7])
+			r.Put(p, s.Child(nodePort), "priority", f[1])
+			r.Put(p, s.Child(nodePort), "path-cost", f[2])
+			r.Put(p, s.Child(nodePort), "designated-cost", f[7])
 			if v, ok := rapidFlags[f[3]]; ok {
 				p["point-to-point"] = v
 			}
@@ -245,7 +247,7 @@ func (r *stpReader) rapid(text string) {
 			}
 			addPort(cur, p)
 		} else if len(f) > 0 && !hasPrefix(strings.TrimSpace(l), stpIgnored) {
-			r.skip(show8021w + ": " + l)
+			r.Skip(show8021w + ": " + l)
 		}
 	}
 }

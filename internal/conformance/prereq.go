@@ -7,7 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // The grammar knows no references between its nodes; the switch does. The
@@ -187,7 +188,7 @@ func (b *builder) need(t conf.Tree, path string, n *conf.Node, v any, stack []co
 		return b.needACL(t, "/ip/access-list", e["acl"], st)
 	case strings.HasSuffix(path, "/ipv6/traffic-filter") && e != nil:
 		return b.needACL(t, "/ipv6/access-list", e["acl"], st)
-	case n.Type == conf.Interface:
+	case n.Type == fastiron.Interface:
 		return b.needInterface(t, s, st)
 	case path == "/lag/primary-port":
 		lag := stack[len(stack)-1]

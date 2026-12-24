@@ -10,7 +10,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 func TestTracerouteProbe(t *testing.T) {
@@ -34,8 +34,8 @@ func TestTracerouteProbe(t *testing.T) {
 			"traceroute vrf mgmt 10.1.2.3 numeric minttl 1 maxttl 2 timeout 2 source-ip 10.0.0.1", 42 * time.Second},
 	} {
 		p, err := tracerouteProbe(c.req, c.img)
-		if err != nil || p.command != c.command || p.timeout != c.timeout {
-			t.Errorf("%s: %q within %v, %v; want %q within %v", c.name, p.command, p.timeout, err, c.command, c.timeout)
+		if err != nil || p.Command != c.command || p.Timeout != c.timeout {
+			t.Errorf("%s: %q within %v, %v; want %q within %v", c.name, p.Command, p.Timeout, err, c.command, c.timeout)
 		}
 	}
 }
@@ -58,7 +58,7 @@ func TestTracerouteProbeRefused(t *testing.T) {
 	} {
 		for _, img := range []conf.Image{conf.AnyImage, conf.SwitchImage, conf.RouterImage} {
 			if p, err := tracerouteProbe(req, img); status.Code(err) != codes.InvalidArgument {
-				t.Errorf("%s on a %s image: %q, %v; want InvalidArgument", name, img, p.command, err)
+				t.Errorf("%s on a %s image: %q, %v; want InvalidArgument", name, img, p.Command, err)
 			}
 		}
 	}
@@ -69,7 +69,7 @@ func TestTracerouteProbeRefused(t *testing.T) {
 	} {
 		for _, img := range []conf.Image{conf.AnyImage, conf.SwitchImage} {
 			if p, err := tracerouteProbe(req, img); status.Code(err) != codes.InvalidArgument {
-				t.Errorf("%s on a %s image: %q, %v; want InvalidArgument", name, img, p.command, err)
+				t.Errorf("%s on a %s image: %q, %v; want InvalidArgument", name, img, p.Command, err)
 			}
 		}
 	}

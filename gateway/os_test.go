@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	kitgnoi "github.com/uubk/gnxi-kit/v2/cli/gnoi"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	ospb "github.com/openconfig/gnoi/os"
 	"google.golang.org/grpc/codes"
@@ -18,7 +20,6 @@ import (
 
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/gnxi-kit/v2/metrics"
-	"github.com/uubk/icx-gnmi/v2/gnoi"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -90,7 +91,7 @@ func TestOSInstallActivate(t *testing.T) {
 
 	image := sim.Image(labelNew, versionNew, imageSize)
 	sum := sha256.Sum256(image)
-	msgs := install(t, metadata.AppendToOutgoingContext(ctx, gnoi.HashKey, hex.EncodeToString(sum[:])), g.os, labelNew+".bin", image, imageSize)
+	msgs := install(t, metadata.AppendToOutgoingContext(ctx, kitgnoi.HashKey, hex.EncodeToString(sum[:])), g.os, labelNew+".bin", image, imageSize)
 	if v := last(msgs).GetValidated(); v == nil || v.GetVersion() != labelNew || !strings.Contains(v.GetDescription(), "secondary flash of unit 1 holds version "+versionNew) {
 		t.Fatalf("Install: %v", msgs)
 	}
@@ -210,7 +211,7 @@ func TestOSInstallFailures(t *testing.T) {
 			ctx := t.Context()
 			g.value(t, "/fastiron/hostname")
 			if c.hash != "" {
-				ctx = metadata.AppendToOutgoingContext(ctx, gnoi.HashKey, c.hash)
+				ctx = metadata.AppendToOutgoingContext(ctx, kitgnoi.HashKey, c.hash)
 			}
 			msgs := install(t, ctx, g.os, c.version, c.image, c.size)
 			if e := last(msgs).GetInstallError(); e == nil || e.GetType() != c.kind || !strings.Contains(e.GetDetail(), c.detail) {

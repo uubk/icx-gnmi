@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
+
 	gpb "github.com/openconfig/gnmi/proto/gnmi"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -23,10 +25,10 @@ import (
 // Two fake switches, served from the public packages alone, each under its
 // name.
 func TestServe(t *testing.T) {
-	var targets []*gateway.Target
+	var targets []*kit.Target
 	for _, name := range []string{"a", "b"} {
 		fake := &sim.Switch{Hostname: name, RunningConfig: "hostname sw-" + name + "\n!\nend\n", Grammar: fastiron.Grammar()}
-		target, err := gateway.NewSwitch(name, gateway.SwitchOptions{
+		target, err := kit.NewSwitch(gateway.Kind(), name, kit.SwitchOptions{
 			Dial: func(context.Context) (io.ReadWriteCloser, error) { return fake.Conn(sim.PrefixSSH), nil },
 		})
 		if err != nil {

@@ -16,15 +16,16 @@ import (
 
 	"github.com/uubk/gnxi-kit/v2/auth"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
+	"github.com/uubk/gnxi-kit/v2/testkit"
 )
 
 // An Authz policy narrows what the roles admit and widens nothing; an
 // upload is enforced at once, taken back without a Finalize, and kept over
 // a restart with one; a policy that shuts out its uploader is refused.
 func TestAuthz(t *testing.T) {
-	p, dir := newPKI(t), t.TempDir()
+	p, dir := testkit.NewPKI(t), t.TempDir()
 	dial := func(addr string) (azpb.AuthzClient, gpb.GNMIClient) {
-		conn, err := grpc.NewClient(addr, append(gnmitest.Targeted(captureName, auth.TargetKey), grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{RootCAs: p.ca.pool()})))...)
+		conn, err := grpc.NewClient(addr, append(gnmitest.Targeted(captureName, auth.TargetKey), grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{RootCAs: p.CA.Pool()})))...)
 		if err != nil {
 			t.Fatal(err)
 		}

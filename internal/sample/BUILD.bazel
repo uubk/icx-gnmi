@@ -5,5 +5,5 @@ go_library(
     srcs = ["sample.go"],
     importpath = "github.com/uubk/icx-gnmi/v2/internal/sample",
     visibility = ["//:__subpackages__"],
-    deps = ["//conf"],
+    deps = ["@gnxi_kit//cli/conf"],
 )

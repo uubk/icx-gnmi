@@ -11,7 +11,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 )
 
 // wire is a serial line that plays a script: what a switch sent, and when.
@@ -170,7 +171,7 @@ func stormLogout() []beat {
 }
 
 func stormOptions(logs slog.Handler) session.Options {
-	return session.Options{
+	return session.Options{Dialect: fastiron.Dialect(),
 		Console: &session.Console{User: consoleUser, Password: consolePass},
 		Settle:  stormSettle, Timeout: 2 * time.Minute, Logger: slog.New(logs),
 	}
@@ -301,7 +302,7 @@ func TestBootTextIsNoPrompt(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				line := play(script([]beat{{text: boot}, {after: 3 * stormSettle, text: after}}, c.rest))
 				defer line.Close()
-				c.opts.Settle, c.opts.Timeout = stormSettle, time.Minute
+				c.opts.Dialect, c.opts.Settle, c.opts.Timeout = fastiron.Dialect(), stormSettle, time.Minute
 				s, err := session.New(t.Context(), line, c.opts)
 				if err != nil {
 					t.Fatalf("New: %v; keys %q", err, line.keys())

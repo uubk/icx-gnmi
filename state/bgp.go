@@ -11,7 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 const (
@@ -48,33 +50,33 @@ var bgpFamilies = []struct{ word, name string }{{"ip", "ipv4_unicast"}, {"ipv6",
 // names vyos-bgp-oper gives them where FastIron tells the same.
 func bgpInstance() []any {
 	return []any{
-		list(nodeFamily, leafName, "Address families: ipv4_unicast, ipv6_unicast",
-			join([]any{leaf(leafName, str)},
-				leaves(str, "router-id", "vrf-name"),
-				leaves(uint32T, "as", "rib-count", "peer-count", "failed-peers", "displayed-peers", "total-peers"))...),
-		list(nodeNeighbor, leafAddress, "Neighbours by their address",
-			join([]any{leaf(leafAddress, str)},
-				leaves(str, "neighbor-addr", leafBGPState, "remote-router-id", "local-router-id", "last-reset-due-to", "host-local", "host-foreign"),
-				[]any{boolean("nbr-external-link")},
-				leaves(uint32T, "remote-as", "local-as", leafUpEpoch, "bgp-timer-hold-time-msecs",
+		oper.List(nodeFamily, leafName, "Address families: ipv4_unicast, ipv6_unicast",
+			oper.Join([]any{oper.Leaf(leafName, oper.Str)},
+				oper.Leaves(oper.Str, "router-id", "vrf-name"),
+				oper.Leaves(oper.Uint32, "as", "rib-count", "peer-count", "failed-peers", "displayed-peers", "total-peers"))...),
+		oper.List(nodeNeighbor, leafAddress, "Neighbours by their address",
+			oper.Join([]any{oper.Leaf(leafAddress, oper.Str)},
+				oper.Leaves(oper.Str, "neighbor-addr", leafBGPState, "remote-router-id", "local-router-id", "last-reset-due-to", "host-local", "host-foreign"),
+				[]any{oper.Boolean("nbr-external-link")},
+				oper.Leaves(oper.Uint32, "remote-as", "local-as", leafUpEpoch, "bgp-timer-hold-time-msecs",
 					"bgp-timer-keep-alive-interval-msecs", "port-local", "port-foreign"),
 				[]any{
-					container(nodeStats, leaves(counter, "opens-sent", "opens-recv", "notifications-sent", "notifications-recv",
+					oper.Container(nodeStats, oper.Leaves(oper.Counter, "opens-sent", "opens-recv", "notifications-sent", "notifications-recv",
 						"updates-sent", "updates-recv", "keepalives-sent", "keepalives-recv",
 						"route-refresh-sent", "route-refresh-recv", "total-sent", "total-recv")...),
-					list(nodeFamily, leafName, "Address families of the neighbour",
-						join([]any{leaf(leafName, str)},
-							leaves(uint32T, prefixCounters...))...),
+					oper.List(nodeFamily, leafName, "Address families of the neighbour",
+						oper.Join([]any{oper.Leaf(leafName, oper.Str)},
+							oper.Leaves(oper.Uint32, prefixCounters...))...),
 				})...),
 	}
 }
 
 var bgpModule, bgpRoot = module("bgp",
 	"BGP of a FastIron switch, as it reports it: the default routing instance at the top, every VRF below vrf.",
-	append(bgpInstance(), list(nodeVRF, leafName, "VRFs that run BGP", append([]any{leaf(leafName, str)}, bgpInstance()...)...))...)
+	append(bgpInstance(), oper.List(nodeVRF, leafName, "VRFs that run BGP", append([]any{oper.Leaf(leafName, oper.Str)}, bgpInstance()...)...))...)
 
-func bgp(o Options) Area {
-	return Area{Name: "bgp", Schema: bgpModule, Every: time.Minute, Read: func(ctx context.Context, q Shower, prev conf.Tree) (conf.Tree, []string, error) {
+func bgp(o Options) oper.Area {
+	return oper.Area{Name: "bgp", Schema: bgpModule, Every: time.Minute, Read: func(ctx context.Context, q oper.Shower, prev conf.Tree) (conf.Tree, []string, error) {
 		return readBGP(ctx, q, prev, o.now())
 	}}
 
@@ -82,15 +84,15 @@ func bgp(o Options) Area {
 
 // readBGP reads the default instance, then every active VRF. A switch that
 // does not know the command has no BGP; one that refuses it runs none.
-func readBGP(ctx context.Context, q Shower, prev conf.Tree, now time.Time) (conf.Tree, []string, error) {
+func readBGP(ctx context.Context, q oper.Shower, prev conf.Tree, now time.Time) (conf.Tree, []string, error) {
 	var b builder
 	tree, err := b.bgpInstance(ctx, q, "", prev, now)
-	var refused *refusal
+	var refused *oper.Refusal
 	switch {
-	case errors.Is(err, errUnsupported):
+	case errors.Is(err, oper.ErrUnsupported):
 		return nil, nil, err
 	case errors.As(err, &refused):
-		return nil, nil, errors.Join(errUnconfigured, err)
+		return nil, nil, errors.Join(oper.ErrUnconfigured, err)
 	case err != nil:
 		return nil, nil, err
 	}
@@ -101,7 +103,7 @@ func readBGP(ctx context.Context, q Shower, prev conf.Tree, now time.Time) (conf
 	old, _ := prev[nodeVRF].([]conf.Tree)
 	var entries []conf.Tree
 	for _, v := range all {
-		inst, err := b.bgpInstance(ctx, q, v.name, entry(old, leafName, v.name), now)
+		inst, err := b.bgpInstance(ctx, q, v.name, oper.Entry(old, leafName, v.name), now)
 		if errors.As(err, &refused) {
 			// The VRF runs no BGP.
 			continue
@@ -117,7 +119,7 @@ func readBGP(ctx context.Context, q Shower, prev conf.Tree, now time.Time) (conf
 	if len(entries) > 0 {
 		tree[nodeVRF] = entries
 	}
-	return tree, b.skipped, nil
+	return tree, b.Skipped, nil
 }
 
 // bgpCommand is the command that shows what of the address family word in
@@ -131,11 +133,11 @@ func bgpCommand(word, vrf, what string) string {
 
 // bgpInstance reads the families and neighbours of one routing instance. A
 // refusal of the first family is returned; one of the second leaves it out.
-func (b *builder) bgpInstance(ctx context.Context, q Shower, vrf string, prev conf.Tree, now time.Time) (conf.Tree, error) {
+func (b *builder) bgpInstance(ctx context.Context, q oper.Shower, vrf string, prev conf.Tree, now time.Time) (conf.Tree, error) {
 	var families, neighbors []conf.Tree
 	for i, fam := range bgpFamilies {
 		text, err := ask(ctx, q, bgpCommand(fam.word, vrf, "summary"))
-		var refused *refusal
+		var refused *oper.Refusal
 		if errors.As(err, &refused) && i > 0 {
 			continue
 		}
@@ -157,9 +159,9 @@ func (b *builder) bgpInstance(ctx context.Context, q Shower, vrf string, prev co
 		detail := b.bgpNeighbors(text)
 		for _, row := range rows {
 			addr := row[leafAddress].(string)
-			n := entry(neighbors, leafAddress, addr)
+			n := oper.Entry(neighbors, leafAddress, addr)
 			if n == nil {
-				if n = entry(detail, leafAddress, addr); n == nil {
+				if n = oper.Entry(detail, leafAddress, addr); n == nil {
 					n = conf.Tree{leafAddress: addr, "neighbor-addr": addr}
 					copyLeaves(n, row, "remote-as", leafBGPState)
 				}
@@ -183,7 +185,7 @@ func (b *builder) bgpInstance(ctx context.Context, q Shower, vrf string, prev co
 		if n[leafBGPState] != bgpEstablished || up == 0 {
 			continue
 		}
-		n[leafUpEpoch] = steadyEpoch(now, up, entry(old, leafAddress, n[leafAddress].(string))[leafUpEpoch])
+		n[leafUpEpoch] = oper.SteadyEpoch(now, up, oper.Entry(old, leafAddress, n[leafAddress].(string))[leafUpEpoch])
 	}
 	slices.SortStableFunc(neighbors, func(x, y conf.Tree) int {
 		return compareAddresses(x[leafAddress].(string), y[leafAddress].(string))
@@ -245,14 +247,14 @@ func (b *builder) bgpSummary(text string) (family conf.Tree, rows []conf.Tree) {
 	s := bgpRoot.Child(nodeFamily)
 	table := false
 	configured, up := 0, 0
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		f := strings.Fields(l)
 		switch {
 		case len(f) == 0:
 		case table:
 			// The time may hold a blank: the last four words are the counts.
 			if len(f) < 8 {
-				b.skip("bgp summary: " + l)
+				b.Skip("bgp summary: " + l)
 				continue
 			}
 			state, ok := summaryStates[f[2]]
@@ -261,10 +263,10 @@ func (b *builder) bgpSummary(text string) (family conf.Tree, rows []conf.Tree) {
 			}
 			row := conf.Tree{leafAddress: f[0], leafBGPState: state}
 			n := bgpRoot.Child(nodeNeighbor)
-			b.put(row, n, "remote-as", f[1])
+			b.Put(row, n, "remote-as", f[1])
 			counts := f[len(f)-4:]
 			for i, name := range prefixCounters {
-				b.put(row, n.Child(nodeFamily), name, counts[i])
+				b.Put(row, n.Child(nodeFamily), name, counts[i])
 			}
 			rows = append(rows, row)
 		case strings.HasPrefix(strings.TrimSpace(l), summaryHeader):
@@ -272,15 +274,15 @@ func (b *builder) bgpSummary(text string) (family conf.Tree, rows []conf.Tree) {
 		default:
 			if m := summaryRouter.FindStringSubmatch(l); m != nil {
 				family = conf.Tree{"router-id": m[1]}
-				b.put(family, s, "as", m[2])
+				b.Put(family, s, "as", m[2])
 			} else if m := summaryNeighbors.FindStringSubmatch(l); m != nil && family != nil {
 				configured, _ = strconv.Atoi(m[1])
 				up, _ = strconv.Atoi(m[2])
-				b.put(family, s, "peer-count", m[1])
-				b.put(family, s, "total-peers", m[1])
-				b.put(family, s, "failed-peers", strconv.Itoa(max(configured-up, 0)))
+				b.Put(family, s, "peer-count", m[1])
+				b.Put(family, s, "total-peers", m[1])
+				b.Put(family, s, "failed-peers", strconv.Itoa(max(configured-up, 0)))
 			} else if m := summaryRoutes.FindStringSubmatch(l); m != nil && family != nil {
-				b.put(family, s, "rib-count", m[1])
+				b.Put(family, s, "rib-count", m[1])
 			}
 		}
 	}
@@ -332,10 +334,10 @@ func (b *builder) bgpNeighbors(text string) []conf.Tree {
 	s := bgpRoot.Child(nodeNeighbor)
 	var entries []conf.Tree
 	var cur conf.Tree
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		if m := neighborHead.FindStringSubmatch(l); m != nil {
 			cur = conf.Tree{leafAddress: m[1], "neighbor-addr": m[1], "nbr-external-link": m[3] == externalLink, "remote-router-id": m[4]}
-			b.put(cur, s, "remote-as", m[2])
+			b.Put(cur, s, "remote-as", m[2])
 			entries = append(entries, cur)
 			continue
 		}
@@ -352,8 +354,8 @@ func (b *builder) bgpNeighbors(text string) []conf.Tree {
 			if d, ok := neighborDuration(m[2]); ok {
 				cur[upFor] = d
 			}
-			b.put(cur, s, "bgp-timer-keep-alive-interval-msecs", m[3]+"000")
-			b.put(cur, s, "bgp-timer-hold-time-msecs", m[4]+"000")
+			b.Put(cur, s, "bgp-timer-keep-alive-interval-msecs", m[3]+"000")
+			b.Put(cur, s, "bgp-timer-hold-time-msecs", m[4]+"000")
 		} else if m := neighborSent.FindStringSubmatch(l); m != nil {
 			stats, _ := cur[nodeStats].(conf.Tree)
 			if stats == nil {
@@ -363,7 +365,7 @@ func (b *builder) bgpNeighbors(text string) []conf.Tree {
 			suffix := map[string]string{"Sent": "-sent", "Received": "-recv"}[m[1]]
 			total := uint64(0)
 			for i, kind := range messageKinds {
-				b.put(stats, s.Child(nodeStats), kind+suffix, m[i+2])
+				b.Put(stats, s.Child(nodeStats), kind+suffix, m[i+2])
 				n, _ := strconv.ParseUint(m[i+2], 10, 64)
 				total += n
 			}
@@ -375,7 +377,7 @@ func (b *builder) bgpNeighbors(text string) []conf.Tree {
 		} else if m := neighborHost.FindStringSubmatch(l); m != nil {
 			side := map[string]string{"Local": "local", "Remote": "foreign"}[m[1]]
 			cur["host-"+side] = m[2]
-			b.put(cur, s, "port-"+side, m[3])
+			b.Put(cur, s, "port-"+side, m[3])
 		}
 	}
 	return entries

@@ -10,8 +10,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -95,9 +96,9 @@ func (r *runner) preview(ctx context.Context, set settings) (map[string]touches,
 // run it stands in for does, else as over SSH.
 func simDial(sw *sim.Switch, console bool) (func(context.Context) (io.ReadWriteCloser, error), session.Options) {
 	if console {
-		return func(context.Context) (io.ReadWriteCloser, error) { return sw.Console().Attach(), nil }, session.Options{Console: &session.Console{}}
+		return func(context.Context) (io.ReadWriteCloser, error) { return sw.Console().Attach(), nil }, session.Options{Dialect: fastiron.Dialect(), Console: &session.Console{}}
 	}
-	return func(context.Context) (io.ReadWriteCloser, error) { return sw.Conn(sim.PrefixSSH), nil }, session.Options{}
+	return func(context.Context) (io.ReadWriteCloser, error) { return sw.Conn(sim.PrefixSSH), nil }, session.Options{Dialect: fastiron.Dialect()}
 }
 
 // previewOnce plays the units but those of skip once.

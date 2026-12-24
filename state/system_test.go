@@ -1,15 +1,19 @@
 package state
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/uubk/gnxi-kit/v2/cli/oper/opertest"
+)
 
 func TestSystem(t *testing.T) {
 	a := areaNamed(t, "system", Options{})
-	tree, skipped := read(t, a, icx6430(), nil)
+	tree, skipped := opertest.Read(t, a, icx6430(), nil)
 	if len(skipped) > 0 {
 		t.Errorf("ICX6430: skipped %q", skipped)
 	}
 	const ntp = "ntp-association | address=198.19.35.0 | "
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"ntp-association":       `"2 entries"`,
 		ntp + "status":          `"synced"`,
 		ntp + "configured":      `true`,
@@ -36,11 +40,11 @@ func TestSystem(t *testing.T) {
 		"session | line=ssh-1 | own":           `true`,
 	})
 
-	tree, skipped = read(t, a, icx6610(), nil)
+	tree, skipped = opertest.Read(t, a, icx6610(), nil)
 	if len(skipped) > 0 {
 		t.Errorf("ICX6610: skipped %q", skipped)
 	}
-	want(t, tree, map[string]string{
+	opertest.Want(t, tree, map[string]string{
 		"ntp-association": `"3 entries"`,
 		// An address that fills its column, and a reference that is one.
 		"ntp-association | address=100.100.238.196 | reference-clock": `"198.19.67.12"`,

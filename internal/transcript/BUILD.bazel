@@ -1,27 +1,12 @@
-load("@rules_go//go:def.bzl", "go_library", "go_test")
-
-go_library(
-    name = "transcript",
-    srcs = [
-        "compare.go",
-        "record.go",
-        "replay.go",
-        "transcript.go",
-    ],
-    importpath = "github.com/uubk/icx-gnmi/v2/internal/transcript",
-    visibility = ["//:__subpackages__"],
-)
+load("@rules_go//go:def.bzl", "go_test")
 
 go_test(
     name = "transcript_test",
-    srcs = [
-        "record_internal_test.go",
-        "transcript_test.go",
-    ],
-    embed = [":transcript"],
+    srcs = ["transcript_test.go"],
     deps = [
         "//fastiron",
-        "//session",
         "//sim",
+        "@gnxi_kit//cli/session",
+        "@gnxi_kit//cli/transcript",
     ],
 )

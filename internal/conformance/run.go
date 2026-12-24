@@ -8,11 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/apply"
-	"github.com/uubk/icx-gnmi/v2/conf"
-	"github.com/uubk/icx-gnmi/v2/internal/transcript"
-	"github.com/uubk/icx-gnmi/v2/plan"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/plan"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
+	"github.com/uubk/gnxi-kit/v2/cli/transcript"
 )
 
 // errStop reports that the run cannot go on: the switch is not back at the
@@ -251,7 +250,7 @@ func (r *runner) configure(ctx context.Context, lines []session.Line) ([]session
 // names is checked by the run, not the session, so that a prompt the
 // grammar names otherwise does not stop the plan.
 func lines(p plan.Plan) []session.Line {
-	out := apply.Lines(p)
+	out := session.Planned(p)
 	for i := range out {
 		out[i].Mode = ""
 	}

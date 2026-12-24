@@ -4,16 +4,15 @@ go_library(
     name = "apply",
     srcs = [
         "apply.go",
-        "lines.go",
         "progress.go",
     ],
     importpath = "github.com/uubk/icx-gnmi/v2/apply",
     visibility = ["//visibility:public"],
     deps = [
-        "//conf",
         "//fastiron",
-        "//plan",
-        "//session",
+        "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/plan",
+        "@gnxi_kit//cli/session",
     ],
 )
 
@@ -25,8 +24,9 @@ go_test(
     ],
     deps = [
         ":apply",
-        "//conf",
         "//fastiron",
         "//sim",
+        "@gnxi_kit//cli/conf",
+        "@gnxi_kit//cli/session",
     ],
 )

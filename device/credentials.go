@@ -4,17 +4,18 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
-	"errors"
 	"fmt"
 	"regexp"
 	"slices"
 	"strings"
 
+	core "github.com/uubk/gnxi-kit/v2/cli/device"
+
 	"golang.org/x/crypto/ssh"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 )
 
 // The SSH credentials of a switch, as an ICX6430 on 08.0.30u keeps them: in
@@ -63,22 +64,22 @@ func (s *Switch) Console() bool { return s.opts.Session.Console != nil }
 
 // ClientKeys reads the public keys the SSH server of the switch takes.
 func (s *Switch) ClientKeys(ctx context.Context) ([]ClientKey, error) {
-	if err := s.acquire(ctx); err != nil {
+	if err := s.Acquire(ctx); err != nil {
 		return nil, err
 	}
-	defer s.release()
+	defer s.Release()
 	return s.clientKeys(ctx)
 }
 
 // clientKeys is ClientKeys with turn held.
 func (s *Switch) clientKeys(ctx context.Context) ([]ClientKey, error) {
-	sess, err := s.session(ctx)
+	sess, err := s.Session(ctx)
 	if err != nil {
 		return nil, status.Errorf(codes.Unavailable, "cannot read the client keys: %v", err)
 	}
 	text, err := sess.Exec(ctx, cmdShowClientKeys)
 	if err != nil {
-		s.dropUnlessSynced(err)
+		s.DropUnlessSynced(err)
 		return nil, status.Errorf(codes.Unavailable, "cannot read the client keys: %v", err)
 	}
 	keys, err := ParseRFC4716(text)
@@ -107,12 +108,12 @@ func (s *Switch) SetClientKeys(ctx context.Context, keys []ClientKey) error {
 			return status.Error(codes.Unavailable, "an image is being copied to the switch; the client keys are copied after it")
 		}
 	}
-	if err := s.acquire(ctx); err != nil {
+	if err := s.Acquire(ctx); err != nil {
 		return err
 	}
-	defer s.release()
+	defer s.Release()
 	if len(keys) == 0 {
-		if err := typedStatus(s.typeConfig(ctx, []session.Line{{Text: lineRemoveKeys, Notes: removeNotes}}), "the client keys are not removed"); err != nil {
+		if err := core.TypedStatus(s.TypeConfig(ctx, []session.Line{{Text: lineRemoveKeys, Notes: removeNotes}}), "the client keys are not removed"); err != nil {
 			return err
 		}
 	} else {
@@ -129,7 +130,7 @@ func (s *Switch) SetClientKeys(ctx context.Context, keys []ClientKey) error {
 	if !sameKeys(held, keys) {
 		return status.Errorf(codes.Internal, "the switch holds %d client keys, not the %d sent", len(held), len(keys))
 	}
-	s.logOf(ctx).Warn("client keys replaced", "keys", len(keys))
+	s.LogOf(ctx).Warn("client keys replaced", "keys", len(keys))
 	return nil
 }
 
@@ -153,54 +154,24 @@ func (s *Switch) HostKeys(ctx context.Context, rsa bool) error {
 		return status.Error(codes.FailedPrecondition, "replacing the RSA host key ends every SSH session of the switch before the new key is made: "+
 			"it is replaced over the console of the switch")
 	}
-	if err := s.acquire(ctx); err != nil {
+	if err := s.Acquire(ctx); err != nil {
 		return err
 	}
-	defer s.release()
+	defer s.Release()
 	var lines []session.Line
 	if rsa {
 		lines = append(lines, session.Line{Text: lineZeroizeRSA, Notes: zeroizeNotes}, session.Line{Text: lineGenerateRSA, Notes: generateNotes})
 	}
 	lines = append(lines, session.Line{Text: lineZeroizeDSA, Notes: zeroizeNotes})
-	if err := typedStatus(s.typeConfig(ctx, lines), "the host keys are not replaced"); err != nil {
+	if err := core.TypedStatus(s.TypeConfig(ctx, lines), "the host keys are not replaced"); err != nil {
 		return err
 	}
 	if rsa {
-		s.logOf(ctx).Warn("the RSA host key is replaced and the DSA host key removed")
+		s.LogOf(ctx).Warn("the RSA host key is replaced and the DSA host key removed")
 	} else {
-		s.logOf(ctx).Warn("the DSA host key is removed")
+		s.LogOf(ctx).Warn("the DSA host key is removed")
 	}
 	return nil
-}
-
-// typedStatus is err of typeConfig as a status, after what: a line the
-// switch refuses is FailedPrecondition, a session that fails, also while
-// it types a line, Unavailable.
-func typedStatus(err error, what string) error {
-	switch {
-	case err == nil:
-		return nil
-	case errors.Is(err, session.ErrRejected), errors.Is(err, session.ErrMode):
-		return status.Errorf(codes.FailedPrecondition, "%s: %v", what, err)
-	}
-	return status.Errorf(codes.Unavailable, "%s: %v", what, err)
-}
-
-// typeConfig types lines in config mode. Called with turn held.
-func (s *Switch) typeConfig(ctx context.Context, lines []session.Line) error {
-	sess, err := s.session(ctx)
-	if err != nil {
-		return err
-	}
-	if err := sess.EnterConfig(ctx); err != nil {
-		s.drop()
-		return err
-	}
-	_, err = s.typeLines(ctx, sess, lines)
-	if xerr := sess.ExitConfig(ctx); xerr != nil {
-		s.drop()
-	}
-	return err
 }
 
 // ParseRFC4716 reads the public keys of text, each in the format of RFC

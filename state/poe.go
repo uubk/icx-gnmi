@@ -9,7 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 const (
@@ -18,28 +20,28 @@ const (
 )
 
 var poeModule, poeRoot = module("poe", "Power over Ethernet of a FastIron switch, as it reports it.",
-	leaf("capacity", uint32T, "The power the switch can supply, in milliwatts; the sum over the units of a stack"),
-	leaf("free", uint32T, "The power not allocated, in milliwatts"),
-	list("port", leafName, "Ports that can supply power",
-		leaf(leafName, str),
-		leaf("admin-state", str, "on or off"),
-		leaf("oper-state", str, "on, off, or another state as printed in lower case"),
-		leaf("consumed", uint32T, "Milliwatts"),
-		leaf("allocated", uint32T, "Milliwatts"),
-		leaf("pd-type", str),
-		leaf("pd-class", str),
-		leaf("priority", uint32T),
-		leaf("fault", str),
+	oper.Leaf("capacity", oper.Uint32, "The power the switch can supply, in milliwatts; the sum over the units of a stack"),
+	oper.Leaf("free", oper.Uint32, "The power not allocated, in milliwatts"),
+	oper.List("port", leafName, "Ports that can supply power",
+		oper.Leaf(leafName, oper.Str),
+		oper.Leaf("admin-state", oper.Str, "on or off"),
+		oper.Leaf("oper-state", oper.Str, "on, off, or another state as printed in lower case"),
+		oper.Leaf("consumed", oper.Uint32, "Milliwatts"),
+		oper.Leaf("allocated", oper.Uint32, "Milliwatts"),
+		oper.Leaf("pd-type", oper.Str),
+		oper.Leaf("pd-class", oper.Str),
+		oper.Leaf("priority", oper.Uint32),
+		oper.Leaf("fault", oper.Str),
 	),
-	list(nodeUnit, leafID, "Units with a PoE controller",
-		leaf(leafID, str),
-		leaf(leafFirmware, str, "The version of the firmware of the PoE controller, as printed; with its build as the file of the firmware names it, 02.3.9.b036 for 02.3.9 Build 036"),
+	oper.List(nodeUnit, leafID, "Units with a PoE controller",
+		oper.Leaf(leafID, oper.Str),
+		oper.Leaf(leafFirmware, oper.Str, "The version of the firmware of the PoE controller, as printed; with its build as the file of the firmware names it, 02.3.9.b036 for 02.3.9 Build 036"),
 	))
 
 const leafFirmware = "firmware-version"
 
-func poe() Area {
-	return Area{Name: "poe", Schema: poeModule, Every: time.Minute, Read: readPoE}
+func poe() oper.Area {
+	return oper.Area{Name: "poe", Schema: poeModule, Every: time.Minute, Read: readPoE}
 }
 
 var poeCapacity = regexp.MustCompile(`Total is ([0-9]+) mWatts\. Current Free is ([0-9]+) mWatts`)
@@ -53,7 +55,7 @@ const poeClass = "Class"
 //	Power Capacity:    	Total is 68000 mWatts. Current Free is 31000 mWatts.
 //	 Port	Admin 	Oper    ---Power(mWatts)---  PD Type  PD Class  Pri  Fault/
 //	  1/1/1	On 	On          2300       7000  802.3af  Class 2     3  n/a
-func readPoE(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, error) {
+func readPoE(ctx context.Context, q oper.Shower, _ conf.Tree) (conf.Tree, []string, error) {
 	text, err := ask(ctx, q, showInlinePower)
 	if err != nil {
 		return nil, nil, err
@@ -63,7 +65,7 @@ func readPoE(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, e
 	tree := conf.Tree{}
 	var ports []conf.Tree
 	capacity, free, found := 0, 0, false
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		if m := poeCapacity.FindStringSubmatch(l); m != nil {
 			c, _ := strconv.Atoi(m[1])
 			f, _ := strconv.Atoi(m[2])
@@ -76,14 +78,14 @@ func readPoE(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, e
 			continue
 		}
 		if len(f) < 8 {
-			b.skip(showInlinePower + ": " + l)
+			b.Skip(showInlinePower + ": " + l)
 			continue
 		}
 		e := conf.Tree{leafName: f[0], "admin-state": strings.ToLower(f[1]), "oper-state": strings.ToLower(f[2])}
-		b.put(e, s, "consumed", f[3])
-		b.put(e, s, "allocated", f[4])
+		b.Put(e, s, "consumed", f[3])
+		b.Put(e, s, "allocated", f[4])
 		rest := f[5:]
-		if !none(rest[0]) {
+		if !oper.None(rest[0]) {
 			e["pd-type"] = rest[0]
 		}
 		switch {
@@ -91,14 +93,14 @@ func readPoE(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, e
 			e["pd-class"] = rest[2]
 			rest = rest[3:]
 		default:
-			if !none(rest[1]) {
+			if !oper.None(rest[1]) {
 				e["pd-class"] = rest[1]
 			}
 			rest = rest[2:]
 		}
 		if len(rest) > 0 {
-			b.put(e, s, "priority", rest[0])
-			if fault := strings.Join(rest[1:], " "); !none(fault) {
+			b.Put(e, s, "priority", rest[0])
+			if fault := strings.Join(rest[1:], " "); !oper.None(fault) {
 				e["fault"] = fault
 			}
 		}
@@ -111,7 +113,7 @@ func readPoE(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, e
 		tree["port"] = ports
 	}
 	if !found && len(ports) == 0 {
-		return tree, b.skipped, nil
+		return tree, b.Skipped, nil
 	}
 	detail, ok, err := b.answer(ctx, q, showInlinePowerDetail)
 	if err != nil {
@@ -127,7 +129,7 @@ func readPoE(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, e
 			tree[nodeUnit] = units
 		}
 	}
-	return tree, b.skipped, nil
+	return tree, b.Skipped, nil
 }
 
 var (
@@ -153,7 +155,7 @@ var (
 func ParsePoEFirmware(text string) map[string]string {
 	out := map[string]string{}
 	unit, heads := "1", 0
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		l = strings.TrimSpace(l)
 		if m := poeStack.FindStringSubmatch(l); m != nil {
 			unit, heads = m[1], 0

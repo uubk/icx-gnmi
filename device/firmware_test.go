@@ -8,13 +8,16 @@ import (
 	"testing"
 	"time"
 
+	core "github.com/uubk/gnxi-kit/v2/cli/device"
+
 	"golang.org/x/crypto/ssh"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/uubk/gnxi-kit/v2/cli/gnmi"
+	"github.com/uubk/gnxi-kit/v2/cli/session"
 	"github.com/uubk/icx-gnmi/v2/device"
-	"github.com/uubk/icx-gnmi/v2/gnmi"
-	"github.com/uubk/icx-gnmi/v2/session"
+	"github.com/uubk/icx-gnmi/v2/fastiron"
 	"github.com/uubk/icx-gnmi/v2/sim"
 )
 
@@ -78,11 +81,11 @@ func TestFirmware(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fw.Label != "FCXR08030u" || fw.Flash != session.FlashPrimary || fw.Model != "ICX6610-48" || fw.Standby() != session.FlashSecondary ||
+	if fw.Label != "FCXR08030u" || fw.Flash != fastiron.FlashPrimary || fw.Model != "ICX6610-48" || fw.Standby() != fastiron.FlashSecondary ||
 		len(fw.Units) != 2 || fw.Configured || !slices.Equal(fw.Preference, []string{"flash primary", "flash secondary"}) {
 		t.Errorf("the software is %+v", fw)
 	}
-	if !fw.Holds(session.FlashSecondary, "fcxr08030R") || fw.Holds(session.FlashSecondary, "FCXR08030u") || fw.Holds("tertiary", "FCXR08030r") {
+	if !fw.Holds(fastiron.FlashSecondary, "fcxr08030R") || fw.Holds(fastiron.FlashSecondary, "FCXR08030u") || fw.Holds("tertiary", "FCXR08030r") {
 		t.Errorf("what the flashes hold is not told: %+v", fw.Units)
 	}
 	for file, want := range map[string]string{"ICX6610-FCX/FCXR08030u.bin": "FCXR08030u", "fcxs07400e.BIN": "fcxs07400e", "FCXR08030u": "FCXR08030u", " a.bin ": "a"} {
@@ -103,7 +106,7 @@ func TestInstallAwaitsTheFlash(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if done.Flash != session.FlashSecondary || done.Version != "08.0.30vT7f3" || !slices.Equal(done.Units, []string{"1", "2"}) || sent != 8000 {
+		if done.Flash != fastiron.FlashSecondary || done.Version != "08.0.30vT7f3" || !slices.Equal(done.Units, []string{"1", "2"}) || sent != 8000 {
 			t.Errorf("installed %+v, %d bytes sent", done, sent)
 		}
 		if n := typedCount(b.sw, "show flash"); n < 4 {
@@ -148,7 +151,7 @@ func TestInstallAwaitsTheFlash(t *testing.T) {
 		if _, err := c.dev.Install(t.Context(), request(t, "FCXR08030v"), image, nil); !errors.Is(err, device.ErrInstalling) {
 			t.Errorf("a second Install: %v; want ErrInstalling", err)
 		}
-		if err := c.dev.Reboot(t.Context(), device.RebootOptions{Force: true}); status.Code(err) != codes.FailedPrecondition {
+		if err := c.dev.Reboot(t.Context(), core.RebootOptions{Force: true}); status.Code(err) != codes.FailedPrecondition {
 			t.Errorf("Reboot during an Install: %v; want FailedPrecondition", err)
 		}
 		if _, err := c.dev.Activate(t.Context(), "FCXR08030u", nil); status.Code(err) != codes.FailedPrecondition {
@@ -192,14 +195,14 @@ func TestActivate(t *testing.T) {
 		t.Fatalf("Activate of software no flash holds: %v", err)
 	}
 	// The software it runs, from the flash the default order starts with.
-	if flash, err := b.dev.Activate(ctx, "FCXR08030u", nil); err != nil || flash != session.FlashPrimary || typed() != "" || b.sw.Saves() != 0 {
+	if flash, err := b.dev.Activate(ctx, "FCXR08030u", nil); err != nil || flash != fastiron.FlashPrimary || typed() != "" || b.sw.Saves() != 0 {
 		t.Fatalf("Activate of the software it runs: %q, %v; typed %q, %d saves", flash, err, typed(), b.sw.Saves())
 	}
-	if flash, err := b.dev.Activate(ctx, "FCXR08030r", nil); err != nil || flash != session.FlashSecondary || typed() != "boot system flash secondary" || b.sw.Saves() != 1 {
+	if flash, err := b.dev.Activate(ctx, "FCXR08030r", nil); err != nil || flash != fastiron.FlashSecondary || typed() != "boot system flash secondary" || b.sw.Saves() != 1 {
 		t.Fatalf("Activate of the other flash: %q, %v; typed %q, %d saves", flash, err, typed(), b.sw.Saves())
 	}
 	// Back: the preference of before goes, the new one comes.
-	if flash, err := b.dev.Activate(ctx, "FCXR08030u", nil); err != nil || flash != session.FlashPrimary ||
+	if flash, err := b.dev.Activate(ctx, "FCXR08030u", nil); err != nil || flash != fastiron.FlashPrimary ||
 		typed() != "boot system flash secondary; no boot system flash secondary; boot system flash primary" || b.sw.Saves() != 2 {
 		t.Fatalf("Activate back: %q, %v; typed %q, %d saves", flash, err, typed(), b.sw.Saves())
 	}
@@ -220,7 +223,7 @@ func TestRebootFails(t *testing.T) {
 	t.Run("the switch stays away", func(t *testing.T) {
 		b := flashBench(t, device.Options{RebootWait: 200 * time.Millisecond, RebootPoll: 10 * time.Millisecond}, nil)
 		b.limit.Store(b.dials.Load())
-		if err := b.dev.Reboot(t.Context(), device.RebootOptions{Message: "test"}); err != nil {
+		if err := b.dev.Reboot(t.Context(), core.RebootOptions{Message: "test"}); err != nil {
 			t.Fatal(err)
 		}
 		// What was read before the reload is not served while it lasts.
@@ -232,7 +235,7 @@ func TestRebootFails(t *testing.T) {
 				t.Fatal(err)
 			}
 			if !st.Active {
-				if st.Outcome != device.RebootFailed || !strings.Contains(st.Failure, "not seen restarted within 200ms") || st.Count != 0 {
+				if st.Outcome != core.RebootFailed || !strings.Contains(st.Failure, "not seen restarted within 200ms") || st.Count != 0 {
 					t.Errorf("the reboot ended as %+v", st)
 				}
 				break
@@ -249,31 +252,31 @@ func TestRebootFails(t *testing.T) {
 	t.Run("the switch refuses", func(t *testing.T) {
 		b := flashBench(t, device.Options{}, nil)
 		b.sw.Responses = map[string]sim.Response{"reload": {Output: "Error - not now", Reject: true}}
-		if err := b.dev.Reboot(t.Context(), device.RebootOptions{}); status.Code(err) != codes.FailedPrecondition {
+		if err := b.dev.Reboot(t.Context(), core.RebootOptions{}); status.Code(err) != codes.FailedPrecondition {
 			t.Errorf("Reboot: %v; want FailedPrecondition", err)
 		}
-		if st, err := b.dev.RebootStatus(t.Context()); err != nil || st.Active || st.Outcome != device.RebootNone {
+		if st, err := b.dev.RebootStatus(t.Context()); err != nil || st.Active || st.Outcome != core.RebootNone {
 			t.Errorf("RebootStatus: %+v, %v", st, err)
 		}
 		b.cached()
 	})
 	t.Run("cancelled on the switch", func(t *testing.T) {
 		b := flashBench(t, device.Options{}, nil)
-		if err := b.dev.Reboot(t.Context(), device.RebootOptions{Delay: 10 * time.Minute}); err != nil {
+		if err := b.dev.Reboot(t.Context(), core.RebootOptions{Delay: 10 * time.Minute}); err != nil {
 			t.Fatal(err)
 		}
 		if err := b.session().CancelReload(t.Context()); err != nil {
 			t.Fatal(err)
 		}
 		st, err := b.dev.RebootStatus(t.Context())
-		if err != nil || st.Active || st.Outcome != device.RebootFailed || !strings.Contains(st.Failure, "cancelled on the switch") {
+		if err != nil || st.Active || st.Outcome != core.RebootFailed || !strings.Contains(st.Failure, "cancelled on the switch") {
 			t.Errorf("RebootStatus: %+v, %v", st, err)
 		}
 	})
 	t.Run("a delay the switch does not take", func(t *testing.T) {
 		b := flashBench(t, device.Options{}, nil)
-		for _, d := range []time.Duration{-time.Second, session.MaxReload + time.Minute} {
-			if err := b.dev.Reboot(t.Context(), device.RebootOptions{Delay: d}); status.Code(err) != codes.InvalidArgument {
+		for _, d := range []time.Duration{-time.Second, fastiron.MaxReload + time.Minute} {
+			if err := b.dev.Reboot(t.Context(), core.RebootOptions{Delay: d}); status.Code(err) != codes.InvalidArgument {
 				t.Errorf("Reboot after %v: %v; want InvalidArgument", d, err)
 			}
 		}
@@ -307,7 +310,7 @@ func TestInstallRefusedWithoutSCP(t *testing.T) {
 // A reload that is scheduled cuts a copy off: Install refuses to start one.
 func TestInstallRefusedBeforeAReload(t *testing.T) {
 	b := flashBench(t, device.Options{}, nil)
-	if err := b.dev.Reboot(t.Context(), device.RebootOptions{Delay: 10 * time.Minute}); err != nil {
+	if err := b.dev.Reboot(t.Context(), core.RebootOptions{Delay: 10 * time.Minute}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := b.dev.Install(t.Context(), request(t, "FCXR08030v"), sim.Image("FCXR08030v", "08.0.30vT7f3", 5000), nil); status.Code(err) != codes.FailedPrecondition {

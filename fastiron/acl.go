@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	. "github.com/uubk/icx-gnmi/v2/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
+	. "github.com/uubk/gnxi-kit/v2/cli/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
 )
 
 // aclRule is a line of an access list, a rule or a remark, kept as text.
@@ -59,7 +59,7 @@ func namedACL() *Node {
 // ICX6430 prints after the interfaces, one without a rule too.
 func ipv6ACL() *Node {
 	return List("access-list", "ipv6 access-list {name}", "name", Evidenced(Captured), PrintedAfter("interface"),
-		Prompt("config-ipv6-access-list "),
+		Prompt("config-ipv6-access-list {name}"),
 		Leaf("name", "", String),
 		LeafList("rule", "{}", aclRule, PerLine(), Ordered()),
 	)

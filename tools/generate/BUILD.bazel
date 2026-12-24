@@ -5,7 +5,10 @@ go_library(
     srcs = ["main.go"],
     importpath = "github.com/uubk/icx-gnmi/v2/tools/generate",
     visibility = ["//visibility:private"],
-    deps = ["//internal/cli"],
+    deps = [
+        "//gateway",
+        "@gnxi_kit//cli/gateway",
+    ],
 )
 
 go_binary(

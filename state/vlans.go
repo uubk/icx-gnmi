@@ -6,7 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 const showVLAN = "show vlan"
@@ -21,29 +23,29 @@ var vlanMembers = map[string]string{
 
 var vlansModule, vlansRoot = module("vlans",
 	"The port VLANs of a FastIron switch and the ports in them, as the switch reports them.",
-	leaf("total", uint32T, "The VLANs the switch counts"),
-	leaf("maximum", uint32T, "The most VLANs the switch holds"),
-	list(nodeVLAN, leafID, "Port VLANs",
-		leaf(leafID, vlanT),
-		leaf(leafName, str),
-		leaf("priority", conf.Uint(0, 7)),
-		boolean("spanning-tree", "A spanning tree runs in the VLAN"),
-		leafList("untagged", str, "Ports that carry the VLAN without a tag"),
-		leafList("tagged", str, "Ports that carry the VLAN with a tag"),
-		leafList("uplink", str),
-		leafList("dual-mode", str, "Tagged ports that carry the VLAN without a tag"),
-		leafList("mac-vlan", str),
-		boolean("monitoring"),
+	oper.Leaf("total", oper.Uint32, "The VLANs the switch counts"),
+	oper.Leaf("maximum", oper.Uint32, "The most VLANs the switch holds"),
+	oper.List(nodeVLAN, leafID, "Port VLANs",
+		oper.Leaf(leafID, oper.VLAN),
+		oper.Leaf(leafName, oper.Str),
+		oper.Leaf("priority", conf.Uint(0, 7)),
+		oper.Boolean("spanning-tree", "A spanning tree runs in the VLAN"),
+		oper.LeafList("untagged", oper.Str, "Ports that carry the VLAN without a tag"),
+		oper.LeafList("tagged", oper.Str, "Ports that carry the VLAN with a tag"),
+		oper.LeafList("uplink", oper.Str),
+		oper.LeafList("dual-mode", oper.Str, "Tagged ports that carry the VLAN without a tag"),
+		oper.LeafList("mac-vlan", oper.Str),
+		oper.Boolean("monitoring"),
 	))
 
-func vlans() Area {
-	return Area{Name: "vlans", Schema: vlansModule, Every: 5 * time.Minute, Read: func(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, error) {
+func vlans() oper.Area {
+	return oper.Area{Name: "vlans", Schema: vlansModule, Every: 5 * time.Minute, Read: func(ctx context.Context, q oper.Shower, _ conf.Tree) (conf.Tree, []string, error) {
 		text, err := ask(ctx, q, showVLAN)
 		if err != nil {
 			return nil, nil, err
 		}
 		var b builder
-		return b.vlans(text), b.skipped, nil
+		return b.vlans(text), b.Skipped, nil
 	}}
 
 }
@@ -81,12 +83,12 @@ func (b *builder) vlans(text string) conf.Tree {
 	tree := conf.Tree{}
 	var entries []conf.Tree
 	var cur conf.Tree
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		if m := vlanTotal.FindStringSubmatch(l); m != nil {
-			b.put(tree, vlansRoot, strings.ToLower(m[1]), m[2])
+			b.Put(tree, vlansRoot, strings.ToLower(m[1]), m[2])
 		} else if m := vlanHead.FindStringSubmatch(l); m != nil {
 			cur = conf.Tree{}
-			b.put(cur, s, leafID, m[1])
+			b.Put(cur, s, leafID, m[1])
 			if _, ok := cur[leafID]; !ok {
 				cur = nil
 				continue
@@ -94,7 +96,7 @@ func (b *builder) vlans(text string) conf.Tree {
 			if m[2] != vlanNoName {
 				cur[leafName] = m[2]
 			}
-			b.put(cur, s, "priority", m[3])
+			b.Put(cur, s, "priority", m[3])
 			if on, ok := switchWords[m[4]]; ok {
 				cur["spanning-tree"] = on
 			}
@@ -104,12 +106,12 @@ func (b *builder) vlans(text string) conf.Tree {
 				cur["monitoring"] = on
 			}
 		} else if m := vlanPorts.FindStringSubmatch(l); m != nil && cur != nil && vlanMembers[m[1]] != "" {
-			if none(m[2]) {
+			if oper.None(m[2]) {
 				continue
 			}
 			module := vlanModule.FindStringSubmatch(m[2])
 			if module == nil {
-				b.skip(showVLAN + ": " + l)
+				b.Skip(showVLAN + ": " + l)
 				continue
 			}
 			kind := vlanMembers[m[1]]
@@ -119,7 +121,7 @@ func (b *builder) vlans(text string) conf.Tree {
 			}
 			cur[kind] = ports
 		} else if l != "" && !strings.HasPrefix(l, vlanLegend) {
-			b.skip(showVLAN + ": " + l)
+			b.Skip(showVLAN + ": " + l)
 		}
 	}
 	if len(entries) > 0 {

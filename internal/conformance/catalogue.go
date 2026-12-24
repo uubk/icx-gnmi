@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 // unit is a piece of work of a run: one or more checks run together, and
@@ -131,7 +131,7 @@ func nodeAspects(chain []*conf.Node) []string {
 	if n.Cmd != "" && !n.Block() {
 		out = append(out, aspectDuplicate)
 	}
-	if n.Kind == conf.KList || (n.Kind == conf.KLeafList && (n.PerLine || n.Ports != "") && !n.Ordered) {
+	if n.Kind == conf.KList || (n.Kind == conf.KLeafList && (n.PerLine || n.Ranges != nil) && !n.Ordered) {
 		out = append(out, aspectOrder)
 	}
 	return out
@@ -143,7 +143,7 @@ func valued(n *conf.Node) bool {
 	case conf.KLeaf:
 		return true
 	case conf.KLeafList:
-		return n.Cmd != "" && !n.PerLine && n.Ports == ""
+		return n.Cmd != "" && !n.PerLine && n.Ranges == nil
 	}
 	return false
 }

@@ -8,7 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 const (
@@ -23,41 +25,41 @@ const (
 )
 
 var lldpModule, _ = module("lldp", "LLDP neighbours of a FastIron switch, as it reports them.",
-	list(nodeInterface, leafName, "Ports that have LLDP neighbours",
-		leaf(leafName, str),
-		list(nodeNeighbor, leafName, "Neighbours, named by their system name; without one by their chassis id",
-			leaf(leafName, str),
-			list(nodeCapability, "type", "System capabilities, named as lldpd names them where it knows them",
-				leaf("type", str),
-				boolean("enabled")),
-			leaf("chassis-descr", str, "The system description"),
-			leaf("chassis-id", str),
-			leaf("chassis-id-type", str, "mac, ifname, ip, local, or the subtype as the switch prints it"),
-			leafList("mgmt-ip", str),
-			leaf("port-descr", str),
-			leaf("port-id", str),
-			leaf("port-id-type", str, "mac, ifname, ip, local, or the subtype as the switch prints it"),
-			leaf("port-ttl", str, "The time to live the neighbour advertises, in seconds"),
+	oper.List(nodeInterface, leafName, "Ports that have LLDP neighbours",
+		oper.Leaf(leafName, oper.Str),
+		oper.List(nodeNeighbor, leafName, "Neighbours, named by their system name; without one by their chassis id",
+			oper.Leaf(leafName, oper.Str),
+			oper.List(nodeCapability, "type", "System capabilities, named as lldpd names them where it knows them",
+				oper.Leaf("type", oper.Str),
+				oper.Boolean("enabled")),
+			oper.Leaf("chassis-descr", oper.Str, "The system description"),
+			oper.Leaf("chassis-id", oper.Str),
+			oper.Leaf("chassis-id-type", oper.Str, "mac, ifname, ip, local, or the subtype as the switch prints it"),
+			oper.LeafList("mgmt-ip", oper.Str),
+			oper.Leaf("port-descr", oper.Str),
+			oper.Leaf("port-id", oper.Str),
+			oper.Leaf("port-id-type", oper.Str, "mac, ifname, ip, local, or the subtype as the switch prints it"),
+			oper.Leaf("port-ttl", oper.Str, "The time to live the neighbour advertises, in seconds"),
 		)))
 
-func lldp() Area {
-	return Area{Name: "lldp", Schema: lldpModule, Every: time.Minute, Read: readLLDP}
+func lldp() oper.Area {
+	return oper.Area{Name: "lldp", Schema: lldpModule, Every: time.Minute, Read: readLLDP}
 }
 
-func readLLDP(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, error) {
+func readLLDP(ctx context.Context, q oper.Shower, _ conf.Tree) (conf.Tree, []string, error) {
 	text, err := ask(ctx, q, showLLDPNeighbors)
 	if err != nil {
 		return nil, nil, err
 	}
 	if strings.Contains(text, lldpOff) {
-		return nil, nil, errUnconfigured
+		return nil, nil, oper.ErrUnconfigured
 	}
 	var b builder
 	tree := conf.Tree{}
 	if entries := b.lldpNeighbors(text); len(entries) > 0 {
 		tree[nodeInterface] = entries
 	}
-	return tree, b.skipped, nil
+	return tree, b.Skipped, nil
 }
 
 var (
@@ -108,19 +110,19 @@ func (b *builder) lldpNeighbors(text string) []conf.Tree {
 			name = "unknown-" + strconv.Itoa(unknown)
 		}
 		held, _ := port[nodeNeighbor].([]conf.Tree)
-		for base, i := name, 2; entry(held, leafName, name) != nil; i++ {
+		for base, i := name, 2; oper.Entry(held, leafName, name) != nil; i++ {
 			name = base + "-" + strconv.Itoa(i)
 		}
 		cur[leafName] = name
 		port[nodeNeighbor] = append(held, cur)
 		cur = nil
 	}
-	ls := lines(text)
+	ls := oper.Lines(text)
 	for i := 0; i < len(ls); i++ {
 		l := ls[i]
 		if m := lldpPort.FindStringSubmatch(l); m != nil {
 			finish()
-			if port = entry(ports, leafName, m[1]); port == nil {
+			if port = oper.Entry(ports, leafName, m[1]); port == nil {
 				port = conf.Tree{leafName: m[1]}
 				ports = append(ports, port)
 			}
@@ -128,7 +130,7 @@ func (b *builder) lldpNeighbors(text string) []conf.Tree {
 		}
 		if port == nil {
 			if strings.TrimSpace(l) != "" {
-				b.skip(showLLDPNeighbors + ": " + l)
+				b.Skip(showLLDPNeighbors + ": " + l)
 			}
 			continue
 		}
@@ -147,7 +149,7 @@ func (b *builder) lldpNeighbors(text string) []conf.Tree {
 			i++
 			value = strings.TrimSuffix(value, lldpWrap) + strings.TrimSpace(ls[i])
 		}
-		value = unquote(value)
+		value = oper.Unquote(value)
 		switch key {
 		case "Chassis ID":
 			cur["chassis-id"], cur["chassis-id-type"] = value, idType(kind)
@@ -213,7 +215,7 @@ func capabilities(all, enabled string) []conf.Tree {
 	on := names(enabled)
 	var entries []conf.Tree
 	for _, c := range names(all) {
-		if entry(entries, "type", c) == nil {
+		if oper.Entry(entries, "type", c) == nil {
 			entries = append(entries, conf.Tree{"type": c, "enabled": slices.Contains(on, c)})
 		}
 	}

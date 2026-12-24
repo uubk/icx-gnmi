@@ -1,15 +1,17 @@
 package gateway
 
 import (
-	"context"
-	"errors"
 	"fmt"
+
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+	"github.com/uubk/gnxi-kit/v2/testkit"
+
+	kit "github.com/uubk/gnxi-kit/v2/cli/gateway"
 
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
-	"net/http/httptest"
 	"regexp"
 	"strconv"
 	"strings"
@@ -21,13 +23,9 @@ import (
 	"google.golang.org/grpc/status"
 
 	kitaccess "github.com/uubk/gnxi-kit/v2/access"
+	"github.com/uubk/gnxi-kit/v2/cli/reach"
 	"github.com/uubk/gnxi-kit/v2/gnmitest"
 	"github.com/uubk/gnxi-kit/v2/metrics"
-	"github.com/uubk/icx-gnmi/v2/device"
-	"github.com/uubk/icx-gnmi/v2/fastiron"
-	"github.com/uubk/icx-gnmi/v2/gnmi"
-	"github.com/uubk/icx-gnmi/v2/reach"
-	"github.com/uubk/icx-gnmi/v2/session"
 	"github.com/uubk/icx-gnmi/v2/sim"
 	"github.com/uubk/icx-gnmi/v2/state"
 )
@@ -87,39 +85,38 @@ const tokenElsewhere = "tok-elsewhere-4d1f8a27"
 // and the metrics, and reads the switch once: no read is due again within
 // the test. It returns the gateway's addresses for gNMI and metrics, and
 // where the syslog messages go.
-func metricsGateway(t *testing.T, p pki, sw *sim.Switch) (gnmiAddr, metricsAddr string, syslogAddr net.Addr, name string) {
+func metricsGateway(t *testing.T, p testkit.PKI, sw *sim.Switch) (gnmiAddr, metricsAddr string, syslogAddr net.Addr, name string) {
 	t.Helper()
 	target := listen(t, sw, sim.SSHOptions{User: "admin", Password: "pw"})
 	secrets := switchSecrets(t, "pw\n")
-	areas := allAreas()
+	areas := kit.AllAreas(Kind())
 	for i := range areas {
-		areas[i].interval = time.Hour
+		areas[i].Interval = time.Hour
 	}
-	l := listeners{}
+	l := kit.Listeners{}
 	var err error
-	if l.gnmi, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
+	if l.GNMI, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
 		t.Fatal(err)
 	}
-	if l.metrics, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
+	if l.Metrics, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
 		t.Fatal(err)
 	}
-	if l.syslog, err = net.ListenPacket("udp4", "127.0.0.1:0"); err != nil {
+	if l.Syslog, err = net.ListenPacket("udp4", "127.0.0.1:0"); err != nil {
 		t.Fatal(err)
 	}
 	writeSecret(t, secrets, kitaccess.CredentialsKey, credentialsText("token elsewhere read-only "+tokenElsewhere+" targets=elsewhere"))
-	serving(t, options{
-		places: kitaccess.Flags{TLS: p.tls, Secrets: secrets},
-		reach: reach.Flags{
+	serving(t, kit.Options{
+		Places: kitaccess.Flags{TLS: p.TLS, Secrets: secrets},
+		Reach: reach.Flags{
 			Target:         reach.Hop{Addr: target.Addr(), User: "admin", Password: switchPasswordKey, HostKey: authorizedKey(target.HostKey())},
 			CommandTimeout: 5 * time.Second,
 		},
-		reread:       time.Hour,
-		state:        areas,
-		stateTimeout: 5 * time.Second,
-		stateDetail:  1,
-		stateMaxMACs: 100,
+		Reread:       time.Hour,
+		State:        areas,
+		StateTimeout: 5 * time.Second,
+		Areas:        func() ([]oper.Area, error) { return state.Areas(state.Options{DetailEvery: 1, MaxMACs: 100}), nil },
 	}, l, slog.New(slog.DiscardHandler))
-	return l.gnmi.Addr().String(), l.metrics.Addr().String(), l.syslog.LocalAddr(), target.Addr()
+	return l.GNMI.Addr().String(), l.Metrics.Addr().String(), l.Syslog.LocalAddr(), target.Addr()
 }
 
 // settled waits until the configuration and every area of state are read
@@ -143,7 +140,7 @@ func settled(t *testing.T, addr, target string) {
 // gateway holds in memory: the switch is typed nothing for it.
 func TestScrapeTypesNothing(t *testing.T) {
 	sw := routerSwitch(t)
-	_, addr, _, _ := metricsGateway(t, newPKI(t), sw)
+	_, addr, _, _ := metricsGateway(t, testkit.NewPKI(t), sw)
 	target := ""
 	await(t, addr, "no target", func(text string) bool {
 		m := regexp.MustCompile(`icx_gnmi_config_loaded\{target="([^"]+)"\}`).FindStringSubmatch(text)
@@ -184,59 +181,14 @@ func TestScrapeTypesNothing(t *testing.T) {
 	}
 }
 
-// A scrape of a gateway whose switch cannot be reached opens no session.
-func TestScrapeDialsNothing(t *testing.T) {
-	m := newInstruments()
-	dial := func(context.Context) (io.ReadWriteCloser, error) {
-		t.Error("a scrape dialled the switch")
-		return nil, errors.New("no switch")
-	}
-	sw := device.New(fastiron.Grammar(), device.Options{Dial: dial, Changed: m.changed("sw")})
-	oper := newOperState(allAreas(), state.Options{}, dial, session.Options{Timeout: time.Second}, slog.New(slog.DiscardHandler))
-	m.add(&Target{name: "sw", source: sw, sw: sw, oper: oper,
-		server: gnmi.NewServer(gnmi.Model{Root: fastiron.Grammar(), Module: fastiron.YANGModule(), Source: sw}, slog.New(slog.DiscardHandler))})
-	srv := httptest.NewServer(metrics.Handler(m.reg, m.status))
-	defer srv.Close()
-	addr := strings.TrimPrefix(srv.URL, "http://")
-	code, text := scrape(t, addr, metrics.PathMetrics)
-	if code != http.StatusOK {
-		t.Fatalf("%d %s", code, text)
-	}
-	for series, want := range map[string]float64{
-		`icx_gnmi_config_loaded{target="sw"}`:                                       0,
-		`icx_gnmi_session_up{target="sw",session="config"}`:                         0,
-		`icx_gnmi_session_up{target="sw",session="state"}`:                          0,
-		`icx_gnmi_state_area_status{target="sw",area="interfaces",status="unread"}`: 1,
-		`icx_gnmi_reload_guard_status{target="sw",status="none"}`:                   1,
-	} {
-		if got, ok := sample(text, series); !ok || got != want {
-			t.Errorf("%s = %v, %t; want %v", series, got, ok, want)
-		}
-	}
-	for _, absent := range []string{"icx_gnmi_config_last_read_timestamp_seconds{", "icx_gnmi_config_saved_differs{", "icx_gnmi_state_last_read_timestamp_seconds{"} {
-		if strings.Contains(text, absent) {
-			t.Errorf("%s has a value before a read", absent)
-		}
-	}
-	if code, _ := scrape(t, addr, metrics.PathHealthy); code != http.StatusOK {
-		t.Errorf("%s: %d", metrics.PathHealthy, code)
-	}
-	if code, body := scrape(t, addr, metrics.PathReady); code != http.StatusServiceUnavailable || !strings.Contains(body, "nothing is loaded") {
-		t.Errorf("%s: %d %s; want 503 while no configuration is loaded", metrics.PathReady, code, body)
-	}
-	if resp, err := http.Post(srv.URL+metrics.PathMetrics, "text/plain", nil); err != nil || resp.StatusCode != http.StatusMethodNotAllowed {
-		t.Errorf("POST: %v, %v; want 405", resp, err)
-	}
-}
-
 // What the gateway does shows in its metrics.
 func TestMetrics(t *testing.T) {
 	const refused = "no lldp run"
 	sw := routerSwitch(t)
 	sw.Responses = map[string]sim.Response{refused: {Output: "Error - refused for the test", Reject: true}}
-	p := newPKI(t)
+	p := testkit.NewPKI(t)
 	gnmiAddr, addr, syslogAddr, name := metricsGateway(t, p, sw)
-	roots := p.ca.pool()
+	roots := p.CA.Pool()
 	rw := dial(t, gnmiAddr, name, roots, client{md: bearerToken(tokenWrite)})
 	ro := dial(t, gnmiAddr, name, roots, client{md: bearerToken(tokenRead)})
 	anon := dial(t, gnmiAddr, name, roots, client{})

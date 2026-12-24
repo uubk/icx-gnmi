@@ -7,7 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/uubk/icx-gnmi/v2/conf"
+	"github.com/uubk/gnxi-kit/v2/cli/oper"
+
+	"github.com/uubk/gnxi-kit/v2/cli/conf"
 )
 
 const (
@@ -19,26 +21,26 @@ const (
 
 var loopModule, loopRoot = module("loop-detection",
 	"Loop detection of a FastIron switch, as it reports it.",
-	leaf("interval", uint32T, "Milliseconds between two packets"),
-	list(nodeEntry, leafName, "The ports and VLANs loop detection runs on",
-		leaf(leafName, str),
-		leaf("status", str, "As printed, like untag, FORWARDING"),
-		leaf("error-disables", counter, "How often the port was disabled for a loop"),
-		leaf("sent-packets", counter),
-		leaf("received-packets", counter),
+	oper.Leaf("interval", oper.Uint32, "Milliseconds between two packets"),
+	oper.List(nodeEntry, leafName, "The ports and VLANs loop detection runs on",
+		oper.Leaf(leafName, oper.Str),
+		oper.Leaf("status", oper.Str, "As printed, like untag, FORWARDING"),
+		oper.Leaf("error-disables", oper.Counter, "How often the port was disabled for a loop"),
+		oper.Leaf("sent-packets", oper.Counter),
+		oper.Leaf("received-packets", oper.Counter),
 	))
 
-func loopDetection() Area {
-	return Area{Name: "loop-detection", Schema: loopModule, Every: time.Minute, Read: func(ctx context.Context, q Shower, _ conf.Tree) (conf.Tree, []string, error) {
+func loopDetection() oper.Area {
+	return oper.Area{Name: "loop-detection", Schema: loopModule, Every: time.Minute, Read: func(ctx context.Context, q oper.Shower, _ conf.Tree) (conf.Tree, []string, error) {
 		text, err := ask(ctx, q, showLoopDetection)
 		if err != nil {
 			return nil, nil, err
 		}
 		if strings.Contains(text, loopDetectionOff) {
-			return nil, nil, errUnconfigured
+			return nil, nil, oper.ErrUnconfigured
 		}
 		var b builder
-		return b.loopDetection(text), b.skipped, nil
+		return b.loopDetection(text), b.Skipped, nil
 	}}
 
 }
@@ -63,19 +65,19 @@ func (b *builder) loopDetection(text string) conf.Tree {
 	s := loopRoot.Child(nodeEntry)
 	tree := conf.Tree{}
 	var entries []conf.Tree
-	for _, l := range lines(text) {
+	for _, l := range oper.Lines(text) {
 		if m := loopInterval.FindStringSubmatch(l); m != nil {
 			if tenths, err := strconv.Atoi(m[1]); err == nil {
-				b.put(tree, loopRoot, "interval", strconv.Itoa(tenths*100))
+				b.Put(tree, loopRoot, "interval", strconv.Itoa(tenths*100))
 			}
-		} else if m := loopRow.FindStringSubmatch(l); m != nil && entry(entries, leafName, m[1]) == nil {
+		} else if m := loopRow.FindStringSubmatch(l); m != nil && oper.Entry(entries, leafName, m[1]) == nil {
 			e := conf.Tree{leafName: m[1], "status": m[2]}
-			b.put(e, s, "error-disables", m[3])
-			b.put(e, s, "sent-packets", m[4])
-			b.put(e, s, "received-packets", m[5])
+			b.Put(e, s, "error-disables", m[3])
+			b.Put(e, s, "sent-packets", m[4])
+			b.Put(e, s, "received-packets", m[5])
 			entries = append(entries, e)
 		} else if l != "" && !strings.HasPrefix(l, loopHeader) {
-			b.skip(showLoopDetection + ": " + l)
+			b.Skip(showLoopDetection + ": " + l)
 		}
 	}
 	if len(entries) > 0 {

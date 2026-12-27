@@ -119,6 +119,34 @@ func TestSSH(t *testing.T) {
 	}
 }
 
+// TestSSHDialectKeyExchanges dials a switch that offers only the key
+// exchange of an ICX6430 on 08.0.30u: the dialect's default reaches it,
+// x/crypto's alone does not.
+func TestSSHDialectKeyExchanges(t *testing.T) {
+	target := listen(t, newSwitch(t), sim.SSHOptions{User: sshUser, Password: sshPassword, KeyExchanges: []string{ssh.InsecureKeyExchangeDH1SHA1}})
+	for _, c := range []struct {
+		name string
+		kex  []string
+		ok   bool
+	}{
+		{name: "dialect", kex: fast.Dialect.KeyExchanges, ok: true},
+		{name: "x/crypto defaults"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			rw, err := session.DialSSH(t.Context(), session.SSH{
+				Addr: target.Addr(), User: sshUser, Auth: session.PasswordAuth(sshPassword),
+				HostKey: ssh.FixedHostKey(target.HostKey()), KeyExchanges: c.kex,
+			})
+			if err == nil {
+				rw.Close()
+			}
+			if (err == nil) != c.ok {
+				t.Fatalf("DialSSH: %v, want success %v", err, c.ok)
+			}
+		})
+	}
+}
+
 // TestSSHCancel dials a server that accepts and never speaks SSH.
 func TestSSHCancel(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")

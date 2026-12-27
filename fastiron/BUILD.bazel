@@ -31,6 +31,7 @@ go_library(
     deps = [
         "@gnxi_kit//cli/conf",
         "@gnxi_kit//cli/session",
+        "@org_golang_x_crypto//ssh",
     ],
 )
 

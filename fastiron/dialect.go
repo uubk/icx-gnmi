@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/uubk/gnxi-kit/v2/cli/session"
+	cryptossh "golang.org/x/crypto/ssh"
 )
 
 // The code flashes of a switch, as its commands name them.
@@ -85,6 +86,9 @@ var dialect = &session.Dialect{
 	},
 	// Ping and traceroute print "Type Control-c to abort".
 	Interrupt: "\x03",
+	// An ICX6430 on 08.0.30u offers only diffie-hellman-group1-sha1 and
+	// has no command for another key exchange.
+	KeyExchanges: append(cryptossh.SupportedAlgorithms().KeyExchanges, cryptossh.InsecureKeyExchangeDH1SHA1),
 	Console: &session.ConsoleDialect{
 		// "Please Enter Login Name:" on a console (admin guide p.83),
 		// "Username:" over telnet.

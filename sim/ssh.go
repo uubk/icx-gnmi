@@ -19,6 +19,9 @@ type SSHOptions struct {
 	// IdleTimeout, when set, closes a connection that sends nothing for
 	// that long, as "ip ssh idle-time" does (command reference p576).
 	IdleTimeout time.Duration
+	// KeyExchanges, when set, are the only key exchanges offered, as an
+	// ICX6430 on 08.0.30u offers diffie-hellman-group1-sha1 alone.
+	KeyExchanges []string
 }
 
 // Server serves a Switch over SSH on a local port.
@@ -28,9 +31,10 @@ type Server = fake.Server
 // new host key. Close stops it.
 func (s *Switch) ListenSSH(opts SSHOptions) (*Server, error) {
 	return fake.Listen(fake.Options{
-		Login:       func(user, password string) error { return s.check(opts, user, password) },
-		Shell:       func(rw io.ReadWriteCloser) error { return s.serve(rw, PrefixSSH) },
-		IdleTimeout: opts.IdleTimeout,
+		Login:        func(user, password string) error { return s.check(opts, user, password) },
+		Shell:        func(rw io.ReadWriteCloser) error { return s.serve(rw, PrefixSSH) },
+		IdleTimeout:  opts.IdleTimeout,
+		KeyExchanges: opts.KeyExchanges,
 		Exec: func(command string) func(io.ReadWriter) (uint32, bool) {
 			remote, ok := strings.CutPrefix(command, scpSinkCmd)
 			if !ok {

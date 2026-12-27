@@ -269,11 +269,14 @@ What `session` relies on and `sim` does.
   after it, any other as unknown. The suite and the gateway use spans only
   and compare no time of the switch's clock.
   <!-- conformance: reload-after -->
-- Which SSH algorithms the firmware needs, and which authentication methods
-  it offers, is unknown; the ICX6430 took kex diffie-hellman-group1-sha1,
-  the ciphers aes128-cbc, aes256-cbc and 3des-cbc, hmac-sha1 and an ssh-rsa
-  host key, offered alone (`-ssh-algorithms`). `session.PasswordAuth`
-  answers every keyboard-interactive question with the password.
+- An ICX6430 on 08.0.30u offers the key exchange diffie-hellman-group1-sha1
+  alone and has no `ip ssh key-exchange-method`; its `show ip ssh config`
+  lists aes-cbc, aes-ctr and 3des-cbc and an RSA 2048 host key (seen). The
+  FastIron dialect offers group1 after x/crypto's supported key exchanges,
+  and x/crypto's default ciphers, MACs and host key algorithms reach it.
+  Which algorithms other firmware needs, and which authentication methods
+  it offers, is unknown. `session.PasswordAuth` answers every
+  keyboard-interactive question with the password.
   <!-- conformance: ssh-algorithms -->
 
 ### Serial console

@@ -198,7 +198,15 @@ What `session` relies on and `sim` does.
   looks like an error (`Error :UDP Port 67 is not programmed` for `no ip
   dhcp-server enable`, which stops the server, seen).
   <!-- conformance: output-classes -->
-- `write memory` prints no error line on success. Seen on the ICX6430, and
+- `write memory` prints no error line on success. The ICX6430 on 08.0.30u
+  prints its prompt again at once and only then `Flash Memory Write (8192
+  bytes per dot) .`, `Write startup-config done.` and `Copy Done.`, when the
+  write has ended, then its prompt (seen), as `sim` prints them. The
+  session waits for `Write startup-config done.` and the prompt after it
+  (`SaveDone`) before it reads the saved configuration back: read at the
+  first prompt, it lacked the second half of what the switch had saved,
+  which printed the saved and the running configuration alike (seen
+  once). Seen on the ICX6430, and
   printed so by `sim`: `Invalid input -> <the words after show>` and `Type ?
   for a list` for an unknown `show` command, `error - port ethe <ports> are
   not member of default vlan`. Seen, but not printed by `sim`, which prints
@@ -1308,7 +1316,12 @@ Interfaces and tunnels:
   (`Note - "unknown-unicast limit" will not take effect with this command
   disabled.`, twice for one such line). The guide gives the ICX6430 a packet
   rate in steps of 65536 that a rate is rounded up to, yet it prints 8192,
-  so its unit and steps are unknown.
+  so its unit is unknown. The ICX6430 on 08.0.30u takes 8192 and 16384 as
+  typed and rounds `broadcast limit 10000` up to 16384 with `Note -
+  Broadcast Limit value is being rounded up to 16384 on port 1/1/1.`, which
+  the session reads as a refusal of the line, though the switch holds the
+  rounded rate (seen). Whether it steps in multiples of 8192 or in powers of
+  two is not seen; the model takes any rate.
   <!-- conformance: traffic-limits -->
 - `inline power` without options is seen on the ICX6430 on the three ports
   `show inline power` tells Admin On, and none on the one it tells Off;
@@ -1899,10 +1912,13 @@ with BGP for IPv4 and IPv6) printed.
   hash of the authentication; the one capture prints the same digest for
   both keys of a user, as that gives. A privacy digest shorter than the key
   (DES and AES take 16 octets, so with SHA perhaps the first 32 of its 40
-  digits) is taken to be the key's start. A password is 8 to 20 printable
-  characters: 8 at the least (admin guide p.155), 16 for MD5 and 20 for SHA
-  at the most (command reference of 08.0.90), 20 for a privacy password is a
-  guess, and the model takes 20 for MD5 too. A digest typed without
+  digits) is taken to be the key's start; the ICX6430 on 08.0.30u prints 40
+  digits for a SHA key and 32 for an AES key (seen). A password is 8 to 20
+  printable characters: 8 at the least (admin guide p.155), 16 for MD5 and
+  20 for SHA at the most (command reference of 08.0.90), and the ICX6430 on
+  08.0.30u takes 20 for SHA (seen). A privacy password takes 16 at the most:
+  the ICX6430 refuses a longer one with `Error: Priv password cannot be more
+  than 16 characters.` (seen). The model takes 20 for each of them. A digest typed without
   `encrypted` would read as a digest to the model. A line that keeps one key
   (its mask) and changes the other is typed `auth md5 <password> priv
   encrypted des <digest>` or the other way round, a form the manuals do

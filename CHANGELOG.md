@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.1](https://github.com/uubk/icx-gnmi/compare/v2.1.0...v2.1.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* offer diffie-hellman-group1-sha1 to FastIron switches ([c4af7fc](https://github.com/uubk/icx-gnmi/commit/c4af7fcd6c6ed97af0b17a1a02d4960a79b71a46))
+* offer diffie-hellman-group1-sha1 to FastIron switches ([7238924](https://github.com/uubk/icx-gnmi/commit/72389240834790088e198d7e04bc28b50f21826e))
+
 ## [2.1.0](https://github.com/uubk/icx-gnmi/compare/v2.0.0...v2.1.0) (2026-12-24)
 
 

@@ -69,7 +69,11 @@ var dialect = &session.Dialect{
 	ShowVersion: "show version",
 	ShowReload:  "show reload",
 	WriteMemory: "write memory",
-	Reload:      "reload",
+	// An ICX6430 on 08.0.30u prompts again at once on "write memory" and
+	// prints this line, after "Flash Memory Write (8192 bytes per dot) .",
+	// once the save has ended.
+	SaveDone: "Write startup-config done.",
+	Reload:   "reload",
 	// "reload after dd:hh:mm" and "reload cancel" (admin guide p.104).
 	CancelReload:   "reload cancel",
 	ScheduleReload: scheduleReload,

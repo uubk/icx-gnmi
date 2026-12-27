@@ -4,9 +4,9 @@ module icx-gnmi-gateway {
   prefix icxg;
 
   organization "uubk";
-  description "The targets the gateway serves, and their defaults. An admin Set of the empty target rewrites gateway.json. Passwords are stored separately and read back as redacted.";
+  description "The targets the gateway serves, and their defaults. An admin Set of the empty target rewrites gateway.json. Passwords and private keys are stored separately and read back as redacted.";
 
-  revision 2026-12-07;
+  revision 2026-12-27;
 
   container gateway {
     container defaults {
@@ -192,6 +192,10 @@ module icx-gnmi-gateway {
         type string;
       }
       leaf enable-password {
+        description "Stored in the gateway secrets; redacted keeps the current value only at the same switch address.";
+        type string;
+      }
+      leaf private-key {
         description "Stored in the gateway secrets; redacted keeps the current value only at the same switch address.";
         type string;
       }

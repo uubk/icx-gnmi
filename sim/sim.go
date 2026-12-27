@@ -38,7 +38,8 @@ const (
 	passwordQuestion = "Password:"
 	badPassword      = "Error - Incorrect password"
 	pageDisplayOff   = "Disable page display mode"
-	writeDone        = "Write startup-config done."
+	flashWrite       = "Flash Memory Write (8192 bytes per dot) ."
+	copyDone         = "Copy Done."
 	invalidInput     = "Invalid input -> "
 	typeHelp         = "Type ? for a list"
 	errorPrefix      = "Error: "
@@ -547,7 +548,12 @@ func (c *conn) save() error {
 		f.saved = slices.Clone(f.preference)
 	}
 	c.sw.mu.Unlock()
-	return c.print(writeDone)
+	// The ICX6430 on 08.0.30u prompts again at once, then prints that the
+	// save has ended.
+	if err := c.write(lineEnd + c.prompt()); err != nil {
+		return err
+	}
+	return c.print(flashWrite + "\n" + fastiron.Dialect().SaveDone + "\n" + copyDone)
 }
 
 // framed is a configuration listing as the switch prints it: header, the

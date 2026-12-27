@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.2](https://github.com/uubk/icx-gnmi/compare/v2.1.1...v2.1.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* wait for the end of write memory on FastIron ([b91e1eb](https://github.com/uubk/icx-gnmi/commit/b91e1eb1f7370f7c0d7d7314849b6eead981963c))
+* wait for the end of write memory on FastIron ([bc39cfe](https://github.com/uubk/icx-gnmi/commit/bc39cfee564c8297c7380361d06d26fca9cdb613))
+
 ## [2.1.1](https://github.com/uubk/icx-gnmi/compare/v2.1.0...v2.1.1) (2026-12-27)
 
 

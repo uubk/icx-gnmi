@@ -115,6 +115,9 @@ func vlan() *Node {
 		// IGMP snooping of the VLAN (command reference p871-882). The ICX6430
 		// takes a new version over the old.
 		Container("multicast", "", Evidenced(Captured),
+			// Snooping of this VLAN against the global "ip multicast". How
+			// the ICX6430 combines the two is not seen.
+			Leaf("mode", "multicast {}", Enum("active", "passive", "disable-multicast-snoop"), Overwrites(), Evidenced(Typed)),
 			Leaf("version", "multicast version {}", Uint(2, 3), Overwrites()),
 			Flag("tracking", "multicast tracking"),
 			Flag("fast-leave-v2", "multicast fast-leave-v2"),

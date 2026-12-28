@@ -1323,6 +1323,11 @@ Interfaces and tunnels:
   rounded rate (seen). Whether it steps in multiples of 8192 or in powers of
   two is not seen; the model takes any rate.
   <!-- conformance: traffic-limits -->
+- A VLAN's `multicast active`, `multicast passive` and `multicast
+  disable-multicast-snoop` are typed from the command reference only. How the
+  ICX6430 combines them with the global `ip multicast` mode, and whether a
+  VLAN snoops with no global mode set, is not seen.
+  <!-- conformance: vlan-snooping-mode -->
 - `inline power` without options is seen on the ICX6430 on the three ports
   `show inline power` tells Admin On, and none on the one it tells Off;
   its options are typed only (p.467). Whether a port of a model with PoE on

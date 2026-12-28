@@ -310,6 +310,11 @@ module icx-fastiron {
         }
       }
       container multicast {
+        leaf mode {
+          icx:cli "multicast {}";
+          icx:evidence typed;
+          type enumeration { enum active; enum passive; enum disable-multicast-snoop; }
+        }
         leaf version {
           icx:cli "multicast version {}";
           type uint8 { range "2..3"; }

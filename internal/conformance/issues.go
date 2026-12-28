@@ -94,6 +94,7 @@ var issues = []issue{
 	{name: "access-group", checks: []string{"node/interface/*/ip/access-group/*", "node/interface/*/ipv6/traffic-filter/*",
 		"node/interface/*/ip/helper-address/*"}},
 	{name: "traffic-limits", checks: []string{"node/interface/ethernet/limit/*"}},
+	{name: "vlan-snooping-mode", checks: []string{"node/vlan/multicast/mode/*"}},
 	{name: "inline-power", checks: []string{"node/interface/ethernet/inline-power/*"}},
 	{name: "stp-print", checks: []string{"node/spanning-tree/*", "node/mstp/*", "node/vlan/spanning-tree/*", "node/interface/ethernet/stp/*",
 		"node/errdisable/*"}},

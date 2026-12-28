@@ -3,6 +3,7 @@ package fastiron
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
 	. "github.com/uubk/gnxi-kit/v2/cli/conf" //nolint:staticcheck // the grammar reads as a table with the constructors unqualified
@@ -125,6 +126,9 @@ const (
 	// For "no broadcast limit" with an unknown-unicast or multicast limit
 	// set, twice per such line.
 	limitGone = `Note - "%s limit" will not take effect with this command disabled.`
+	// For "broadcast limit" with a rate the ICX6430 on 08.0.30u does not keep:
+	// it keeps the rate rounded up to a multiple of 8192.
+	limitRounded = "Note - Broadcast Limit value is being rounded up to %d on port %s."
 	// For "no ip dhcp-server enable": the switch stops the server all the
 	// same.
 	dhcpServerStopped = "Error :UDP Port 67 is not programmed"
@@ -141,6 +145,21 @@ var voiceVLANNotes = Note{
 	Print: func(line string, port Tree) string {
 		p, _ := port[leafPort].(string)
 		return fmt.Sprintf(voiceVLANWarning, p, strings.TrimPrefix(line, "voice-vlan "))
+	},
+}
+
+// broadcastStep is the step the ICX6430 rounds a broadcast limit up to.
+const broadcastStep = 8192
+
+var limitRoundNotes = Note{
+	Lines: notePattern(`Note - Broadcast Limit value is being rounded up to [0-9]+ on port [0-9]+/[0-9]+/[0-9]+\.`),
+	Print: func(line string, port Tree) string {
+		f := strings.Fields(line)
+		rate, err := strconv.ParseUint(f[len(f)-1], 10, 32)
+		if err != nil || rate%broadcastStep == 0 {
+			return ""
+		}
+		return fmt.Sprintf(limitRounded, (rate/broadcastStep+1)*broadcastStep, port["port"])
 	},
 }
 

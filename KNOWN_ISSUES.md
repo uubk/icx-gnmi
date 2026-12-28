@@ -929,7 +929,10 @@ after it with them. Not seen:
   round), as the groups; a group of v3 typed without a level prints
   `noauth` (seen twice; `Fills`); an SHA digest of 32 hexadecimal
   digits is refused ("Error:  Auth key has to be 40 hex characters long."),
-  the model refuses an MD5 one of other than 32 too, a guess. Seen on the ICX6430: a security level in a group of v1 is
+  the model refuses an MD5 one of other than 32 too, a guess. An AES
+  privacy password of more than 16 characters is refused ("Priv password
+  cannot be more than 16 characters") (seen), and the model refuses it too,
+  for DES as well, a guess. Seen on the ICX6430: a security level in a group of v1 is
   refused ("Invalid input -> auth"); groups printed `default v3`, `conftest
   v1`, `conftest2 v2c`, the last two typed the other way round, twice. A
   group of v3 is keyed by its level too: `conftest v3 auth` typed where
@@ -1318,11 +1321,17 @@ Interfaces and tunnels:
   rate in steps of 65536 that a rate is rounded up to, yet it prints 8192,
   so its unit is unknown. The ICX6430 on 08.0.30u takes 8192 and 16384 as
   typed and rounds `broadcast limit 10000` up to 16384 with `Note -
-  Broadcast Limit value is being rounded up to 16384 on port 1/1/1.`, which
-  the session reads as a refusal of the line, though the switch holds the
-  rounded rate (seen). Whether it steps in multiples of 8192 or in powers of
-  two is not seen; the model takes any rate.
+  Broadcast Limit value is being rounded up to 16384 on port 1/1/1.` (seen),
+  which the grammar takes for a note. The model takes any rate, so a rate
+  the switch rounds reads back as the rounded one; the fake switch keeps the
+  rate as typed. Whether it steps in multiples of 8192 or in powers of two is
+  not seen.
   <!-- conformance: traffic-limits -->
+- A VLAN's `multicast active`, `multicast passive` and `multicast
+  disable-multicast-snoop` are typed from the command reference only. How the
+  ICX6430 combines them with the global `ip multicast` mode, and whether a
+  VLAN snoops with no global mode set, is not seen.
+  <!-- conformance: vlan-snooping-mode -->
 - `inline power` without options is seen on the ICX6430 on the three ports
   `show inline power` tells Admin On, and none on the one it tells Off;
   its options are typed only (p.467). Whether a port of a model with PoE on
@@ -1523,6 +1532,14 @@ Management:
 
 ## Limits
 
+- The model refuses the VLANs FastIron reserves: 4087, 4090 and 4093 for
+  internal use, 4091 and 4092 unless `reserved-vlan-map` moves them, and
+  4094 for single STP (L2 guides 08.0.30d to 08.0.92). The ICX6430 on
+  08.0.30u refused `vlan 4094` with "Error - L2 VLAN 4094 is currently
+  reserved for single stp vlan Please use a different VLAN ID", and `show
+  reserved-vlan-map` listed 4091 and 4092 (seen). The other VLANs are refused
+  in the same words, a guess. The grammar has no `reserved-vlan-map`, so
+  4091 and 4092 stay refused even where a switch moved them.
 - A value a client states, and a list key in a path, holds printable ASCII
   without `?`: the line editor acts on control characters (Ctrl+U erases
   the line typed, so a value could type a command of its own) and, it is

@@ -218,7 +218,7 @@ func trafficLimits() *Node {
 	}
 	return Container("limit", "",
 		Container("broadcast-limit", "broadcast limit {rate}", Evidenced(Captured),
-			RemoveNotes(limitRemoveNotes),
+			Notes(limitRoundNotes), RemoveNotes(limitRemoveNotes),
 			Leaf("rate", "", uint32Type),
 		),
 		counted("multicast", Admits(multicastLimitOnce)),

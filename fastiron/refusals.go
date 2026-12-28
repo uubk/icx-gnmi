@@ -25,6 +25,7 @@ const (
 	copperPort       = "Port %s is 1G Copper and cannot support Optical Monitoring feature."
 	emptySTPVLAN     = "Warning: VLAN %s invalid, add ports to VLAN and enable spanning-tree"
 	noVLAN           = "Error - Vlan %s does not exist"
+	reservedVLAN     = "Error - L2 VLAN %s is currently reserved for single stp vlan Please use a different VLAN ID"
 	noRestrictedVLAN = "Error - Restricted VLAN is not configured"
 	untaggedAuthPort = "Error - MAC-AUTH/Dot1x cannot be enabled on UNTAGGED port %s on non-system default vlan"
 	// The RA guard of a VLAN ends the refusal with a full stop, DHCP
@@ -245,6 +246,23 @@ func portsHeld(warning string) func(*Node, Tree, Tree, any) error {
 		}
 		return &Ignored{Text: text}
 	}
+}
+
+// reservedVLANs are the VLANs FastIron keeps for itself (L2 guides 08.0.30d
+// to 08.0.92): 4087, 4090 and 4093 internally, 4091 and 4092 unless
+// reserved-vlan-map moves them, which the grammar lacks, and 4094 for
+// single STP. The ICX6430 refused "vlan 4094" with reservedVLAN; it listed
+// 4091 and 4092 in "show reserved-vlan-map". The others are refused from
+// the guides, in the same words, a guess.
+var reservedVLANs = []string{"4087", "4090", "4091", "4092", "4093", "4094"}
+
+// unreservedVLAN refuses a VLAN FastIron reserves.
+func unreservedVLAN(_ *Node, _, _ Tree, v any) error {
+	vlan, _ := v.(Tree)
+	if id, _ := vlan[leafVLANID].(string); slices.Contains(reservedVLANs, id) {
+		return refused(reservedVLAN, id)
+	}
+	return nil
 }
 
 // vlanThere admits a VLAN that is there, with ports or without.

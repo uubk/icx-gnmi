@@ -160,7 +160,7 @@ func snmpServer() *Node {
 			Leaf(leafAuth, "", Enum(authMD5, authSHA)),
 			Leaf(leafAuthKey, "", snmpPassword, Secret(secretMask)),
 			Leaf(leafPriv, "", Enum("aes", "des")),
-			Leaf(leafPrivKey, "", snmpPassword, Secret(secretMask)),
+			Leaf(leafPrivKey, "", privPassword, Secret(secretMask)),
 		),
 		// The ICX6430 switch image does not know it ("Invalid input ->
 		// trap-source ethernet 1/1/4").
@@ -286,10 +286,16 @@ const (
 	authSHA     = "sha"
 )
 
-// snmpPassword is the password of an SNMPv3 key: at least 8 characters
-// (admin guide p155), at most 16 for MD5 and 20 for SHA (command reference
-// of 08.0.90); 20 for the privacy key is a guess. The digest is longer.
+// snmpPassword is the password of an SNMPv3 authentication key: at least 8
+// characters (admin guide p155), at most 16 for MD5 and 20 for SHA (command
+// reference of 08.0.90). The digest is longer.
 var snmpPassword = Localized(secretMask, 8, 20)
+
+// privPassword is the password of an SNMPv3 privacy key: the ICX6430 on
+// 08.0.30 refuses an AES one of more than 16 characters ("Priv password
+// cannot be more than 16 characters"); that DES has the same limit is a
+// guess.
+var privPassword = Localized(secretMask, 8, 16)
 
 // isDigest reports whether key, a key of an SNMPv3 user, is a digest.
 func isDigest(key string) bool { return snmpPassword.Encrypted(key) }

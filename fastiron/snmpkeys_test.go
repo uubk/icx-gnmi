@@ -125,6 +125,26 @@ func TestSNMPUserRefusesDigest(t *testing.T) {
 	}
 }
 
+// The ICX6430 refuses a privacy password of more than 16 characters, and
+// takes an SHA authentication password of 20.
+func TestSNMPPasswordLengths(t *testing.T) {
+	root := fastiron.Grammar()
+	for _, c := range []struct {
+		authKey, privKey string
+		ok               bool
+	}{
+		{"abcdefghijklmnopqrst", "abcdefghijklmnop", true},
+		{"abcdefghijklmnopqrst", "abcdefghijklmnopq", false},
+		{"abcdefghijklmnopqrstu", "abcdefghijklmnop", false},
+	} {
+		data := `{"icx-fastiron:fastiron": {"snmp-server": {"user": [{"name": "u", "group": "g", "auth": "sha", "auth-key": "` +
+			c.authKey + `", "priv": "aes", "priv-key": "` + c.privKey + `"}]}}}`
+		if _, err := conf.UnmarshalJSON(fastiron.YANGModule(), root, []byte(data)); (err == nil) != c.ok {
+			t.Errorf("auth-key of %d, priv-key of %d: %v; want ok %v", len(c.authKey), len(c.privKey), err, c.ok)
+		}
+	}
+}
+
 func TestSNMPEngineIDError(t *testing.T) {
 	root := fastiron.Grammar()
 	have, _ := conf.Parse(root, "snmp-server user u g v3 encrypted auth md5 "+rfcMD5+"\n")

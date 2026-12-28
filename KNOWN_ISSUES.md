@@ -1318,10 +1318,11 @@ Interfaces and tunnels:
   rate in steps of 65536 that a rate is rounded up to, yet it prints 8192,
   so its unit is unknown. The ICX6430 on 08.0.30u takes 8192 and 16384 as
   typed and rounds `broadcast limit 10000` up to 16384 with `Note -
-  Broadcast Limit value is being rounded up to 16384 on port 1/1/1.`, which
-  the session reads as a refusal of the line, though the switch holds the
-  rounded rate (seen). Whether it steps in multiples of 8192 or in powers of
-  two is not seen; the model takes any rate.
+  Broadcast Limit value is being rounded up to 16384 on port 1/1/1.` (seen),
+  which the grammar takes for a note. The model takes any rate, so a rate
+  the switch rounds reads back as the rounded one; the fake switch keeps the
+  rate as typed. Whether it steps in multiples of 8192 or in powers of two is
+  not seen.
   <!-- conformance: traffic-limits -->
 - A VLAN's `multicast active`, `multicast passive` and `multicast
   disable-multicast-snoop` are typed from the command reference only. How the

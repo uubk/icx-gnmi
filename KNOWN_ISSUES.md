@@ -929,7 +929,10 @@ after it with them. Not seen:
   round), as the groups; a group of v3 typed without a level prints
   `noauth` (seen twice; `Fills`); an SHA digest of 32 hexadecimal
   digits is refused ("Error:  Auth key has to be 40 hex characters long."),
-  the model refuses an MD5 one of other than 32 too, a guess. Seen on the ICX6430: a security level in a group of v1 is
+  the model refuses an MD5 one of other than 32 too, a guess. An AES
+  privacy password of more than 16 characters is refused ("Priv password
+  cannot be more than 16 characters") (seen), and the model refuses it too,
+  for DES as well, a guess. Seen on the ICX6430: a security level in a group of v1 is
   refused ("Invalid input -> auth"); groups printed `default v3`, `conftest
   v1`, `conftest2 v2c`, the last two typed the other way round, twice. A
   group of v3 is keyed by its level too: `conftest v3 auth` typed where

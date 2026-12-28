@@ -1349,7 +1349,7 @@ module icx-fastiron {
           type enumeration { enum aes; enum des; }
         }
         leaf priv-key {
-          type union { type string { length "8..20"; pattern '[!-~]+'; } type string { pattern '[0-9a-fA-F]{21,}'; } type enumeration { enum "....."; } }
+          type union { type string { length "8..16"; pattern '[!-~]+'; } type string { pattern '[0-9a-fA-F]{17,}'; } type enumeration { enum "....."; } }
         }
       }
       leaf trap-source {

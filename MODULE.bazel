@@ -5,7 +5,7 @@ bazel_dep(name = "gnxi_kit")
 # gnxi-kit is not in a registry.
 git_override(
     module_name = "gnxi_kit",
-    commit = "ab6ffa2f2b6b49b93738edb46c4c4d01d800ebf5",  # v2.4.1
+    commit = "d0820ebf2511e0660774aceb057d6729c8969212",  # v2.7.1
     remote = "https://github.com/uubk/gnxi-kit.git",
 )
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.2.0](https://github.com/uubk/icx-gnmi/compare/v2.1.2...v2.2.0) (2026-12-28)
+
+
+### Features
+
+* set a VLAN's IGMP snooping mode ([d1ce3b7](https://github.com/uubk/icx-gnmi/commit/d1ce3b7177903581be7a08318057234ab9eac095))
+
+
+### Bug Fixes
+
+* **deps:** build on gnxi-kit 2.7.1 ([74c61a2](https://github.com/uubk/icx-gnmi/commit/74c61a2767972ff195885dc1d51e249b8bf3a367))
+* refuse an SNMP privacy password of more than 16 characters ([c805b74](https://github.com/uubk/icx-gnmi/commit/c805b747a5e5b25aa85887376821bcb0fa76dafa))
+* refuse the VLANs FastIron reserves ([161b42c](https://github.com/uubk/icx-gnmi/commit/161b42c85c31e16722f99e13e864e29aa86296cf))
+* take FastIron's broadcast-limit rounding note as a note ([721f3f7](https://github.com/uubk/icx-gnmi/commit/721f3f785d1679b78d7240b2360f468319f86087))
+
 ## [2.1.2](https://github.com/uubk/icx-gnmi/compare/v2.1.1...v2.1.2) (2026-12-27)
 
 

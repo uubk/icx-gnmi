@@ -52,7 +52,7 @@ func lag() *Node {
 // vlan is the VLANs, which the ICX6430 prints by their id, a new one too.
 func vlan() *Node {
 	return List("vlan", "vlan {id} [name {name}] by port", "id",
-		Overwrites(), Remove("no vlan {id}"), Prompt("config-vlan-{id}"), Sorted(),
+		Overwrites(), Remove("no vlan {id}"), Prompt("config-vlan-{id}"), Sorted(), Admits(unreservedVLAN),
 		FixedWhen(func(vlan Tree) bool { return vlan["id"] == defaultVLAN }),
 		Leaf("id", "", VlanID),
 		Leaf("name", "", String),

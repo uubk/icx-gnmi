@@ -1532,6 +1532,14 @@ Management:
 
 ## Limits
 
+- The model refuses the VLANs FastIron reserves: 4087, 4090 and 4093 for
+  internal use, 4091 and 4092 unless `reserved-vlan-map` moves them, and
+  4094 for single STP (L2 guides 08.0.30d to 08.0.92). The ICX6430 on
+  08.0.30u refused `vlan 4094` with "Error - L2 VLAN 4094 is currently
+  reserved for single stp vlan Please use a different VLAN ID", and `show
+  reserved-vlan-map` listed 4091 and 4092 (seen). The other VLANs are refused
+  in the same words, a guess. The grammar has no `reserved-vlan-map`, so
+  4091 and 4092 stay refused even where a switch moved them.
 - A value a client states, and a list key in a path, holds printable ASCII
   without `?`: the line editor acts on control characters (Ctrl+U erases
   the line typed, so a value could type a command of its own) and, it is
